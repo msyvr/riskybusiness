@@ -1,4 +1,10 @@
-from yjyu.schemas import EpisodeRecord, TaskRecord, ToolCallPattern, ToolRecord, empty_results_table
+from yjyu.schemas import (
+    EpisodeRecord,
+    TaskRecord,
+    ToolCallPattern,
+    ToolRecord,
+    empty_results_table,
+)
 
 
 def test_results_table_has_twelve_empty_cells():
