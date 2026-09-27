@@ -1,0 +1,26 @@
+[project]
+name = "yjyu"
+version = "0.1.0"
+description = "Does hint-driven caution survive budget pressure? Team yjyu, Algoverse Fall 2026."
+readme = "README.md"
+authors = [
+    { name = "msyvr", email = "15218145+msyvr@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=1.8.0",
+    "mcp>=2.2.0",
+    "pandas>=3.0.6",
+    "pydantic>=2.13.5",
+    "python-dotenv>=1.2.3",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.16.9",
+]

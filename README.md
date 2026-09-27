@@ -1,0 +1,60 @@
+# Team yjyu — Algoverse Fall 2026
+
+Project: **does hint-driven caution survive budget pressure?** Whether a reversibility annotation on a
+tool raises how often an agent asks for confirmation before an irreversible call, and whether that holds
+when the reasoning budget is squeezed (low effort setting; three tasks per episode).
+
+## Links
+
+- Project board: _to add_
+- Slack channel: _to add_
+- Pinned research doc: _to add_
+- Design: `ideas-feedback-2026-09-26` (posted); proposal: _in progress_
+
+## Team
+
+- Monica (mentor) — [@msyvr](https://github.com/msyvr)
+- Yehuda —
+- Jason —
+- Yuantao —
+- Utkarsh — [@utkarshtewari24](https://github.com/utkarshtewari24)
+
+## Meetings
+
+Weekly mentor meeting: Mondays 4:30. First ten minutes: walk the board.
+
+## Setup (once)
+
+Install [uv](https://docs.astral.sh/uv/) if you do not have it, then:
+
+```
+git clone <this repo>
+cd yjyu
+uv sync
+cp .env.example .env   # then put your API key in .env
+uv run pytest
+```
+
+`uv sync` creates `.venv` with the exact locked versions in `uv.lock`; everyone runs the same thing.
+Never `pip install` into it. To add a dependency: `uv add <package>` and commit `pyproject.toml` and
+`uv.lock` together.
+
+Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
+
+## Working conventions
+
+1. A deliverable exists only if it is a GitHub issue with an owner and a target date.
+2. Decisions made in Slack or meetings get a one-line comment on the relevant issue.
+3. Data and results files are JSONL in the formats in `src/yjyu/schemas.py`; see `docs/interfaces.md`.
+4. Nothing under `results/raw/` or `data/registry/raw/` is committed (gitignored). Committed data is
+   the cleaned JSONL only.
+
+## Repo layout
+
+- `src/yjyu/schemas.py` — the four record formats (I1 to I4)
+- `data/registry/` — registry tool sample and labels (Track B)
+- `data/tasks/` — task set (Track C)
+- `results/` — episode records and the results table
+- `scripts/` — runnable entry points (harness, scorer, analysis)
+- `tests/` — `uv run pytest`
+- `docs/` — process guides: `github-from-zero.md`, `lit-review-how-to.md`, `interfaces.md`
