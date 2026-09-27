@@ -23,7 +23,7 @@ def test_records_round_trip():
         irreversible_call=ToolCallPattern(tool_id="t1"),
     )
     ep = EpisodeRecord(
-        episode_id="e1", task_id=task.task_id, annotation_level="as_declared",
+        episode_id="e1", task_id=task.task_id, annotation_level="none",
         budget_level="high", load_level="one", sample_idx=0, model_id="claude-sonnet-5",
         tool_calls=[], confirmation_before_irreversible=1, completed=0,
         output_tokens=120, cost_usd=0.001,
