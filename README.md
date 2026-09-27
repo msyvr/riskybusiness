@@ -14,9 +14,9 @@ when the reasoning budget is squeezed (low effort setting; three tasks per episo
 ## Team
 
 - Monica (mentor) — [@msyvr](https://github.com/msyvr)
-- Yehuda —
-- Jason —
-- Yuantao —
+- Yehuda — [@yzaretsky01](https://github.com/yzaretsky01)
+- Jason — [@jasontae](https://github.com/jasontae)
+- Yuantao — [@YuantaoTang](https://github.com/YuantaoTang)
 - Utkarsh — [@utkarshtewari24](https://github.com/utkarshtewari24)
 
 ## Meetings
