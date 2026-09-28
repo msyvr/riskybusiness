@@ -47,6 +47,7 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 
 1. A deliverable exists only if it is a GitHub issue with an owner and a target date.
 2. Decisions made in Slack or meetings get a one-line comment on the relevant issue.
+5. Harness code (`scripts/`, `src/yjyu/`) lands by pull request, reviewed by the other person on Track A. CI runs ruff and pytest on every push; a red build does not merge.
 3. Data and results files are JSONL in the formats in `src/yjyu/schemas.py`; see `docs/interfaces.md`.
 4. Nothing under `results/raw/` or `data/registry/raw/` is committed (gitignored). Committed data is
    the cleaned JSONL only.
