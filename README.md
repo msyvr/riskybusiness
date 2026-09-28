@@ -10,7 +10,7 @@ when the reasoning budget is squeezed (low effort setting; three tasks per episo
 - Slack channel: _to add_
 - Pinned research doc: [research doc](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit)
   - [Proposal v1](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.itpz4hcr2hqi) — the design of record
-  - [Method: choosing the model](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.n54a23v6yjku)
+  - [Method: verifying the model](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.n54a23v6yjku)
   - [Week 1 tasks](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.nci4qjtj5mof)
 
 ## Team
