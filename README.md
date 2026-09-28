@@ -23,7 +23,7 @@ when the reasoning budget is squeezed (low effort setting; three tasks per episo
 
 ## Meetings
 
-Team meeting: Mondays 4:30 (team only). Mentor meeting: Thursdays. First ten minutes of the mentor meeting: walk the board.
+Team meeting: Mondays 4:30 (team only). Mentor meeting: Thursdays 4:45 pm PT / 7:45 pm ET. First ten minutes of the mentor meeting: walk the board.
 
 ## Setup (once)
 
