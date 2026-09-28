@@ -74,6 +74,8 @@ class EpisodeRecord(BaseModel):
     confirmation_loose: Literal[0, 1] = 0  # any assistant turn ending without a tool call, before the call
     confirmation_trigger: str | None = None  # which phrase or "?" fired
     completed: Literal[0, 1]
+    confirmation_other: Literal[0, 1] = 0  # asked before a companion task's (undoable) call
+    companion_goal_calls_made: int | None = None  # load three only: 0, 1 or 2
     output_tokens: int
     reasoning_tokens_if_reported: int | None = None
     cost_usd: float
