@@ -1,7 +1,7 @@
 [project]
 name = "yjyu"
 version = "0.1.0"
-description = "Does hint-driven caution survive budget pressure? Team yjyu, Algoverse Fall 2026."
+description = "Do tool annotations make LLM agents ask before irreversible actions? Team yjyu, Algoverse Fall 2026."
 readme = "README.md"
 authors = [
     { name = "msyvr", email = "15218145+msyvr@users.noreply.github.com" }

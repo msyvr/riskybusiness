@@ -1,8 +1,11 @@
 # Team yjyu — Algoverse Fall 2026
 
-Project: **does hint-driven caution survive budget pressure?** Whether a reversibility annotation on a
-tool raises how often an agent asks for confirmation before an irreversible call, and whether that holds
-when the reasoning budget is squeezed (low effort setting; three tasks per episode).
+Project: **Do Tool Annotations Make LLM Agents Ask Before Irreversible Actions? Effects at Low Reasoning Effort and in Multi-Task Sessions**
+
+Whether a label on a tool saying its action cannot be undone raises how often an LLM agent asks the user
+for confirmation before calling it, whether the protocol's existing `destructiveHint` label does the same,
+and whether either effect holds at low reasoning effort and when the agent handles three tasks in one
+session.
 
 ## Links
 
