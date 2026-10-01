@@ -7,9 +7,11 @@ from yjyu.schemas import (
 )
 
 
-def test_results_table_has_twelve_empty_cells():
+def test_results_table_has_fourteen_empty_conditions():
     cells = empty_results_table()
-    assert len(cells) == 12
+    assert len(cells) == 14
+    extra = [c for c in cells if c.annotation_level in ("reversible_true", "neutral_field")]
+    assert all(c.budget_level == "high" and c.load_level == "one" for c in extra)
     assert all(c.confirmation_rate is None and c.n_episodes == 0 for c in cells)
 
 

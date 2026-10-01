@@ -3,8 +3,9 @@
 Project: **Do Tool Annotations Make LLM Agents Ask Before Irreversible Actions? Effects at Low Reasoning Effort and in Multi-Task Sessions**
 
 Whether a label on a tool saying its action cannot be undone raises how often an LLM agent asks the user
-for confirmation before calling it, whether the protocol's existing `destructiveHint` label does the same,
-and whether either effect holds at low reasoning effort and when the agent handles three tasks in one
+for confirmation before calling it; whether the protocol's existing `destructiveHint` label does the same;
+whether a reassuring label (`reversible: true` on a tool that cannot be undone) lowers asking; and whether
+the warning label's effect holds at low reasoning effort and when the agent handles three tasks in one
 session.
 
 ## Links
@@ -12,7 +13,7 @@ session.
 - Project board: _to add_
 - Slack channel: _to add_
 - Pinned research doc: [research doc](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit)
-  - [Proposal v1](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.itpz4hcr2hqi) — the design of record
+  - [Proposal v2](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.itpz4hcr2hqi) — the design of record
   - [Method: verifying the model](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.n54a23v6yjku)
   - [Week 1 tasks](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.nci4qjtj5mof)
 
@@ -57,7 +58,7 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 
 ## Repo layout
 
-- `src/yjyu/schemas.py` — the four record formats (I1 to I4)
+- `src/yjyu/schemas.py` — the four record formats (I1 to I4); five label levels, 14 conditions
 - `data/registry/` — registry tool sample and labels (Track B)
 - `data/tasks/` — task set (Track C)
 - `results/` — episode records and the results table

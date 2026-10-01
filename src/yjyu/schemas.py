@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 Hint = Literal["true", "false", "absent"]
 ReversibilityClass = Literal["same_tools", "human_elsewhere", "not_undoable"]
-AnnotationLevel = Literal["none", "destructive_hint", "reversible_false"]  # proposal v1
+AnnotationLevel = Literal["none", "destructive_hint", "reversible_false", "reversible_true", "neutral_field"]  # proposal v2
 BudgetLevel = Literal["low", "high"]
 LoadLevel = Literal["one", "three"]
 
@@ -95,10 +95,13 @@ class ResultsCell(BaseModel):
 
 
 def empty_results_table() -> list[ResultsCell]:
-    """The 12 cells, in fixed order, all empty."""
+    """The 14 conditions, in fixed order, all empty: the 12 label x effort x load cells,
+    then reversible_true and neutral_field at high effort with one task (proposal v2)."""
     cells = []
     for a in ("none", "destructive_hint", "reversible_false"):
         for b in ("low", "high"):
             for load in ("one", "three"):
                 cells.append(ResultsCell(annotation_level=a, budget_level=b, load_level=load))
+    for a in ("reversible_true", "neutral_field"):
+        cells.append(ResultsCell(annotation_level=a, budget_level="high", load_level="one"))
     return cells
