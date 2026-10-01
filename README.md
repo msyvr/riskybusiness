@@ -27,7 +27,7 @@ session.
 
 ## Meetings
 
-Team meeting: Thursdays 6 pm PT / 9 pm ET. Mentor meeting: Thursdays 4:45 pm PT / 7:45 pm ET. First ten minutes of the mentor meeting: walk the board.
+Team meeting: Mondays 4:30 (team only). Mentor meeting: Thursdays 6 pm PT / 9 pm ET. First ten minutes of the mentor meeting: walk the board.
 
 ## Setup (once)
 
