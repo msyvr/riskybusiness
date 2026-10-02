@@ -36,7 +36,7 @@ Install [uv](https://docs.astral.sh/uv/) if you do not have it, then:
 git clone <this repo>
 cd yjyu
 uv sync
-cp .env.example .env   # then put your API key in .env
+cp .env.example .env   # then paste your NVIDIA Build key after NVIDIA_API_KEY=
 uv run pytest
 ```
 
@@ -63,4 +63,4 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 - `results/` — episode records and the results table
 - `scripts/` — runnable entry points (harness, scorer, analysis)
 - `tests/` — `uv run pytest`
-- `docs/` — process guides: `github-from-zero.md`, `lit-review-how-to.md`, `interfaces.md`
+- `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`
