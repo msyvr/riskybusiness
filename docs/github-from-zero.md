@@ -8,13 +8,13 @@ First, the mental model, in three sentences:
 - A **branch** is your own copy of it, where you make changes without touching anyone else's work. `main` is the shared, working version; you never edit `main` directly.
 - When your branch's changes are good, you open a **pull request** ("PR") to merge them into `main`, and a teammate or the mentor approves it.
 
-The whole loop is: branch → change files → commit → push → pull request.
+The whole loop is: branch, change files, commit, push, pull request.
 
 ## A 20-second terminal orientation
 
 The terminal is a text box where you type a command and press Enter. You're always "in" one folder; commands act on that folder.
 
-- `pwd` prints which folder you're in; `ls` lists what's in it; `cd name` goes into a folder; `cd ..` goes up one.
+- `pwd` prints which folder you're in; `ls` (lowercase L, short for "list") lists what's in it; `cd name` goes into a folder; `cd ..` goes up one.
 
 Open it: on a Mac, the **Terminal** app; on Windows, **Git Bash** (installed with git, below), so these commands match.
 
@@ -32,7 +32,7 @@ Open it: on a Mac, the **Terminal** app; on Windows, **Git Bash** (installed wit
    ```
    gh auth login
    ```
-   Answer: **GitHub.com** → **HTTPS** → **Login with a web browser**. Copy the one-time code, press Enter, and authorize in the browser.
+   Answer: **GitHub.com**, then **HTTPS**, then **Login with a web browser**. Copy the one-time code, press Enter, and authorize in the browser.
 4. **Tell git who you are:**
    ```
    git config --global user.name "Your Name"
@@ -56,7 +56,7 @@ Open `.env` in any text editor and paste your key after `NVIDIA_API_KEY=`. Then:
 uv run pytest
 ```
 
-**Check:** the tests pass, and `pwd` ends in `/yjyu`.
+**Check:** `ls` shows `README.md`, `src` and `docs`; `pwd` ends in `/yjyu`; the tests pass.
 
 `uv sync` builds a private Python environment (the `.venv` folder) with the exact package versions recorded in `uv.lock`, so everyone runs the same thing. Run everything through `uv run`, for example `uv run python scripts/run_episode.py`. Never `pip install` into the project. To add a package, run `uv add <package>` and commit `pyproject.toml` and `uv.lock` together.
 
@@ -76,12 +76,12 @@ Nothing commits by itself. Git takes what you `git add`.
 
 **Out, always:**
 
-- **Keys.** `.env` is gitignored; keep every key there and nowhere else: not in code, not in a commit message, not in Slack. If a key ever lands in a commit, revoke it at build.nvidia.com (Settings → API keys) and make a new one first. Deleting the line and re-committing does not remove it from history.
+- **Keys.** `.env` is gitignored; keep every key there and nowhere else: not in code, not in a commit message, not in Slack. If a key ever lands in a commit, revoke it at build.nvidia.com (Settings, then API keys) and make a new one first. Deleting the line and re-committing does not remove it from history.
 - **Raw transcripts.** The full text of every run goes under `results/raw/`, which is gitignored, and is uploaded per condition to the team's shared drive folder. Git keeps every version of every file forever, so a large file committed once stays in the history at full size even after you delete it.
 
 ### Do not upload files through the GitHub website
 
-The "Add file → Upload files" button on github.com bypasses `.gitignore`, so a key file or a folder of transcripts can land in history and cannot be removed from it. Always commit from your clone. If that's failing, say so in the channel.
+The "Add file, Upload files" button on github.com bypasses `.gitignore`, so a key file or a folder of transcripts can land in history and cannot be removed from it. Always commit from your clone. If that's failing, say so in the channel.
 
 ## The loop, once, with a tiny change
 
@@ -102,11 +102,11 @@ Do this now so the moves are familiar. Run it from inside the `yjyu` folder.
    ```
    git push -u origin yourname/hello
    ```
-6. **Open a PR:**
+6. **Open a PR and ask a teammate to review it:**
    ```
-   gh pr create --fill
+   gh pr create --fill --reviewer their-github-username
    ```
-   It prints a link.
+   It prints a link. When they approve, merge it.
 
 **Check:** the PR shows at <https://github.com/msyvr/yjyu/pulls>, with a green check from CI after a minute.
 
@@ -134,13 +134,13 @@ uv run pytest
 git add -A
 git commit -m "clear message about what you did"
 git push -u origin yourname/task-batch-2
-gh pr create --fill
+gh pr create --fill --reviewer their-github-username
 ```
 
 - **Small branches, frequent commits:** one task per branch, and a commit each time a piece works.
 - **If `uv.lock` changed on `main`,** run `uv sync` after `git pull`.
 
-**Do not stop at the push.** A pushed branch is code nobody has been asked to look at. The pull request is what asks, and it is where comments attach to the lines they are about. Open it, and tag your reviewer.
+**Do not stop at the push.** A pushed branch is code nobody has been asked to look at. The pull request is what asks, and it is where comments attach to the lines they are about. Open it with `--reviewer`, so the person asked is notified.
 
 ## The commands you'll actually use
 
