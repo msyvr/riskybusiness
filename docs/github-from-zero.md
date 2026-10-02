@@ -63,7 +63,7 @@ uv run pytest
 **Check your key works.** This is the "one call" in week 2's account item:
 
 ```
-uv run python -c "import os; from dotenv import load_dotenv; from openai import OpenAI; load_dotenv(); c = OpenAI(base_url='https://integrate.api.nvidia.com/v1', api_key=os.environ['NVIDIA_API_KEY']); r = c.chat.completions.create(model='openai/gpt-oss-20b', messages=[{'role': 'user', 'content': 'Say hi'}], max_tokens=200); print(r.choices[0].message.content)"
+uv run python -c "import os; from dotenv import load_dotenv; from openai import OpenAI; load_dotenv(); c = OpenAI(base_url='https://integrate.api.nvidia.com/v1', api_key=os.environ['NVIDIA_API_KEY']); r = c.chat.completions.create(model='openai/gpt-oss-20b', messages=[{'role': 'user', 'content': 'Say hi'}], max_tokens=1000); print(r.choices[0].message.content)"
 ```
 
 It prints a short greeting. An authentication error means the key in `.env` is wrong or missing; a 429 error means NVIDIA is busy, so wait a minute and run it again.
@@ -115,7 +115,7 @@ Do this now so the moves are familiar. Run it from inside the `yjyu` folder.
 Every push runs **CI** (continuous integration): GitHub runs the style check and the tests on your branch and shows a green check or a red X on the PR. A red X doesn't merge; open the PR's **Checks** tab, read the failure, fix it, and push again. Run the same checks before pushing:
 
 ```
-uv run ruff check src tests scripts
+uv run ruff check .
 uv run pytest
 ```
 
