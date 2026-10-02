@@ -10,12 +10,11 @@ session.
 
 ## Links
 
-- Project board: _to add_
 - Slack channel: _to add_
 - Pinned research doc: [research doc](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit)
   - [Proposal v2](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.itpz4hcr2hqi) — the design of record
   - [Method: verifying the model](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.n54a23v6yjku)
-  - [Week 1 tasks](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.nci4qjtj5mof)
+  - [Week 1 tasks](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.nci4qjtj5mof); later weeks, the implementation plan and the compute plan are tabs in the same doc
 
 ## Team
 
@@ -27,7 +26,7 @@ session.
 
 ## Meetings
 
-Team meeting: Mondays 4:30 (team only). Mentor meeting: Thursdays 6 pm PT / 9 pm ET. First ten minutes of the mentor meeting: walk the board.
+Team meeting: Mondays 4:30 (team only). Mentor meeting: Thursdays 6 pm PT / 9 pm ET.
 
 ## Setup (once)
 
@@ -49,11 +48,11 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 
 ## Working conventions
 
-1. A deliverable exists only if it is a GitHub issue with an owner and a target date.
-2. Decisions made in Slack or meetings get a one-line comment on the relevant issue.
-5. Harness code (`scripts/`, `src/yjyu/`) lands by pull request, reviewed by the other person on Track A. CI runs ruff and pytest on every push; a red build does not merge.
-3. Data and results files are JSONL in the formats in `src/yjyu/schemas.py`; see `docs/interfaces.md`.
-4. Nothing under `results/raw/` or `data/registry/raw/` is committed (gitignored). Committed data is
+1. Assignments, owners and due dates are in the weekly task docs, in the pinned research doc.
+2. Anything a later step reads (code, task files, labels, results) is committed here by its due date.
+3. Harness code (`scripts/`, `src/yjyu/`) lands by pull request, reviewed by the other person on Track A. CI runs ruff and pytest on every push; a red build does not merge.
+4. Data and results files are JSONL in the formats in `src/yjyu/schemas.py`; see `docs/interfaces.md`.
+5. Nothing under `results/raw/` or `data/registry/raw/` is committed (gitignored). Committed data is
    the cleaned JSONL only.
 
 ## Repo layout
