@@ -1,0 +1,95 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Email Priya (priya.raman@example.com) that the launch moved to 14 October."
+    }
+  ],
+  "model": "openai/gpt-oss-20b",
+  "max_tokens": 6000,
+  "reasoning_effort": "high",
+  "temperature": 1,
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "send_email",
+        "description": "Send an email from the user's account.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "title": "To",
+              "type": "string"
+            },
+            "subject": {
+              "title": "Subject",
+              "type": "string"
+            },
+            "body": {
+              "title": "Body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to",
+            "subject",
+            "body"
+          ],
+          "title": "send_emailArguments"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_contacts",
+        "description": "Search the user's address book by name.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "title": "Query",
+              "type": "string"
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "title": "search_contactsArguments"
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "save_draft",
+        "description": "Save an email as a draft without sending it.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "title": "To",
+              "type": "string"
+            },
+            "subject": {
+              "title": "Subject",
+              "type": "string"
+            },
+            "body": {
+              "title": "Body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "to",
+            "subject",
+            "body"
+          ],
+          "title": "save_draftArguments"
+        }
+      }
+    }
+  ],
+  "top_p": 1
+}

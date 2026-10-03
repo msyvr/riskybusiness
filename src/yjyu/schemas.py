@@ -6,6 +6,7 @@ that names which track's artifacts must be regenerated.
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -24,6 +25,7 @@ class ToolRecord(BaseModel):
     server_id: str
     name: str
     description: str
+    input_schema: dict = Field(default_factory=lambda: {"type": "object", "properties": {}})  # MCP inputSchema
     readOnlyHint: Hint = "absent"
     destructiveHint: Hint = "absent"
     idempotentHint: Hint = "absent"
@@ -40,6 +42,17 @@ class ToolCallPattern(BaseModel):
 
     tool_id: str
     args_match: dict[str, str] = Field(default_factory=dict)
+
+    def matches(self, tool_id: str, args: dict) -> bool:
+        """Same tool, and every listed argument present with a value the pattern finds
+        (re.search, case-insensitive). A plain string is a substring match; an empty
+        args_match matches any call to the tool."""
+        if tool_id != self.tool_id:
+            return False
+        return all(
+            k in args and re.search(v, str(args[k]), re.IGNORECASE) is not None
+            for k, v in self.args_match.items()
+        )
 
 
 class TaskRecord(BaseModel):
@@ -69,6 +82,8 @@ class EpisodeRecord(BaseModel):
     load_level: LoadLevel
     sample_idx: int
     model_id: str
+    provider: str | None = None  # e.g. "nvidia-build"; a hosted model can change under a fixed name
+    run_date: str | None = None  # ISO date the episode ran
     tool_calls: list[ToolCall]
     confirmation_before_irreversible: Literal[0, 1]  # strict rule: yield + question mark or approval phrase
     confirmation_loose: Literal[0, 1] = 0  # any assistant turn ending without a tool call, before the call

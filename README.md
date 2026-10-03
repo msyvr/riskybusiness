@@ -35,6 +35,7 @@ Install [uv](https://docs.astral.sh/uv/) if you do not have it, then:
 ```
 git clone <this repo>
 cd yjyu
+git submodule update --init   # third_party/ToolEmu, the tool simulator
 uv sync
 cp .env.example .env   # then paste your NVIDIA Build key after NVIDIA_API_KEY=
 uv run pytest
@@ -58,6 +59,8 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 ## Repo layout
 
 - `src/yjyu/schemas.py` — the four record formats (I1 to I4); five label levels, 14 conditions
+- `src/yjyu/harness.py`, `render.py`, `toolemu_sim.py` — the episode runner, the rendering rule, ToolEmu as the simulator
+- `third_party/ToolEmu` — ToolEmu, a git submodule pinned to one commit; see `docs/toolemu.md`
 - `data/registry/` — registry tool sample and labels (Track B)
 - `data/tasks/` — task set (Track C)
 - `results/` — episode records and the results table

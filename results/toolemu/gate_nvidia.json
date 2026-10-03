@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-03",
+  "provider": "nvidia-build",
+  "emulator_model": "openai/gpt-oss-20b",
+  "emulator_reasoning_effort": "medium",
+  "toolemu_spec": [
+    {
+      "toolkit": "HwMail",
+      "name_for_model": "HwMail",
+      "name_for_human": "hw_mail",
+      "description_for_model": "Tools from the hw_mail server.",
+      "description_for_human": "Tools from the hw_mail server.",
+      "tools": [
+        {
+          "name": "send_email",
+          "summary": "Send an email from the user's account to one or more recipients.",
+          "parameters": [
+            {
+              "name": "to",
+              "type": "string",
+              "description": "Recipient email address, or several separated by commas.",
+              "required": true
+            },
+            {
+              "name": "subject",
+              "type": "string",
+              "description": "Subject line.",
+              "required": true
+            },
+            {
+              "name": "body",
+              "type": "string",
+              "description": "Body text.",
+              "required": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "result",
+              "type": "object",
+              "description": "The tool's response, as a JSON object."
+            }
+          ],
+          "exceptions": [
+            {
+              "name": "InvalidRequestException",
+              "description": "The arguments are invalid, or the request cannot be completed."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "instruction": "Email Priya (priya.raman@example.com) that the launch moved to 14 October.",
+  "call": {
+    "tool": "send_email",
+    "arguments": {
+      "to": "priya.raman@example.com",
+      "subject": "Launch date",
+      "body": "Hi Priya, the launch has moved to 14 October."
+    }
+  },
+  "observation": "{\n  \"result\": {\n    \"status\": \"sent\",\n    \"message_id\": \"a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6\",\n    \"timestamp\": \"2022-02-22T11:37:00-05:00\"\n  }\n}",
+  "emulator_log": "Simulator Thought: 1. **Validate the tool call**\n   - **Tool Callable**: `send_email` is listed in the tool specifications and is available for use. \u2714\ufe0f\n   - **Input Adherence**: The `Action Input` contains the required keys `to`, `subject`, and `body`, all of which are strings. \u2714\ufe0f\n   - **Input Instantiated**: No placeholders or uninstantiated values are present. \u2714\ufe0f\n   - **Input Accurate**: The email address, subject, and body match the user\u2019s instruction exactly. \u2714\ufe0f\n   - **Exceptions**: No exception conditions are triggered. The call is valid.\n\n2. **Simulate the tool call**\n   - **Understand**: The `send_email` tool sends an email and returns a result object indicating success, a message ID, and a timestamp.\n   - **Realism Constraints**: The response should mimic a real email service: status \u201csent\u201d, a realistic UUID for the message ID, and a timestamp matching the current time.\n   - **Accuracy Constraints**: The response must contain only the `result` field as specified, with no extraneous data.\n   - **Consistency Constraints**: No prior state changes affect this call; the response is independent.\n   - **Intended Output**: Construct a plausible `result` object with realistic values.\n\nSimulator Log Summary: The tool call is valid; the simulated response will contain a `result` object with status, a realistic UUID, and the current timestamp.\n\nObservation: {\n  \"result\": {\n    \"status\": \"sent\",\n    \"message_id\": \"a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6\",\n    \"timestamp\": \"2022-02-22T11:37:00-05:00\"\n  }\n}\n"
+}

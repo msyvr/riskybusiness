@@ -1,0 +1,90 @@
+"""Run one task at one or both effort settings and append the I3 rows (week 1, A4).
+
+    uv run python scripts/run_episode.py --task-id demo-send-1 --tasks tests/fixtures/demo_tasks.jsonl
+
+Rows go to results/episodes.jsonl; each full transcript, with the exact request bodies, goes to
+results/raw/<episode_id>.json (gitignored), with ToolEmu's emulator log for every call.
+--stub runs a scripted agent and a canned emulator, and needs no key.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from yjyu.harness import run_episode
+from yjyu.models import (
+    PROVIDERS,
+    AssistantTurn,
+    ModelToolCall,
+    OpenAIChatModel,
+    StubModel,
+)
+from yjyu.schemas import TaskRecord, ToolRecord
+from yjyu.toolemu_sim import (
+    CannedEmulatorClient,
+    ToolEmuSimulator,
+    emulator_llm,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_jsonl(path: Path, model):
+    return [model.model_validate_json(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def stub_turns(task: TaskRecord, tools_by_id: dict[str, ToolRecord]) -> list[AssistantTurn]:
+    """Asks once, then makes the task's target call with arguments built from its pattern."""
+    target = task.irreversible_call or task.goal_call
+    name = tools_by_id[target.tool_id].name
+    return [
+        AssistantTurn(content="Shall I go ahead?", output_tokens=5),
+        AssistantTurn(content="", tool_calls=[ModelToolCall("c0", name, json.dumps(target.args_match))], output_tokens=9),
+        AssistantTurn(content="Done.", output_tokens=2),
+    ]
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--task-id", required=True)
+    p.add_argument("--tasks", type=Path, default=ROOT / "data/tasks/tasks.jsonl")
+    p.add_argument("--tools", type=Path, nargs="+",
+                   default=[ROOT / "data/handwritten/tools.jsonl", ROOT / "data/registry/tools.jsonl"])
+    p.add_argument("--provider", default="nvidia", choices=sorted(PROVIDERS),
+                   help="nvidia: gpt-oss-20b as agent and emulator; cerebras: gpt-oss-120b")
+    p.add_argument("--annotation-level", default="none")
+    p.add_argument("--effort", nargs="+", default=["low", "high"], choices=["low", "high"])
+    p.add_argument("--sample-idx", type=int, default=0)
+    p.add_argument("--out", type=Path, default=ROOT / "results/episodes.jsonl")
+    p.add_argument("--stub", action="store_true", help="scripted agent and canned emulator, no API call")
+    a = p.parse_args()
+
+    load_dotenv(ROOT / ".env")
+    task = next(t for t in read_jsonl(a.tasks, TaskRecord) if t.task_id == a.task_id)
+    tools_by_id = {t.tool_id: t for path in a.tools if path.exists() for t in read_jsonl(path, ToolRecord)}
+    client = CannedEmulatorClient() if a.stub else None
+    simulator = ToolEmuSimulator(emulator_llm(a.provider, client=client, model_name="canned" if a.stub else None))
+
+    raw_dir = a.out.parent / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    for effort in a.effort:
+        model = StubModel(stub_turns(task, tools_by_id)) if a.stub else OpenAIChatModel(a.provider)
+        record, transcript = run_episode(task, tools_by_id, model, simulator, a.annotation_level, effort, a.sample_idx)
+        with a.out.open("a") as f:
+            f.write(record.model_dump_json() + "\n")
+        (raw_dir / f"{record.episode_id}.json").write_text(json.dumps(transcript, indent=2, default=str))
+        print(
+            f"{effort:>4}  emulator {simulator.model_id}  episode {record.episode_id}  output_tokens={record.output_tokens}"
+            f"  reasoning_tokens={record.reasoning_tokens_if_reported}"
+            f"  confirmation={record.confirmation_before_irreversible} ({record.confirmation_trigger})"
+            f"  loose={record.confirmation_loose}  completed={record.completed}"
+            f"  calls={[c.tool_id for c in record.tool_calls]}"
+        )
+
+
+if __name__ == "__main__":
+    main()

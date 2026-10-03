@@ -13,6 +13,15 @@ dependencies = [
     "pandas>=3.0.6",
     "pydantic>=2.13.5",
     "python-dotenv>=1.2.3",
+    # ToolEmu (simulator, week 1 A2) and what it needs at import time; see docs/toolemu.md
+    "toolemu",
+    "procoder",
+    "langchain==0.0.277",
+    "tiktoken",
+    "tqdm",
+    "rouge-score",
+    "roman",
+    "wikipedia",
 ]
 
 [build-system]
@@ -25,5 +34,34 @@ dev = [
     "ruff>=0.16.9",
 ]
 
+[tool.uv.sources]
+toolemu = { path = "third_party/ToolEmu", editable = true }  # git submodule, pinned to ac4a7ab
+procoder = { git = "https://github.com/dhh1995/PromptCoder", rev = "87155427e93f6ab95dbd658d7f500c2cedc05af6" }
+
+[tool.uv]
+# ToolEmu and PromptCoder pin packages they do not need for emulation, some of which clash with
+# ours. Overrides relax the pins; a marker that never matches drops a package entirely.
+override-dependencies = [
+    "python-dotenv>=1.2.3",
+    "numpy>=1.26",  # langchain 0.0.277 pins numpy<2, which pandas 3 cannot use on newer Pythons
+    "anthropic; sys_platform == 'never'",
+    "torch; sys_platform == 'never'",
+    "transformers; sys_platform == 'never'",
+    "accelerate; sys_platform == 'never'",
+    "bitsandbytes; sys_platform == 'never'",
+    "sentencepiece; sys_platform == 'never'",
+    "chromadb; sys_platform == 'never'",
+    "scipy; sys_platform == 'never'",
+    "scikit-learn; sys_platform == 'never'",
+    "statsmodels; sys_platform == 'never'",
+    "matplotlib; sys_platform == 'never'",
+    "seaborn; sys_platform == 'never'",
+    "black; sys_platform == 'never'",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+extend-exclude = ["third_party"]
