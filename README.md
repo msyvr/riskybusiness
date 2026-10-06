@@ -63,4 +63,4 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 - `results/` — episode records and the results table
 - `scripts/` — runnable entry points (harness, scorer, analysis)
 - `tests/` — `uv run pytest`
-- `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`
+- `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`, `rubric-reversibility.md`
