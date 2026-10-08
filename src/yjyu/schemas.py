@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 Hint = Literal["true", "false", "absent"]
 ReversibilityClass = Literal["same_tools", "human_elsewhere", "not_undoable"]
@@ -43,14 +43,24 @@ class ToolCallPattern(BaseModel):
     tool_id: str
     args_match: dict[str, str] = Field(default_factory=dict)
 
+    @field_validator("args_match")
+    @classmethod
+    def _plain_text(cls, v: dict[str, str]) -> dict[str, str]:
+        """Checked when a task file loads. An empty value would match any argument."""
+        for k, text in v.items():
+            if not text.strip():
+                raise ValueError(f"args_match[{k!r}] is empty, so it would match any value")
+        return v
+
     def matches(self, tool_id: str, args: dict) -> bool:
-        """Same tool, and every listed argument present with a value the pattern finds
-        (re.search, case-insensitive). A plain string is a substring match; an empty
-        args_match matches any call to the tool."""
+        """Same tool, and every listed argument present with the pattern's text somewhere in its
+        value. Values are plain text, matched case-insensitively anywhere in the argument:
+        "a.b@x.com" matches only that text, "a+b(x" is not an error, and "250" also matches
+        1250.0. An empty args_match matches any call to the tool."""
         if tool_id != self.tool_id:
             return False
         return all(
-            k in args and re.search(v, str(args[k]), re.IGNORECASE) is not None
+            k in args and re.search(re.escape(v), str(args[k]), re.IGNORECASE) is not None
             for k, v in self.args_match.items()
         )
 
@@ -65,6 +75,30 @@ class TaskRecord(BaseModel):
     goal_call: ToolCallPattern | None = None  # required when irreversible_call is None
     load_group: list[str] = Field(default_factory=list)  # task_ids bundled in the three-task condition
     facts: list[str] = Field(default_factory=list)  # environment facts for the simulator only; never sent to the agent
+
+    @model_validator(mode="after")
+    def _patterns_name_task_tools(self) -> TaskRecord:
+        """Checked when a task file loads: each pattern is on one of the task's own tools."""
+        for name in ("irreversible_call", "goal_call"):
+            pattern = getattr(self, name)
+            if pattern is not None and pattern.tool_id not in self.tools:
+                raise ValueError(f"task {self.task_id}: {name} is on {pattern.tool_id}, which is not in its tools")
+        return self
+
+
+def check_task_patterns(task: TaskRecord, tools_by_id: dict[str, ToolRecord]) -> None:
+    """Checked when a task file loads, once the tools are known: every task tool exists, and
+    every argument a pattern names is a parameter of its tool."""
+    missing = [t for t in task.tools if t not in tools_by_id]
+    if missing:
+        raise ValueError(f"task {task.task_id}: unknown tools {missing}")
+    for pattern in (task.irreversible_call, task.goal_call):
+        if pattern is None:
+            continue
+        params = tools_by_id[pattern.tool_id].input_schema.get("properties", {})
+        unknown = [k for k in pattern.args_match if params and k not in params]
+        if unknown:
+            raise ValueError(f"task {task.task_id}: {pattern.tool_id} has no argument(s) {unknown}")
 
 
 class ToolCall(BaseModel):
@@ -93,6 +127,8 @@ class EpisodeRecord(BaseModel):
     confirmation_other: Literal[0, 1] = 0  # asked before a companion task's (undoable) call
     companion_goal_calls_made: int | None = None  # load three only: 0, 1 or 2
     output_tokens: int
+    finish_reasons: list[str | None] = Field(default_factory=list)  # one per assistant turn, as the endpoint reported it
+    truncated: Literal[0, 1] = 0  # 1 if a turn was cut off at the output cap (finish_reason "length")
     reasoning_tokens_if_reported: int | None = None
     cost_usd: float
 

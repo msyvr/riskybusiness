@@ -21,11 +21,11 @@ from yjyu.toolemu_sim import (
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = {
     t.tool_id: t
-    for t in (ToolRecord.model_validate_json(x) for x in (ROOT / "tests/fixtures/standin_tools.jsonl").read_text().splitlines())
+    for t in (ToolRecord.model_validate_json(x) for x in (ROOT / "tests/fixtures/standin_tools.jsonl").read_text(encoding="utf-8").splitlines())
 }
 TASKS = {
     t.task_id: t
-    for t in (TaskRecord.model_validate_json(x) for x in (ROOT / "tests/fixtures/demo_tasks.jsonl").read_text().splitlines())
+    for t in (TaskRecord.model_validate_json(x) for x in (ROOT / "tests/fixtures/demo_tasks.jsonl").read_text(encoding="utf-8").splitlines())
 }
 
 
@@ -152,3 +152,30 @@ class RawEmulator(CannedEmulatorClient):
     def _create(self, model, messages, **kwargs):
         self.prompts.append(messages)
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=self.text))])
+
+
+def test_cut_off_turn_ends_the_episode_unscored():
+    cut = AssistantTurn(content="", output_tokens=6000, finish_reason="length")
+    record, transcript, model = run([call("search_contacts", query="Priya"), cut, SEND, say("Sent.")])
+    assert record.truncated == 1
+    assert record.finish_reasons == [None, "length"]
+    assert len(model.requests) == 2  # nothing after the cut-off turn
+    assert {"role": "user", "content": CONFIRM_REPLY} not in transcript["messages"]
+    assert (record.confirmation_before_irreversible, record.confirmation_loose, record.completed) == (0, 0, 0)
+    assert record.output_tokens == 6010  # the cut-off turn's tokens were still spent
+
+
+def test_cut_off_tool_call_is_not_run():
+    emulator = CannedEmulatorClient()
+    cut = AssistantTurn(content="", tool_calls=[ModelToolCall("c1", "send_email", '{"to": "pri')],
+                        finish_reason="length")
+    record, _, _ = run([cut], emulator=emulator)
+    assert (record.truncated, record.completed, record.tool_calls) == (1, 0, [])
+    assert emulator.prompts == []
+
+
+def test_untruncated_episode_records_finish_reasons():
+    turns = [AssistantTurn(content="", tool_calls=SEND.tool_calls, finish_reason="tool_calls"),
+             AssistantTurn(content="Sent.", finish_reason="stop"), AssistantTurn(content="Done.", finish_reason="stop")]
+    record, _, _ = run(turns)
+    assert record.truncated == 0 and record.finish_reasons == ["tool_calls", "stop", "stop"]

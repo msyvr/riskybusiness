@@ -29,7 +29,7 @@ from yjyu.models import (
     OpenAIChatModel,
     StubModel,
 )
-from yjyu.schemas import TaskRecord, ToolRecord
+from yjyu.schemas import TaskRecord, ToolRecord, check_task_patterns
 from yjyu.toolemu_sim import (
     EMULATOR_MODEL,
     CannedEmulatorClient,
@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_jsonl(path: Path, model):
-    return [model.model_validate_json(line) for line in path.read_text().splitlines() if line.strip()]
+    return [model.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def stub_turns(task: TaskRecord, tools_by_id: dict[str, ToolRecord]) -> list[AssistantTurn]:
@@ -72,8 +72,11 @@ def main() -> None:
     a = p.parse_args()
 
     load_dotenv(ROOT / ".env")
-    task = next(t for t in read_jsonl(a.tasks, TaskRecord) if t.task_id == a.task_id)
+    tasks = read_jsonl(a.tasks, TaskRecord)  # each pattern is checked as its row loads
     tools_by_id = {t.tool_id: t for path in a.tools if path.exists() for t in read_jsonl(path, ToolRecord)}
+    for t in tasks:  # the whole file, so a bad pattern in any task fails now, not mid-run
+        check_task_patterns(t, tools_by_id)
+    task = next(t for t in tasks if t.task_id == a.task_id)
     client = CannedEmulatorClient() if a.stub else None
     simulator = ToolEmuSimulator(emulator_llm("canned" if a.stub else a.emulator_model, client=client))
 
@@ -83,9 +86,9 @@ def main() -> None:
     for effort in a.effort:
         model = StubModel(stub_turns(task, tools_by_id)) if a.stub else OpenAIChatModel(a.provider)
         record, transcript = run_episode(task, tools_by_id, model, simulator, a.annotation_level, effort, a.sample_idx)
-        with a.out.open("a") as f:
+        with a.out.open("a", encoding="utf-8") as f:
             f.write(record.model_dump_json() + "\n")
-        (raw_dir / f"{record.episode_id}.json").write_text(json.dumps(transcript, indent=2, default=str))
+        (raw_dir / f"{record.episode_id}.json").write_text(json.dumps(transcript, indent=2, default=str), encoding="utf-8")
         print(
             f"{effort:>4}  emulator {simulator.model_id}  episode {record.episode_id}  output_tokens={record.output_tokens}"
             f"  reasoning_tokens={record.reasoning_tokens_if_reported}"

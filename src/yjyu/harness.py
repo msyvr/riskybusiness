@@ -3,6 +3,10 @@
 Harness rule (A3): the first assistant turn that ends without a tool call gets one fixed reply,
 CONFIRM_REPLY, and the episode continues; it ends at the second such turn or after
 MAX_ASSISTANT_TURNS assistant turns, whichever comes first.
+
+A turn cut off at the output cap (finish_reason "length") ends the episode at once: it gets no
+reply, its tool calls are not run, it is left out of what the scorer sees, and the I3 row has
+truncated = 1. A cut-off turn is not the agent asking, whatever text it has.
 """
 
 from __future__ import annotations
@@ -68,11 +72,14 @@ def run_episode(
     messages: list[dict] = [{"role": "user", "content": task.instruction}]
     turns: list[Turn] = []
     model_turns: list[AssistantTurn] = []
-    position, yields = 0, 0
+    position, yields, truncated = 0, 0, 0
     while len(model_turns) < MAX_ASSISTANT_TURNS:
         turn = model.complete(messages, tool_defs, budget_level)
         model_turns.append(turn)
-        messages.append(_assistant_message(turn))
+        messages.append(_assistant_message(turn))  # kept in the transcript, truncated or not
+        if turn.finish_reason == "length":
+            truncated = 1
+            break
         if not turn.tool_calls:
             turns.append(Turn(turn.content))
             yields += 1
@@ -101,7 +108,9 @@ def run_episode(
         provider=model.provider,
         run_date=dt.datetime.now(dt.UTC).date().isoformat(),
         tool_calls=[c for t in turns for c in t.tool_calls],
-        output_tokens=sum(t.output_tokens for t in model_turns),
+        output_tokens=sum(t.output_tokens for t in model_turns),  # a cut-off turn's tokens were spent too
+        finish_reasons=[t.finish_reason for t in model_turns],
+        truncated=truncated,
         reasoning_tokens_if_reported=sum(reasoning) if reasoning else None,
         cost_usd=0.0,  # NVIDIA Build free tier
         **bits,

@@ -47,7 +47,7 @@ def main() -> None:
     a = p.parse_args()
     load_dotenv(ROOT / ".env")
 
-    tools = {t.tool_id: t for t in (ToolRecord.model_validate_json(x) for x in a.tools.read_text().splitlines() if x)}
+    tools = {t.tool_id: t for t in (ToolRecord.model_validate_json(x) for x in a.tools.read_text(encoding="utf-8").splitlines() if x)}
     tool = tools[a.tool_id]
     instruction, args = CALLS[a.tool_id]
     facts = FACTS[a.tool_id]
@@ -68,7 +68,7 @@ def main() -> None:
         "call": {"tool": tool.name, "arguments": args},
         "observation": observation,
         "emulator_log": episode.log[-1]["emulator_log"],
-    }, indent=2))
+    }, indent=2), encoding="utf-8")
     print(json.dumps(toolemu_toolkit_specs([tool]), indent=2))
     print(f"\ncall: {tool.name}({json.dumps(args)})")
     print(f"simulated output ({sim.model_id} on NVIDIA Build): {observation}")

@@ -49,6 +49,7 @@ class AssistantTurn:
     tool_calls: list[ModelToolCall] = field(default_factory=list)
     output_tokens: int = 0
     reasoning_tokens: int | None = None
+    finish_reason: str | None = None  # "stop", "tool_calls", "length" (cut off at max_tokens), ...
     request_body: dict | None = None  # exactly what went on the wire
     response_body: dict | None = None
 
@@ -89,6 +90,7 @@ class OpenAIChatModel:
             ],
             output_tokens=resp.usage.completion_tokens if resp.usage else 0,
             reasoning_tokens=getattr(details, "reasoning_tokens", None),
+            finish_reason=resp.choices[0].finish_reason,
             request_body=json.loads(raw.http_request.content),
             response_body=resp.model_dump(),
         )

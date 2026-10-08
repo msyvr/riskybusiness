@@ -105,7 +105,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
 
     mcp_tools = asyncio.run(list_tools())
-    (OUT / "mcp_tools_list.json").write_text(json.dumps(mcp_tools, indent=2))
+    (OUT / "mcp_tools_list.json").write_text(json.dumps(mcp_tools, indent=2), encoding="utf-8")
     send = next(t for t in mcp_tools if t["name"] == "send_email")
     print("MCP tools/list, send_email annotations:", send.get("annotations"))
 
@@ -120,7 +120,7 @@ def main() -> None:
         if a.offline is False and name not in ("pass_through", "rendered_reversible_false"):
             continue  # live: two calls are enough; the other renderings differ only in the line
         turn = model.complete(messages, tools, a.effort)
-        (OUT / f"wire_{name}.json").write_text(json.dumps(turn.request_body, indent=2))
+        (OUT / f"wire_{name}.json").write_text(json.dumps(turn.request_body, indent=2), encoding="utf-8")
         print(f"\n[{name}]  saved results/visibility/wire_{name}.json")
         needles = HINTS if name == "pass_through" else ((HINT_LINES[name.removeprefix("rendered_")] or "Annotations:"),)
         for needle in needles:

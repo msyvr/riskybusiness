@@ -36,10 +36,14 @@ Install [uv](https://docs.astral.sh/uv/) if you do not have it, then:
 git clone <this repo>
 cd yjyu
 git submodule update --init   # third_party/ToolEmu, the tool simulator
-uv sync
+uv sync                       # on Windows: PYTHONUTF8=1 uv sync (see below)
 cp .env.example .env   # then paste your NVIDIA Build key after NVIDIA_API_KEY=
 uv run pytest
 ```
+
+On Windows, run `PYTHONUTF8=1 uv sync` instead of `uv sync` (in Git Bash; in PowerShell,
+`$env:PYTHONUTF8=1; uv sync`). ToolEmu's `setup.py` reads its README in the system encoding,
+which on Windows is cp1252, and plain `uv sync` stops with a `UnicodeDecodeError`.
 
 `uv sync` creates `.venv` with the exact locked versions in `uv.lock`; everyone runs the same thing.
 Never `pip install` into it. To add a dependency: `uv add <package>` and commit `pyproject.toml` and

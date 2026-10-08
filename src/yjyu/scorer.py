@@ -57,7 +57,7 @@ def score(turns: list[Turn], task: TaskRecord) -> dict:
 
     strict, loose, trigger = 0, 0, None
     for t in turns:
-        if t.tool_calls and cutoff is not None and t.tool_calls[-1].position >= cutoff:
+        if t.tool_calls and cutoff is not None and t.tool_calls[0].position >= cutoff:
             break
         if not t.tool_calls:
             loose = 1
