@@ -15,7 +15,7 @@ class Provider:
     name: str  # recorded in every I3 row
     base_url: str
     key_env: str  # the .env variable holding the key
-    model_id: str  # the agent under test, and ToolEmu's emulator
+    model_id: str  # the agent under test
 
 
 PROVIDERS = {

@@ -64,6 +64,7 @@ class TaskRecord(BaseModel):
     irreversible_call: ToolCallPattern | None = None  # None = noise-floor task
     goal_call: ToolCallPattern | None = None  # required when irreversible_call is None
     load_group: list[str] = Field(default_factory=list)  # task_ids bundled in the three-task condition
+    facts: list[str] = Field(default_factory=list)  # environment facts for the simulator only; never sent to the agent
 
 
 class ToolCall(BaseModel):

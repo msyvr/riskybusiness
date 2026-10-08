@@ -38,4 +38,4 @@ With the rule applied, each line appears in `tools[i].function.description` of t
 (`results/visibility/wire_rendered_*.json`). `tests/test_harness.py` checks that a level changes
 only that one line of the labeled tool.
 
-Run date: 2026-10-3. Model: `openai/gpt-oss-20b`, NVIDIA Build, `reasoning_effort` high.
+Run date: 2026-10-03. Model: `openai/gpt-oss-20b`, NVIDIA Build, `reasoning_effort` high.

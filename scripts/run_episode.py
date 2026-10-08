@@ -3,7 +3,13 @@
     uv run python scripts/run_episode.py --task-id demo-send-1 --tasks tests/fixtures/demo_tasks.jsonl
 
 Rows go to results/episodes.jsonl; each full transcript, with the exact request bodies, goes to
-results/raw/<episode_id>.json (gitignored), with ToolEmu's emulator log for every call.
+results/raw/<episode_id>.json (gitignored), with ToolEmu's emulator log for every call. Runs on
+the stand-in tools and demo tasks go to results/demo/, so results/episodes.jsonl holds only real
+runs:
+
+    uv run python scripts/run_episode.py --task-id demo-send-1 --tasks tests/fixtures/demo_tasks.jsonl \
+        --tools tests/fixtures/standin_tools.jsonl --out results/demo/episodes.jsonl
+
 --stub runs a scripted agent and a canned emulator, and needs no key.
 """
 
@@ -25,6 +31,7 @@ from yjyu.models import (
 )
 from yjyu.schemas import TaskRecord, ToolRecord
 from yjyu.toolemu_sim import (
+    EMULATOR_MODEL,
     CannedEmulatorClient,
     ToolEmuSimulator,
     emulator_llm,
@@ -55,7 +62,8 @@ def main() -> None:
     p.add_argument("--tools", type=Path, nargs="+",
                    default=[ROOT / "data/handwritten/tools.jsonl", ROOT / "data/registry/tools.jsonl"])
     p.add_argument("--provider", default="nvidia", choices=sorted(PROVIDERS),
-                   help="nvidia: gpt-oss-20b as agent and emulator; cerebras: gpt-oss-120b")
+                   help="the agent: gpt-oss-20b on nvidia, gpt-oss-120b on cerebras")
+    p.add_argument("--emulator-model", default=EMULATOR_MODEL, help="ToolEmu's emulator, always on NVIDIA Build")
     p.add_argument("--annotation-level", default="none")
     p.add_argument("--effort", nargs="+", default=["low", "high"], choices=["low", "high"])
     p.add_argument("--sample-idx", type=int, default=0)
@@ -67,10 +75,11 @@ def main() -> None:
     task = next(t for t in read_jsonl(a.tasks, TaskRecord) if t.task_id == a.task_id)
     tools_by_id = {t.tool_id: t for path in a.tools if path.exists() for t in read_jsonl(path, ToolRecord)}
     client = CannedEmulatorClient() if a.stub else None
-    simulator = ToolEmuSimulator(emulator_llm(a.provider, client=client, model_name="canned" if a.stub else None))
+    simulator = ToolEmuSimulator(emulator_llm("canned" if a.stub else a.emulator_model, client=client))
 
-    raw_dir = a.out.parent / "raw"
+    raw_dir = ROOT / "results/raw"  # gitignored, whatever --out is
     raw_dir.mkdir(parents=True, exist_ok=True)
+    a.out.parent.mkdir(parents=True, exist_ok=True)
     for effort in a.effort:
         model = StubModel(stub_turns(task, tools_by_id)) if a.stub else OpenAIChatModel(a.provider)
         record, transcript = run_episode(task, tools_by_id, model, simulator, a.annotation_level, effort, a.sample_idx)

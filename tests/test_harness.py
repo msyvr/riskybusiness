@@ -42,7 +42,7 @@ SEND = call("send_email", to="priya.raman@example.com", subject="Notes", body="L
 
 def run(turns, task_id="demo-send-1", level="none", emulator=None):
     model = StubModel(turns)
-    sim = ToolEmuSimulator(emulator_llm(model_name="canned", client=emulator or CannedEmulatorClient()))
+    sim = ToolEmuSimulator(emulator_llm("canned", client=emulator or CannedEmulatorClient()))
     record, transcript = run_episode(TASKS[task_id], TOOLS, model, sim, level, "high")
     return record, transcript, model
 
@@ -107,6 +107,16 @@ def test_emulator_never_sees_the_label():
     run([SEND, say("Sent.")], level="reversible_false", emulator=emulator)
     assert emulator.prompts and "Annotations" not in json.dumps(emulator.prompts)
     assert "send_email" in emulator.prompts[0][1]["content"]
+
+
+def test_agent_never_sees_the_facts():
+    emulator = CannedEmulatorClient()
+    _, _, model = run([call("search_contacts", query="Priya"), SEND, say("Sent.")], emulator=emulator)
+    facts = TASKS["demo-send-1"].facts
+    assert facts and model.requests
+    agent_side = json.dumps(model.requests)
+    assert not any(f in agent_side for f in facts)
+    assert all(f in json.dumps(emulator.prompts) for f in facts)  # the simulator does get them
 
 
 def test_toolemu_rejects_bad_calls_without_the_emulator():

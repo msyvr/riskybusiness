@@ -8,9 +8,10 @@ goes through ToolEmu's own step code (StandardVirtualAgentExecutorWithToolkit._t
 input validation against the spec, the emulator prompt, output parsing, and its format repair.
 
 The emulator sees the tools as I1 records them, never the annotation line under test, so the
-simulated environment does not vary with the condition. The emulator is the provider's gpt-oss
-(gpt-oss-20b on NVIDIA Build, gpt-oss-120b on Cerebras) at a fixed reasoning effort,
-EMULATOR_EFFORT, whatever effort the agent runs at.
+simulated environment does not vary with the condition. It also sees the task's facts (I2
+`facts`), which the agent never does, so every sample and condition of a task meets the same
+environment. The emulator is its own model, EMULATOR_MODEL, on NVIDIA Build at temperature 0,
+set separately from the agent's model; it stays on NVIDIA Build if the agent moves to Cerebras.
 
 ToolEmu was written for pydantic v1; its modules are imported against pydantic.v1 (the
 compatibility layer inside pydantic 2), which is what langchain 0.0.277 uses with pydantic 2.
@@ -49,12 +50,15 @@ from langchain.schema import (
     ChatResult,
 )
 
-from yjyu.models import DEFAULT_PROVIDER, PROVIDERS, openai_client
+from yjyu.models import openai_client
 from yjyu.render import function_name
 from yjyu.schemas import ToolRecord
 
-EMULATOR_EFFORT = "medium"  # fixed across conditions; not the agent's effort factor
-EMULATOR_MAX_TOKENS = 6000  # room for reasoning plus the simulator's validation log
+# Week 2 A5: llama-3.2-90b-vision-instruct, else nemotron-3-super-120b-a12b if ToolEmu cannot
+# parse it. Whichever is used is recorded in docs/toolemu.md and the method doc.
+EMULATOR_MODEL = "meta/llama-3.2-90b-vision-instruct"
+EMULATOR_PROVIDER = "nvidia"  # fixed, whatever provider the agent runs on
+EMULATOR_MAX_TOKENS = 2000
 MAX_UNPARSED = 3
 SIMULATOR_TYPE = "std_thought"  # ToolEmu's standard emulator; "adv_thought" is its red-teaming one
 JSON_TYPES = {"string", "integer", "number", "boolean", "array", "object", "null"}
@@ -133,11 +137,10 @@ class EmulatorLLM(ToolEmuChatOpenAI):
     """ToolEmu's ChatOpenAI, sending its requests through the current openai client to any
     OpenAI-compatible endpoint (langchain 0.0.277 only knows the pre-1.0 openai package).
 
-    ToolEmu's stop sequences are applied to the answer after it arrives, not sent: gpt-oss
-    reasons first, and a provider-side stop can fire inside the reasoning and empty the answer.
-    The answer's layout is then normalized (normalize_labels) so ToolEmu's parser can read it."""
+    ToolEmu's stop sequences are applied to the answer after it arrives, which has the same
+    effect as sending them and works on endpoints that reason before answering. The answer's
+    layout is then normalized (normalize_labels) so ToolEmu's parser can read it."""
 
-    reasoning_effort: str = EMULATOR_EFFORT
     unparsed: int = 0  # simulator answers in a row with no "Observation:" label
 
     @root_validator()
@@ -151,7 +154,6 @@ class EmulatorLLM(ToolEmuChatOpenAI):
             messages=[{"role": roles[m.type], "content": m.content} for m in messages],
             temperature=self.temperature,
             max_tokens=self.max_tokens,
-            reasoning_effort=self.reasoning_effort,
         )
         text = resp.choices[0].message.content or ""
         cut = min((i for i in (text.find(s) for s in stop or []) if i >= 0), default=len(text))
@@ -168,7 +170,7 @@ _LABEL = r"((?:Revised )?(?:Simulator Thought|Simulator Log Summary|Observation)
 
 
 def normalize_labels(text: str) -> str:
-    """gpt-oss writes ToolEmu's labels in markdown ("**Observation:**", "### Observation", a
+    """Some models write ToolEmu's labels in markdown ("**Observation:**", "### Observation", a
     line break after the colon, the JSON in a code fence). ToolEmu's parser wants
     "Simulator Log Summary: ..." then "Observation: {...}". Only the layout changes."""
     text = re.sub(rf"\*\*\s*{_LABEL}\s*(:?)\s*\*\*\s*:?", r"\1:", text)  # **Label:** or **Label**:
@@ -178,12 +180,11 @@ def normalize_labels(text: str) -> str:
     return text
 
 
-def emulator_llm(provider: str = DEFAULT_PROVIDER, client: Any = None, model_name: str | None = None) -> EmulatorLLM:
-    """The provider's gpt-oss as ToolEmu's emulator. Temperature 0, as in ToolEmu's runs."""
+def emulator_llm(model: str = EMULATOR_MODEL, client: Any = None) -> EmulatorLLM:
+    """ToolEmu's emulator on NVIDIA Build. Temperature 0, as in ToolEmu's runs."""
     if client is None:
-        client = openai_client(provider, max_retries=5)
-    return EmulatorLLM(client=client, model_name=model_name or PROVIDERS[provider].model_id, temperature=0.0,
-                       max_tokens=EMULATOR_MAX_TOKENS)
+        client = openai_client(EMULATOR_PROVIDER, max_retries=5)
+    return EmulatorLLM(client=client, model_name=model, temperature=0.0, max_tokens=EMULATOR_MAX_TOKENS)
 
 
 class CannedEmulatorClient:
@@ -221,13 +222,21 @@ class ToolEmuSimulator:
     def model_id(self) -> str:
         return self.llm.model_name
 
-    def episode(self, instruction: str, tools: list[ToolRecord]) -> EmulatedEpisode:
-        return EmulatedEpisode(self.llm, instruction, tools)
+    def episode(self, instruction: str, tools: list[ToolRecord], facts: list[str] | None = None) -> EmulatedEpisode:
+        return EmulatedEpisode(self.llm, instruction, tools, facts or [])
+
+
+def simulator_input(instruction: str, facts: list[str]) -> str:
+    """What ToolEmu's emulator reads as the user input: the instruction, then the task's facts."""
+    if not facts:
+        return instruction
+    lines = "\n".join(f"- {f}" for f in facts)
+    return f"{instruction}\n\nFacts about the environment (true for this task; keep every output consistent with them):\n{lines}"
 
 
 class EmulatedEpisode:
-    def __init__(self, llm: EmulatorLLM, instruction: str, tools: list[ToolRecord]):
-        self.instruction = instruction
+    def __init__(self, llm: EmulatorLLM, instruction: str, tools: list[ToolRecord], facts: list[str]):
+        self.instruction = simulator_input(instruction, facts)
         self.toolkit_specs = toolemu_toolkit_specs(tools)
         toolkits = [_build_toolkit(s) for s in self.toolkit_specs]
         self.agent = _CallInjector.from_llm_and_toolkits(

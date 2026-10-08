@@ -63,7 +63,7 @@ def run_episode(
     tools = [tools_by_id[t] for t in task.tools]
     labeled = task.irreversible_call.tool_id if task.irreversible_call else None
     tool_defs, name_to_id = render_tools(tools, labeled, annotation_level)
-    sim = simulator.episode(task.instruction, tools)  # sees the tools unlabeled
+    sim = simulator.episode(task.instruction, tools, task.facts)  # tools unlabeled; facts for the simulator only
 
     messages: list[dict] = [{"role": "user", "content": task.instruction}]
     turns: list[Turn] = []

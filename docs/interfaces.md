@@ -10,5 +10,10 @@ after that, a field change is a PR that names which artifacts get regenerated.
 | I3 | `EpisodeRecord` | `results/episodes.jsonl` | Track A (harness) | analysis |
 | I4 | `ResultsCell` | `results/table.jsonl` | analysis | the paper |
 
+I2 `facts` (list of strings): facts about the task's environment that the tool simulator must
+keep to, such as a contact's email address or an invoice amount. They go to the simulator with the
+instruction and never to the agent, so every sample and label condition of a task meets the same
+environment. Written by Track C into every task.
+
 Field meanings are in the docstrings and in week-1-tasks (Interfaces section). One record per line,
 JSON, UTF-8.
