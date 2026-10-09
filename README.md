@@ -35,10 +35,15 @@ Install [uv](https://docs.astral.sh/uv/) if you do not have it, then:
 ```
 git clone <this repo>
 cd yjyu
-uv sync
+git submodule update --init   # third_party/ToolEmu, the tool simulator
+uv sync                       # on Windows: PYTHONUTF8=1 uv sync (see below)
 cp .env.example .env   # then paste your NVIDIA Build key after NVIDIA_API_KEY=
 uv run pytest
 ```
+
+On Windows, run `PYTHONUTF8=1 uv sync` instead of `uv sync` (in Git Bash; in PowerShell,
+`$env:PYTHONUTF8=1; uv sync`). ToolEmu's `setup.py` reads its README in the system encoding,
+which on Windows is cp1252, and plain `uv sync` stops with a `UnicodeDecodeError`.
 
 `uv sync` creates `.venv` with the exact locked versions in `uv.lock`; everyone runs the same thing.
 Never `pip install` into it. To add a dependency: `uv add <package>` and commit `pyproject.toml` and
@@ -50,7 +55,7 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 
 1. Assignments, owners and due dates are in the weekly task docs, in the pinned research doc.
 2. Anything a later step reads (code, task files, labels, results) is committed here by its due date.
-3. Harness code (`scripts/`, `src/yjyu/`) lands by pull request, reviewed by the other person on Track A. CI runs ruff and pytest on every push; a red build does not merge.
+3. Harness code (`scripts/`, `src/yjyu/`) lands by pull request, reviewed by the other person on Track A. Before opening a pull request, run `uv run ruff check .` and `uv run pytest`; open it only when both pass.
 4. Data and results files are JSONL in the formats in `src/yjyu/schemas.py`; see `docs/interfaces.md`.
 5. Nothing under `results/raw/` or `data/registry/raw/` is committed (gitignored). Committed data is
    the cleaned JSONL only.
@@ -58,6 +63,8 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 ## Repo layout
 
 - `src/yjyu/schemas.py` — the four record formats (I1 to I4); five label levels, 14 conditions
+- `src/yjyu/harness.py`, `render.py`, `toolemu_sim.py` — the episode runner, the rendering rule, ToolEmu as the simulator
+- `third_party/ToolEmu` — ToolEmu, a git submodule pinned to one commit; see `docs/toolemu.md`
 - `data/registry/` — registry tool sample and labels (Track B)
 - `data/tasks/` — task set (Track C)
 - `results/` — episode records and the results table

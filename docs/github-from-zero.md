@@ -108,11 +108,11 @@ Do this now so the moves are familiar. Run it from inside the `yjyu` folder.
    ```
    It prints a link. When they approve, merge it.
 
-**Check:** the PR shows at <https://github.com/msyvr/yjyu/pulls>, with a green check from CI after a minute.
+**Check:** the PR shows at <https://github.com/msyvr/yjyu/pulls>.
 
-## Pull requests and CI
+## Pull requests and checks
 
-Every push runs **CI** (continuous integration): GitHub runs the style check and the tests on your branch and shows a green check or a red X on the PR. A red X doesn't merge; open the PR's **Checks** tab, read the failure, fix it, and push again. Run the same checks before pushing:
+Before opening a pull request, run the style check and the tests, and fix anything they report:
 
 ```
 uv run ruff check .
