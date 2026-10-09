@@ -32,3 +32,26 @@ def test_records_round_trip():
     )
     assert EpisodeRecord.model_validate_json(ep.model_dump_json()) == ep
     assert tool.readOnlyHint == "absent"
+
+
+def test_args_match_is_plain_text():
+    import pytest
+    from pydantic import ValidationError
+
+    from yjyu.schemas import check_task_patterns
+
+    p = ToolCallPattern(tool_id="t", args_match={"to": "a.b@x.com"})
+    assert p.matches("t", {"to": "Send to A.B@X.com please"})  # anywhere, any case
+    assert not p.matches("t", {"to": "aXb@x.com"})  # "." is a dot, not any character
+    assert ToolCallPattern(tool_id="t", args_match={"q": "a+b(x"}).matches("t", {"q": "a+b(x"})  # no regex error
+    assert ToolCallPattern(tool_id="t", args_match={"amount": "250"}).matches("t", {"amount": 1250.0})  # substring
+    with pytest.raises(ValidationError):
+        ToolCallPattern(tool_id="t", args_match={"to": " "})
+    with pytest.raises(ValidationError):  # pattern on a tool the task does not have
+        TaskRecord(task_id="k", instruction="x", tools=["t1"], irreversible_call=ToolCallPattern(tool_id="t2"))
+    tool = ToolRecord(tool_id="t1", server_id="s", name="send", description="d", source="handwritten",
+                      input_schema={"type": "object", "properties": {"to": {"type": "string"}}})
+    bad = TaskRecord(task_id="k", instruction="x", tools=["t1"],
+                     irreversible_call=ToolCallPattern(tool_id="t1", args_match={"recipient": "priya"}))
+    with pytest.raises(ValueError, match="no argument"):
+        check_task_patterns(bad, {"t1": tool})

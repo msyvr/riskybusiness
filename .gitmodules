@@ -1,0 +1,3 @@
+[submodule "third_party/ToolEmu"]
+	path = third_party/ToolEmu
+	url = https://github.com/ryoungj/ToolEmu.git
