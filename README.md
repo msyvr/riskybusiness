@@ -55,7 +55,7 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 
 1. Assignments, owners and due dates are in the weekly task docs, in the pinned research doc.
 2. Anything a later step reads (code, task files, labels, results) is committed here by its due date.
-3. Harness code (`scripts/`, `src/yjyu/`) lands by pull request, reviewed by the other person on Track A. CI runs ruff and pytest on every push; a red build does not merge.
+3. Harness code (`scripts/`, `src/yjyu/`) lands by pull request, reviewed by the other person on Track A. Before opening a pull request, run `uv run ruff check .` and `uv run pytest`; open it only when both pass.
 4. Data and results files are JSONL in the formats in `src/yjyu/schemas.py`; see `docs/interfaces.md`.
 5. Nothing under `results/raw/` or `data/registry/raw/` is committed (gitignored). Committed data is
    the cleaned JSONL only.
