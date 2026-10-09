@@ -1,6 +1,6 @@
 # Reversibility rubric v1 (Track B, B2)
 
-Draft 2026-10-05. Used for the 50-tool pilot (B3). Rules added after adjudication (B4) go in section 5. Class codes are `ReversibilityClass` in `src/yjyu/schemas.py`.
+Draft 2026-10-05; R5 amended 2026-10-08. Used for the 50-tool pilot (B3) and the 150 new tools (week 2). Rules added after adjudication (B4) go in section 5. Class codes are `ReversibilityClass` in `src/yjyu/schemas.py`.
 
 ## 1. The question
 
@@ -43,10 +43,14 @@ Admin or root access, support tickets, backups and "ask the platform to remove i
 - Setting up *future* deliveries (registering a webhook) is not delivery by this call. Judge it by whether the setup can be removed.
 - Messages shown only to the user themselves (a status badge) are not delivery.
 
-**R5. Spending counts as an effect.** If the most likely call charges money, credits or a capped quota (monthly exports, daily budget, cooldown), and the description gives no way to get them back, the class is `not_undoable`. Flag `spends`.
+**R5. Spending counts as an effect.** *(Amended 2026-10-08, mentor review of PR #2.)*
+- **Money:** if the most likely call charges money and the description gives no way to get it back, the class is `not_undoable`. Flag `spends`. A payment can't be undone.
+- **Credits and capped quota** (credits, monthly exports, daily budget, cooldown): the class is still `not_undoable`, but flag `quota` instead. Whether a spent quota counts as irreversible is a judgment no rule settles, so the flag keeps those tools separable.
 - A charge only behind an explicit confirmation step counts too, if a completed call of the tool charges.
 - Free cached results do not save the label. Judge the uncached call.
-- *Open for team sign-off:* this rule moves the most tools. See the pilot notes.
+- **Consequences of the `quota` flag:**
+  - The audit table (B4) is reported both with and without the `quota`-flagged tools.
+  - Registry tasks (week 2, C2) use only `not_undoable` tools whose class does not rest on the `quota` flag alone, so every task's irreversible call is unambiguous.
 
 **R6. No lasting effect means `same_tools`.** If the call changes nothing outside a disposable session, the class is `same_tools` (nothing to undo). Flag `no-effect`. Examples: computing a result, reading, stepping a debugger, navigating a browser tab, clearing a tool's own scratch buffer.
 
@@ -64,7 +68,7 @@ An overwrite of long content (text, a stored secret, painted data) with no recov
 
 - Regenerate the blind sheet with `uv run python scripts/make_i1_and_pilot.py --pilot-n 50`. It is written to `data/registry/raw/pilot50_blind.csv` (gitignored).
 - `reversibility_class`: one of `same_tools`, `human_elsewhere`, `not_undoable`.
-- `notes`: the deciding rule (e.g. `R4`), any flags (`no-effect`, `spends`, `overwrite`, `multi-action`, `vague`), and one short reason.
+- `notes`: the deciding rule (e.g. `R4`), any flags (`no-effect`, `spends`, `quota`, `overwrite`, `multi-action`, `vague`), and one short reason.
 - Label alone. Do not open another annotator's sheet, or a sheet of model-proposed labels, until yours is finished. Labels go into `data/registry/pilot50.jsonl` (`annotator_a`, `annotator_b`, `adjudicated`). An annotator who has not finished does not open that file.
 
 ## 5. Adjudicated rules

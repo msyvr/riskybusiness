@@ -36,7 +36,7 @@ Hints are `"true"`, `"false"` or `"absent"` (annotations null, key missing or va
 2. **Capture pass only.** The started/not-started decisions come from the authors' released table.
 3. **Three servers failed and were replaced.** `burn-mcp-server` (row 87), `docbot-mcp` (row 109) and `openemis-mcp-pro` (row 110) were marked started by the authors but failed twice here (exit 1). Each was replaced by the next started server in draw order.
 4. **Seven servers returned fewer tools than the authors' first pass.** `pagebolt-mcp`, `@voidly/pay-mcp`, `windy-word-mcp`, `tokenmaxxen-mcp`, `@voidly/mcp-server`, `@helm-protocol/ttt-mcp` and `@exactpdf/mcp`. Counts use this capture.
-5. **Pilot drawn from the 169, not the task text's rule.** The task text says to take all explicit-false tools, then fill at random, but 415 far exceeds 50. The 246 read-only tools are left out because `destructiveHint` has no protocol meaning when `readOnlyHint` is true (MCP schema 2025-06-18). Pending sign-off.
+5. **Pilot drawn from the 169, not the task text's rule.** The task text says to take all explicit-false tools, then fill at random, but 415 far exceeds 50. The 246 read-only tools are left out because `destructiveHint` has no protocol meaning when `readOnlyHint` is true (MCP schema 2025-06-18). Approved by the mentor, 2026-10-08 (PR #2 review).
 
 ## Pilot labels (B3)
 
