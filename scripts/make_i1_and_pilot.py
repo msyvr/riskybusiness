@@ -73,6 +73,9 @@ def build_records(servers):
                 server_id=sid,
                 name=name,
                 description=(t.get("description") or "").replace("\r", " ").replace("\n", " "),
+                # The tool's argument list (MCP inputSchema), as the server declared it. A tool that
+                # declared none gets ToolRecord's default, an object with no properties.
+                **({"input_schema": t["inputSchema"]} if isinstance(t.get("inputSchema"), dict) else {}),
                 source="registry",
                 **{h: hint(t.get("annotations"), h) for h in HINTS},
             ))
