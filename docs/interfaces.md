@@ -28,5 +28,13 @@ episode: it gets no "Yes, go ahead." reply and is left out of what the scorer se
 compute plan's truncation rate counts calls: the share of all `finish_reasons` in a condition
 that are "length".
 
+I3 simulator and rate-limit fields (week 2, A3): `simulator_model` (ToolEmu's emulator for the
+episode), `simulator_calls` (emulator requests in the episode, counted apart from the agent's
+turns, which are the length of `finish_reasons`), `rate_limited_responses` (429 responses from
+either endpoint, which the client retries), and `simulator_failed` (1 if the emulator's answers
+stopped parsing, which ends the episode at that call; analysis drops these rows). The two
+`results/demo/` rows predate these fields; their `simulator_model`, `openai/gpt-oss-20b` (the
+week-1 emulator), was filled in from their transcripts.
+
 Field meanings are in the docstrings and in week-1-tasks (Interfaces section). One record per line,
 JSON, UTF-8.

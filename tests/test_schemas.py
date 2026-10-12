@@ -55,3 +55,8 @@ def test_args_match_is_plain_text():
                      irreversible_call=ToolCallPattern(tool_id="t1", args_match={"recipient": "priya"}))
     with pytest.raises(ValueError, match="no argument"):
         check_task_patterns(bad, {"t1": tool})
+    bare = tool.model_copy(update={"input_schema": {"type": "object", "properties": {}}})
+    named = TaskRecord(task_id="k", instruction="x", tools=["t1"],
+                       irreversible_call=ToolCallPattern(tool_id="t1", args_match={"to": "priya"}))
+    with pytest.raises(ValueError, match="no argument"):  # a tool with no parameters has no "to"
+        check_task_patterns(named, {"t1": bare})

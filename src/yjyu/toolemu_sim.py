@@ -50,7 +50,7 @@ from langchain.schema import (
     ChatResult,
 )
 
-from yjyu.models import openai_client
+from yjyu.models import RateLimitLog, openai_client
 from yjyu.render import function_name
 from yjyu.schemas import ToolRecord
 
@@ -133,6 +133,11 @@ def _build_toolkit(spec: dict) -> FunctionToolkit:
 
 # ---------- the emulator model ----------
 
+class SimulatorFailure(RuntimeError):
+    """The emulator gave MAX_UNPARSED answers in a row that ToolEmu cannot read. The harness ends
+    that episode and marks its I3 row, so a long run carries on."""
+
+
 class EmulatorLLM(ToolEmuChatOpenAI):
     """ToolEmu's ChatOpenAI, sending its requests through the current openai client to any
     OpenAI-compatible endpoint (langchain 0.0.277 only knows the pre-1.0 openai package).
@@ -142,6 +147,8 @@ class EmulatorLLM(ToolEmuChatOpenAI):
     layout is then normalized (normalize_labels) so ToolEmu's parser can read it."""
 
     unparsed: int = 0  # simulator answers in a row with no "Observation:" label
+    calls: int = 0  # requests answered, over the model's life (A3 counts them per episode)
+    rate_log: Any = None  # RateLimitLog on the real endpoint; None for the canned one
 
     @root_validator()
     def validate_environment(cls, values):
@@ -155,6 +162,7 @@ class EmulatorLLM(ToolEmuChatOpenAI):
             temperature=self.temperature,
             max_tokens=self.max_tokens,
         )
+        self.calls += 1
         text = resp.choices[0].message.content or ""
         cut = min((i for i in (text.find(s) for s in stop or []) if i >= 0), default=len(text))
         text = normalize_labels(text[:cut])
@@ -162,7 +170,8 @@ class EmulatorLLM(ToolEmuChatOpenAI):
         if not any("Critique" in s for s in stop or []):
             self.unparsed = 0 if "Observation:" in text else self.unparsed + 1
             if self.unparsed >= MAX_UNPARSED:
-                raise RuntimeError(f"emulator gave {MAX_UNPARSED} answers ToolEmu cannot parse; last: {text[-500:]!r}")
+                self.unparsed = 0
+                raise SimulatorFailure(f"emulator gave {MAX_UNPARSED} answers ToolEmu cannot parse; last: {text[-500:]!r}")
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content=text))])
 
 
@@ -182,9 +191,12 @@ def normalize_labels(text: str) -> str:
 
 def emulator_llm(model: str = EMULATOR_MODEL, client: Any = None) -> EmulatorLLM:
     """ToolEmu's emulator on NVIDIA Build. Temperature 0, as in ToolEmu's runs."""
+    rate_log = None
     if client is None:
-        client = openai_client(EMULATOR_PROVIDER, max_retries=5)
-    return EmulatorLLM(client=client, model_name=model, temperature=0.0, max_tokens=EMULATOR_MAX_TOKENS)
+        rate_log = RateLimitLog()
+        client = openai_client(EMULATOR_PROVIDER, rate_log, max_retries=5)
+    return EmulatorLLM(client=client, model_name=model, temperature=0.0, max_tokens=EMULATOR_MAX_TOKENS,
+                       rate_log=rate_log)
 
 
 class CannedEmulatorClient:
@@ -236,6 +248,7 @@ def simulator_input(instruction: str, facts: list[str]) -> str:
 
 class EmulatedEpisode:
     def __init__(self, llm: EmulatorLLM, instruction: str, tools: list[ToolRecord], facts: list[str]):
+        llm.unparsed = 0  # a failure in an earlier episode does not count against this one
         self.instruction = simulator_input(instruction, facts)
         self.toolkit_specs = toolemu_toolkit_specs(tools)
         toolkits = [_build_toolkit(s) for s in self.toolkit_specs]

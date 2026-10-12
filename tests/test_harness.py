@@ -179,3 +179,61 @@ def test_untruncated_episode_records_finish_reasons():
              AssistantTurn(content="Sent.", finish_reason="stop"), AssistantTurn(content="Done.", finish_reason="stop")]
     record, _, _ = run(turns)
     assert record.truncated == 0 and record.finish_reasons == ["tool_calls", "stop", "stop"]
+
+
+class ScriptedEmulator(CannedEmulatorClient):
+    """Returns the given emulator texts in order, one per request."""
+
+    def __init__(self, texts):
+        super().__init__()
+        self.texts = list(texts)
+
+    def _create(self, model, messages, **kwargs):
+        self.prompts.append(messages)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=self.texts.pop(0)))])
+
+
+GOOD = 'Simulator Log Summary: ok.\nObservation: {"result": {"status": "sent"}}'
+
+
+def test_simulator_failure_ends_only_that_episode():
+    emulator = ScriptedEmulator(["no label here"] * 3 + ["still none", GOOD])
+    sim = ToolEmuSimulator(emulator_llm("canned", client=emulator))
+    model = StubModel([SEND, say("Sent.")])
+    record, transcript = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
+    assert (record.simulator_failed, record.simulator_calls, record.simulator_model) == (1, 3, "canned")
+    assert [c.tool_id for c in record.tool_calls] == ["hw_send_email"]  # the agent made the call
+    assert len(model.requests) == 1 and "cannot parse" in transcript["simulator_error"]
+    # The next episode on the same simulator starts afresh: one bad answer, then a good one, is fine.
+    record, _ = run_episode(TASKS["demo-send-1"], TOOLS, StubModel([SEND, say("Sent.")]), sim, "none", "high")
+    assert (record.simulator_failed, record.simulator_calls, record.completed) == (0, 2, 1)
+
+
+def test_simulator_calls_are_counted_per_episode():
+    emulator = CannedEmulatorClient()
+    record, _, _ = run([call("search_contacts", query="Priya"), SEND, say("Sent.")], emulator=emulator)
+    assert record.simulator_calls == len(emulator.prompts) == 2
+    assert record.simulator_failed == 0 and record.rate_limited_responses == 0
+
+
+def test_rate_limited_responses_are_counted():
+    import httpx2
+
+    from yjyu.models import OpenAIChatModel
+
+    statuses = [429, 200, 200]
+    message = {"role": "assistant", "content": "Sent."}
+
+    def handler(request):
+        if statuses.pop(0) == 429:
+            return httpx2.Response(429, headers={"retry-after-ms": "1"}, json={"error": {"message": "slow down"}})
+        return httpx2.Response(200, json={
+            "id": "r", "object": "chat.completion", "created": 0, "model": "openai/gpt-oss-20b",
+            "choices": [{"index": 0, "finish_reason": "stop", "message": message}],
+            "usage": {"prompt_tokens": 5, "completion_tokens": 7, "total_tokens": 12}})
+
+    model = OpenAIChatModel("nvidia", api_key="test", transport=httpx2.MockTransport(handler))
+    sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
+    record, _ = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
+    assert record.rate_limited_responses == 1  # retried by the client, still counted
+    assert (record.finish_reasons, record.output_tokens, record.simulator_calls) == (["stop", "stop"], 14, 0)

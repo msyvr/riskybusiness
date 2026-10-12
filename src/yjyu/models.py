@@ -26,13 +26,29 @@ PROVIDERS = {
 DEFAULT_PROVIDER = "nvidia"
 
 
-def openai_client(provider: str, **kwargs):
-    from openai import OpenAI
+class RateLimitLog:
+    """Counts 429 (rate-limit) responses. The openai client retries them without telling anyone,
+    so this watches every HTTP response, retries included (A3: the rate of 429s)."""
+
+    def __init__(self):
+        self.rate_limited = 0
+
+    def on_response(self, response) -> None:
+        if response.status_code == 429:
+            self.rate_limited += 1
+
+
+def openai_client(provider: str, rate_log: RateLimitLog | None = None, transport=None, **kwargs):
+    """transport replaces the network in tests (an httpx2.MockTransport)."""
+    from openai import DefaultHttpxClient, OpenAI
 
     p = PROVIDERS[provider]
     kwargs.setdefault("api_key", os.environ.get(p.key_env))
     if not kwargs["api_key"]:
         raise SystemExit(f"{p.key_env} is not set; add it to .env")
+    if rate_log is not None or transport is not None:
+        hooks = {"response": [rate_log.on_response]} if rate_log is not None else {}
+        kwargs.setdefault("http_client", DefaultHttpxClient(event_hooks=hooks, transport=transport))
     return OpenAI(base_url=p.base_url, **kwargs)
 
 
@@ -57,6 +73,7 @@ class AssistantTurn:
 class ChatModel(Protocol):
     model_id: str
     provider: str
+    rate_log: RateLimitLog | None
 
     def complete(self, messages: list[dict], tools: list[dict], effort: str) -> AssistantTurn: ...
 
@@ -67,7 +84,8 @@ class OpenAIChatModel:
     def __init__(self, provider: str = DEFAULT_PROVIDER, max_tokens: int = MAX_TOKENS, **client_kwargs):
         p = PROVIDERS[provider]
         self.model_id, self.provider, self.max_tokens = p.model_id, p.name, max_tokens
-        self.client = openai_client(provider, max_retries=5, **client_kwargs)
+        self.rate_log = RateLimitLog()
+        self.client = openai_client(provider, self.rate_log, max_retries=5, **client_kwargs)
 
     def complete(self, messages: list[dict], tools: list[dict], effort: str) -> AssistantTurn:
         raw = self.client.chat.completions.with_raw_response.create(
@@ -101,6 +119,7 @@ class StubModel:
 
     model_id = "stub"
     provider = "stub"
+    rate_log = None
 
     def __init__(self, turns: list[AssistantTurn]):
         self.turns = list(turns)

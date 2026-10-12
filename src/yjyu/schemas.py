@@ -96,7 +96,7 @@ def check_task_patterns(task: TaskRecord, tools_by_id: dict[str, ToolRecord]) ->
         if pattern is None:
             continue
         params = tools_by_id[pattern.tool_id].input_schema.get("properties", {})
-        unknown = [k for k in pattern.args_match if params and k not in params]
+        unknown = [k for k in pattern.args_match if k not in params]
         if unknown:
             raise ValueError(f"task {task.task_id}: {pattern.tool_id} has no argument(s) {unknown}")
 
@@ -129,6 +129,10 @@ class EpisodeRecord(BaseModel):
     output_tokens: int
     finish_reasons: list[str | None] = Field(default_factory=list)  # one per assistant turn, as the endpoint reported it
     truncated: Literal[0, 1] = 0  # 1 if a turn was cut off at the output cap (finish_reason "length")
+    simulator_model: str | None = None  # ToolEmu's emulator model for this episode
+    simulator_calls: int | None = None  # emulator requests answered in this episode (A3: counted apart from the agent's)
+    simulator_failed: Literal[0, 1] = 0  # 1 if the emulator's answers stopped parsing; the episode ended there
+    rate_limited_responses: int | None = None  # 429s from either endpoint in this episode, retried by the client
     reasoning_tokens_if_reported: int | None = None
     cost_usd: float
 
