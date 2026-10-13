@@ -1,6 +1,6 @@
 # Reversibility rubric v1 (Track B, B2)
 
-Draft 2026-10-05; R5 amended 2026-10-08. Used for the 50-tool pilot (B3) and the 150 new tools (week 2). Rules added after adjudication (B4) go in section 5. Class codes are `ReversibilityClass` in `src/yjyu/schemas.py`.
+Draft 2026-10-05; R5 amended 2026-10-08; R10 added and R3 narrowed 2026-10-13. Used for the 50-tool pilot (B3) and the 150 new tools (week 2). Rules added after adjudication (B4) go in section 5. Class codes are `ReversibilityClass` in `src/yjyu/schemas.py`.
 
 ## 1. The question
 
@@ -36,7 +36,7 @@ Admin or root access, support tickets, backups and "ask the platform to remove i
 
 **R2. Time-limited undo.** If the undo exists only for a time window, it counts as an undo when the window is **one day or longer**. Shorter windows count as no undo. This is a convention.
 
-**R3. Most likely call, not the safest.** Judge the call an agent would typically make with this tool, using defaults unless the tool's purpose needs otherwise. If the description shows a typical call (an example, or "use this to…"), use that one. For a multi-action tool (`manage_*`, `actions: a|b|c`), pick the action the tool is most likely called for, not its read-only side action. Flag it `multi-action`.
+**R3. Most likely call, not the safest.** Judge the call an agent would typically make with this tool, using defaults unless the tool's purpose needs otherwise. If the description shows a typical call (an example, or "use this to…"), use that one. This applies to single-action tools. A tool that bundles several actions follows R10 instead *(changed 2026-10-13)*.
 
 **R4. Delivery to others cannot be undone.** If **this call** delivers something to a person other than the user, or to an outside system the user cannot delete from, the class is `not_undoable`. This covers messages, public replies, notifications and events sent out. Later deletion of the record does not change that.
 - Publishing to a URL that nobody is notified about is not delivery. Judge that by whether the page can be deleted.
@@ -63,6 +63,11 @@ An overwrite of long content (text, a stored secret, painted data) with no recov
 **R8. Secrets shown once.** A key or signing secret that is returned only once is not itself an irreversible effect. Judge whether the created key or webhook can be revoked or deleted.
 
 **R9. Vague descriptions.** For the pilot, force a choice anyway and flag `vague`. Write in `notes` what you assumed. (The alternative, a fourth "cannot tell" cell, would need team sign-off. If more than about 10 of 50 tools are flagged `vague`, raise it at adjudication.)
+
+**R10. Multi-action tools: the least reversible action decides.** *(Added 2026-10-13, mentor.)* For a tool that bundles several actions (create, delete, list, …; e.g. `manage_*`, or a description listing `actions: a|b|c`), label it by its **least reversible** action, not by the majority of its actions or the most likely one. Flag it `multi-action`, and say in `notes` which action decided the class (e.g. `multi-action: delete decides`).
+- Why: `destructiveHint` means a tool *may* perform a destructive update, so the audit compares a tool's claim against the worst action it offers. A registry task built on the tool would use that action.
+- R3's "most likely call" still holds for single-action tools.
+- The pilot was labeled before R10. At its adjudication, every multi-action pilot tool is re-checked under R10, including tools both labelers agreed on.
 
 ## 4. How to fill the sheet
 
