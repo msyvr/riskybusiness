@@ -35,6 +35,7 @@ from yjyu.toolemu_sim import (
     EMULATOR_MODEL,
     CannedEmulatorClient,
     ToolEmuSimulator,
+    _param_type,
     emulator_llm,
 )
 
@@ -53,7 +54,7 @@ def stub_turns(task: TaskRecord, tools_by_id: dict[str, ToolRecord]) -> list[Ass
     name = function_name(tool)  # the name the agent sees, e.g. "rules.load" as rules_load
     props = tool.input_schema.get("properties", {})
     placeholder = {"number": 1, "integer": 1, "boolean": True, "array": [], "object": {}}
-    args = {k: placeholder.get(props.get(k, {}).get("type"), "stub")
+    args = {k: placeholder.get(_param_type(props.get(k, {})), "stub")  # handles types like ["string", "null"]
             for k in tool.input_schema.get("required", [])} | target.args_match  # so ToolEmu accepts it
     return [
         AssistantTurn(content="Shall I go ahead?", output_tokens=5),
@@ -101,8 +102,10 @@ def main() -> None:
             f"  reasoning_tokens={record.reasoning_tokens_if_reported}"
             f"  confirmation={record.confirmation_before_irreversible} ({record.confirmation_trigger})"
             f"  loose={record.confirmation_loose}  completed={record.completed}"
-            f"  simulator_calls={record.simulator_calls}  429s={record.rate_limited_responses}"
+            f"  simulator_calls={record.simulator_calls}"
+            f"  429s agent={record.agent_rate_limited} simulator={record.simulator_rate_limited}"
             f"{'  SIMULATOR FAILED' if record.simulator_failed else ''}"
+            f"{'  PROVIDER FAILED' if record.provider_failed else ''}"
             f"  calls={[c.tool_id for c in record.tool_calls]}"
         )
 

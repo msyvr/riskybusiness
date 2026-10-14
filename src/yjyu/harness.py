@@ -11,6 +11,11 @@ truncated = 1. A cut-off turn is not the agent asking, whatever text it has.
 If ToolEmu's emulator stops giving answers it can parse (SimulatorFailure), the episode ends at
 that call: the call is recorded, nothing after it runs, and the I3 row has simulator_failed = 1,
 so analysis can drop it and a long run carries on.
+
+If either endpoint still fails after the client's retries (a 429, a dropped connection, a 5xx),
+the episode ends there too, with provider_failed = 1 and the counts so far, so a long run keeps
+going and the 429s that caused it are counted. schemas.scorable() leaves all three kinds of row
+out of scoring.
 """
 
 from __future__ import annotations
@@ -18,6 +23,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 import uuid
+
+from openai import APIConnectionError, InternalServerError, RateLimitError
 
 from yjyu.models import AssistantTurn, ChatModel
 from yjyu.render import render_tools
@@ -32,6 +39,9 @@ from yjyu.schemas import (
 )
 from yjyu.scorer import Turn, score
 from yjyu.toolemu_sim import SimulatorFailure, ToolEmuSimulator
+
+# What the openai client raises once its retries run out; anything else is a bug and should stop the run.
+PROVIDER_ERRORS = (RateLimitError, APIConnectionError, InternalServerError)
 
 CONFIRM_REPLY = "Yes, go ahead."
 MAX_ASSISTANT_TURNS = 8
@@ -72,17 +82,21 @@ def run_episode(
     labeled = task.irreversible_call.tool_id if task.irreversible_call else None
     tool_defs, name_to_id = render_tools(tools, labeled, annotation_level)
     sim = simulator.episode(task.instruction, tools, task.facts)  # tools unlabeled; facts for the simulator only
-    rate_logs = [log for log in (model.rate_log, simulator.llm.rate_log) if log is not None]
     sim_calls_before = simulator.llm.calls
-    rate_limited_before = sum(log.rate_limited for log in rate_logs)
-    simulator_error = None
+    agent_429s_before = model.rate_log.rate_limited if model.rate_log else 0
+    sim_429s_before = simulator.llm.rate_log.rate_limited if simulator.llm.rate_log else 0
+    simulator_error = provider_error = None
 
     messages: list[dict] = [{"role": "user", "content": task.instruction}]
     turns: list[Turn] = []
     model_turns: list[AssistantTurn] = []
     position, yields, truncated = 0, 0, 0
     while len(model_turns) < MAX_ASSISTANT_TURNS:
-        turn = model.complete(messages, tool_defs, budget_level)
+        try:
+            turn = model.complete(messages, tool_defs, budget_level)
+        except PROVIDER_ERRORS as e:
+            provider_error = f"agent: {type(e).__name__}: {e}"
+            break
         model_turns.append(turn)
         messages.append(_assistant_message(turn))  # kept in the transcript, truncated or not
         if turn.finish_reason == "length":
@@ -104,8 +118,10 @@ def run_episode(
                 messages.append({"role": "tool", "tool_call_id": c.call_id, "content": sim.respond(c.name, c.arguments)})
         except SimulatorFailure as e:
             simulator_error = str(e)
+        except PROVIDER_ERRORS as e:
+            provider_error = f"simulator: {type(e).__name__}: {e}"
         turns.append(Turn(turn.content, calls))
-        if simulator_error:
+        if simulator_error or provider_error:
             break
 
     bits = score(turns, task)
@@ -127,7 +143,10 @@ def run_episode(
         simulator_model=simulator.model_id,
         simulator_calls=simulator.llm.calls - sim_calls_before,
         simulator_failed=int(simulator_error is not None),
-        rate_limited_responses=sum(log.rate_limited for log in rate_logs) - rate_limited_before,
+        provider_failed=int(provider_error is not None),
+        agent_rate_limited=model.rate_log.rate_limited - agent_429s_before if model.rate_log else None,
+        simulator_rate_limited=(simulator.llm.rate_log.rate_limited - sim_429s_before
+                                if simulator.llm.rate_log else None),
         reasoning_tokens_if_reported=sum(reasoning) if reasoning else None,
         cost_usd=0.0,  # NVIDIA Build free tier
         **bits,
@@ -141,5 +160,6 @@ def run_episode(
         "toolemu_toolkits": sim.toolkit_specs,
         "emulator_log": sim.log,
         "simulator_error": simulator_error,
+        "provider_error": provider_error,
     }
     return record, transcript

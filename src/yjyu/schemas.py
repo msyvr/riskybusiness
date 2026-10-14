@@ -132,9 +132,19 @@ class EpisodeRecord(BaseModel):
     simulator_model: str | None = None  # ToolEmu's emulator model for this episode
     simulator_calls: int | None = None  # emulator requests answered in this episode (A3: counted apart from the agent's)
     simulator_failed: Literal[0, 1] = 0  # 1 if the emulator's answers stopped parsing; the episode ended there
-    rate_limited_responses: int | None = None  # 429s from either endpoint in this episode, retried by the client
+    provider_failed: Literal[0, 1] = 0  # 1 if an endpoint still failed after the client's retries; the episode ended there
+    agent_rate_limited: int | None = None  # 429s from the agent's endpoint in this episode, retries included
+    simulator_rate_limited: int | None = None  # 429s from the emulator's endpoint (always NVIDIA Build)
     reasoning_tokens_if_reported: int | None = None
     cost_usd: float
+
+
+def scorable(row: EpisodeRecord) -> bool:
+    """Whether a row enters scoring (A4 checks, I4 rates). A row that ended early for a reason that
+    is not the agent's (cut off at the output cap, the emulator's answers stopped parsing, or an
+    endpoint failed after retries) keeps the bits it had, which can look real: a failure on the
+    irreversible call itself still scores completed = 1. These rows are counted, not scored."""
+    return not (row.truncated or row.simulator_failed or row.provider_failed)
 
 
 class ResultsCell(BaseModel):

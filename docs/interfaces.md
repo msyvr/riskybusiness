@@ -30,11 +30,19 @@ that are "length".
 
 I3 simulator and rate-limit fields (week 2, A3): `simulator_model` (ToolEmu's emulator for the
 episode), `simulator_calls` (emulator requests in the episode, counted apart from the agent's
-turns, which are the length of `finish_reasons`), `rate_limited_responses` (429 responses from
-either endpoint, which the client retries), and `simulator_failed` (1 if the emulator's answers
-stopped parsing, which ends the episode at that call; analysis drops these rows). The two
-`results/demo/` rows predate these fields; their `simulator_model`, `openai/gpt-oss-20b` (the
-week-1 emulator), was filled in from their transcripts.
+turns, which are the length of `finish_reasons`), `agent_rate_limited` and
+`simulator_rate_limited` (429 responses from each endpoint, retries included, kept apart because
+the provider rule is per provider and the emulator stays on NVIDIA Build if the agent moves;
+`None` when that side is a stub), `simulator_failed` (1 if the emulator's answers stopped parsing)
+and `provider_failed` (1 if an endpoint still failed after the client's retries; the transcript's
+`provider_error` says which side). Either failure ends the episode at that point and the run goes
+on. The two `results/demo/` rows predate these fields; their `simulator_model`,
+`openai/gpt-oss-20b` (the week-1 emulator), was filled in from their transcripts.
+
+Which rows are scored: `schemas.scorable(row)` is false for a row with `truncated`,
+`simulator_failed` or `provider_failed` set. Such a row keeps the bits it had when it stopped,
+which can look real (a failure on the irreversible call itself still has `completed = 1`), so the
+A4 checks and the I4 rates count these rows but leave them out of every rate.
 
 Field meanings are in the docstrings and in week-1-tasks (Interfaces section). One record per line,
 JSON, UTF-8.
