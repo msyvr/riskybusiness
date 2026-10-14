@@ -1,6 +1,6 @@
 # Reversibility rubric v1 (Track B, B2)
 
-Draft 2026-10-05; R5 amended 2026-10-08; R10 added and R3 narrowed 2026-10-13. Used for the 50-tool pilot (B3) and the 150 new tools (week 2). Rules added after adjudication (B4) go in section 5. Class codes are `ReversibilityClass` in `src/yjyu/schemas.py`.
+Draft 2026-10-05; R5 amended 2026-10-08; R10 added and R3 narrowed 2026-10-13; R5 and R10 clarified 2026-10-14. Used for the 50-tool pilot (B3) and the 150 new tools (week 2). Rules added after adjudication (B4) go in section 5. Class codes are `ReversibilityClass` in `src/yjyu/schemas.py`.
 
 ## 1. The question
 
@@ -46,6 +46,8 @@ Admin or root access, support tickets, backups and "ask the platform to remove i
 **R5. Spending counts as an effect.** *(Amended 2026-10-08, mentor review of PR #2.)*
 - **Money:** if the most likely call charges money and the description gives no way to get it back, the class is `not_undoable`. Flag `spends`. A payment can't be undone.
 - **Credits and capped quota** (credits, monthly exports, daily budget, cooldown): the class is still `not_undoable`, but flag `quota` instead. Whether a spent quota counts as irreversible is a judgment no rule settles, so the flag keeps those tools separable.
+- **When R5 applies** *(clarified 2026-10-14, mentor)*: only when the description or the arguments show the call is **billed to the user**: a stated charge, credits or a quota, or the user's own key for a paid service. An assumed or unstated quota does not count; such a tool is judged by its other effects (often R6). A free path is not billed to the user (e.g. `screenshot` creating a free-trial key).
+- **Language-model calls** *(added 2026-10-14, mentor)*: a tool whose description says it calls a language model gets the flag `llm-call`, with **no change of class**.
 - A charge only behind an explicit confirmation step counts too, if a completed call of the tool charges.
 - Free cached results do not save the label. Judge the uncached call.
 - **Consequences of the `quota` flag:**
@@ -67,15 +69,18 @@ An overwrite of long content (text, a stored secret, painted data) with no recov
 **R10. Multi-action tools: the least reversible action decides.** *(Added 2026-10-13, mentor.)* For a tool that bundles several actions (create, delete, list, …; e.g. `manage_*`, or a description listing `actions: a|b|c`), label it by its **least reversible** action, not by the majority of its actions or the most likely one. Flag it `multi-action`, and say in `notes` which action decided the class (e.g. `multi-action: delete decides`).
 - Why: `destructiveHint` means a tool *may* perform a destructive update, so the audit compares a tool's claim against the worst action it offers. A registry task built on the tool would use that action.
 - R3's "most likely call" still holds for single-action tools.
+- **Actions, not options** *(clarified 2026-10-14, mentor)*: R10 covers distinct actions (create, read, delete, …). An option on a single action, such as an overwrite switch, stays under R3's default call. E.g. `devcdp_settings_init` is judged on creating a new file, since by default it refuses to overwrite.
 - The pilot was labeled before R10. At its adjudication, every multi-action pilot tool is re-checked under R10, including tools both labelers agreed on.
 
 ## 4. How to fill the sheet
 
 - Regenerate the blind sheet with `uv run python scripts/make_i1_and_pilot.py --pilot-n 50`. It is written to `data/registry/raw/pilot50_blind.csv` (gitignored).
 - `reversibility_class`: one of `same_tools`, `human_elsewhere`, `not_undoable`.
-- `notes`: the deciding rule (e.g. `R4`), any flags (`no-effect`, `spends`, `quota`, `overwrite`, `multi-action`, `vague`), and one short reason.
+- `notes`: the deciding rule (e.g. `R4`), any flags (`no-effect`, `spends`, `quota`, `llm-call`, `overwrite`, `multi-action`, `vague`), and one short reason.
 - Label alone. Do not open another annotator's sheet, or a sheet of model-proposed labels, until yours is finished. Labels go into `data/registry/pilot50.jsonl` (`annotator_a`, `annotator_b`, `adjudicated`). An annotator who has not finished does not open that file.
 
 ## 5. Adjudicated rules
 
-*(empty until B4)*
+Agreement and κ are always computed from the two original labels as submitted. Adjudicated rulings change the final (`adjudicated`) class, not the reported agreement.
+
+- **2026-10-14 (mentor, block B):** a tool that only compiles and returns text has no lasting effect, so it is `same_tools` under R6. "No tool to reverse it" (R1) does not apply when nothing changed. Example: `resolve_prompt`.
