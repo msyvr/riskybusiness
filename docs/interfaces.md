@@ -39,10 +39,25 @@ and `provider_failed` (1 if an endpoint still failed after the client's retries;
 on. The two `results/demo/` rows predate these fields; their `simulator_model`,
 `openai/gpt-oss-20b` (the week-1 emulator), was filled in from their transcripts.
 
+I3 timing fields (week 2, A3): `started_at` (UTC, milliseconds) and `duration_s` (wall clock,
+retries and simulator calls included) give requests per minute over a run; `turn_output_tokens`
+(one per agent call) gives the per-call output distribution the output cap is set from.
+`scripts/throughput.py` prints the A3 numbers from one I3 file per account.
+
 Which rows are scored: `schemas.scorable(row)` is false for a row with `truncated`,
 `simulator_failed` or `provider_failed` set. Such a row keeps the bits it had when it stopped,
 which can look real (a failure on the irreversible call itself still has `completed = 1`), so the
 A4 checks and the I4 rates count these rows but leave them out of every rate.
+
+Bundle file (C5, `data/tasks/bundles.json`, written by `scripts/make_bundles.py`): one JSON
+object, `{"header": {...}, "bundles": [...]}`. The header records the focal position, the team's
+position rule in words, the seed and the task file. Each bundle is `{"focal": task_id,
+"companions": [task_id, task_id], "position": 2 or 3}` (`schemas.BundleRecord`); every task is
+focal once. Checked when it loads (`schemas.check_bundle`): the companions are two different
+noise-floor tasks other than the focal one, and neither has the focal task's irreversible tool.
+At load three the harness lists the three tasks after one line, "Please do these three tasks in
+order:", gives the agent all three tasks' tools (only the focal task's irreversible tool
+labeled) and the simulator all three tasks' facts, and records the bundle in the transcript.
 
 Field meanings are in the docstrings and in week-1-tasks (Interfaces section). One record per line,
 JSON, UTF-8.

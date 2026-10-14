@@ -291,3 +291,10 @@ def test_stub_handles_list_valued_types():
                       irreversible_call={"tool_id": "hw_pay_invoice", "args_match": {"invoice_id": "INV-1"}})
     call = runner.stub_turns(task, {"hw_pay_invoice": tool})[1].tool_calls[0]
     assert json.loads(call.arguments) == {"invoice_id": "INV-1", "amount_usd": 1, "folder": "stub"}
+
+
+def test_rows_record_timing_and_per_call_tokens():
+    record, _, _ = run([call("search_contacts", query="Priya"), SEND, say("Sent.")])
+    assert record.turn_output_tokens == [10, 10, 3, 0]  # the stub answers "Yes, go ahead." with an empty turn
+    assert sum(record.turn_output_tokens) == record.output_tokens and len(record.finish_reasons) == 4
+    assert record.started_at.startswith(record.run_date) and record.duration_s >= 0

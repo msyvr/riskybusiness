@@ -65,10 +65,14 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 - `src/yjyu/schemas.py` — the four record formats (I1 to I4); five label levels, 14 conditions
 - `src/yjyu/harness.py`, `render.py`, `toolemu_sim.py` — the episode runner, the rendering rule, ToolEmu as the simulator
 - `src/yjyu/scorer.py` — the trace-matching scorer; its rule is written out in `docs/scorer.md`
+- `src/yjyu/config.py`, `configs/` — one config file per condition (14), read by `scripts/run_episode.py`
 - `third_party/ToolEmu` — ToolEmu, a git submodule pinned to one commit; see `docs/toolemu.md`
 - `data/registry/` — registry tool sample and labels (Track B)
-- `data/tasks/` — task set (Track C)
+- `data/handwritten/` — hand-written tools (I1)
+- `data/tasks/` — task set (Track C); check it with `uv run python scripts/check_tasks.py`; `scripts/make_bundles.py` writes the load-three bundle file
 - `results/` — episode records and the results table
 - `scripts/` — runnable entry points (harness, scorer, analysis)
 - `tests/` — `uv run pytest`
+
+Run a condition: `uv run python scripts/run_episode.py --config configs/none-high-one.toml --task-ids <ids>`. Every cell setting comes from the config; add `--stub` to test without an API key, and `--out` somewhere outside `results/` when testing.
 - `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`

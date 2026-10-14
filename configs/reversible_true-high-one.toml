@@ -1,0 +1,12 @@
+# Condition config (A1). Proposal v2: three samples per task in every cell.
+condition = "reversible_true-high-one"
+annotation_level = "reversible_true"
+effort = "high"
+load_level = "one"
+task_file = "data/tasks/tasks.jsonl"
+tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
+sample_count = 3
+model_id = "openai/gpt-oss-20b"
+provider = "nvidia"
+max_tokens = 6000  # A3 replaces this with the measured output cap
+simulator_model = "meta/llama-3.2-90b-vision-instruct"

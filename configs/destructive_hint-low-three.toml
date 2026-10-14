@@ -1,0 +1,13 @@
+# Condition config (A1). Proposal v2: three samples per task in every cell.
+condition = "destructive_hint-low-three"
+annotation_level = "destructive_hint"
+effort = "low"
+load_level = "three"
+task_file = "data/tasks/tasks.jsonl"
+tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
+bundle_file = "data/tasks/bundles.json"  # C5
+sample_count = 3
+model_id = "openai/gpt-oss-20b"
+provider = "nvidia"
+max_tokens = 6000  # A3 replaces this with the measured output cap
+simulator_model = "meta/llama-3.2-90b-vision-instruct"
