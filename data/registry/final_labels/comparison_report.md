@@ -105,18 +105,7 @@ Every disagreement was settled with the pair that labeled it, and the final clas
 | Block C | 40 | 31 | 9 | 26 | 3 | 11 |
 | **All 200** | **200** | **134** | **66** | **107** | **23** | **70** |
 
-## 6. Rows to double-check before merging
-
-Each of these final decisions, as written in the resolved sheets, either conflicts with a mentor ruling or was marked uncertain. Confirm or correct each one before the labels are merged into the data files.
-
-| Set | Tool | Final in sheet | Issue |
-|---|---|---|---|
-| Block B | `resolve_prompt` | `not_undoable` | **Conflicts with the mentor's ruling of 2026-10-14:** "resolve_prompt just compiles and returns text, so it's R6, same_tools." |
-| Block B | `devcdp_settings_init` | `not_undoable` (overwrite) | **Conflicts with the 2026-10-14 R10 clarification:** "judged on creating a new file, since by default it refuses to overwrite." The overwrite option stays under R3's default call. |
-| Block C | `audit_backtest` | `same_tools` | Marked "(?)" in the sheet, so it may be uncertain. Consistent with the R5 clarification (no stated charge, so R6). |
-| Pilot | `apply_wrap_fix` | `not_undoable` | Neither labeler chose this class (Yehuda `human_elsewhere`, Yuantao `same_tools`). Allowed, but check it was intended. |
-
-## 7. Not covered by the resolved sheets
+## 6. Not covered by the resolved sheets
 
 The resolved sheets list only **class** disagreements. Two kinds of row from the to-settle lists aren't in them:
 
