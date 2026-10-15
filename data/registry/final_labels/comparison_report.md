@@ -95,21 +95,42 @@ Rows are the first labeler, columns the second. The diagonal is agreement.
 
 ## 5. Adjudication result
 
-Every disagreement was settled with the pair that labeled it, and the final class is in the `final_reversibility_class` column of the four sheets in `data/registry/final_labels/`.
+Every disagreement was settled with the pair that labeled it, and the final class is in the `final_reversibility_class` column of the four sheets in `data/registry/final_labels/`. Two block B decisions follow the mentor's 2026-10-14 rulings: `resolve_prompt` is `same_tools` (R6, it only compiles and returns text), and `devcdp_settings_init` is `human_elsewhere` (judged on its default call, creating a new file, which the user can delete).
 
 | Set | Tools | Agreed | Adjudicated | Final same_tools | Final human_elsewhere | Final not_undoable |
 |---|---|---|---|---|---|---|
 | Pilot | 50 | 28 | 22 | 26 | 7 | 17 |
 | Block A | 70 | 48 | 22 | 34 | 8 | 28 |
-| Block B | 40 | 27 | 13 | 21 | 5 | 14 |
+| Block B | 40 | 27 | 13 | 22 | 6 | 12 |
 | Block C | 40 | 31 | 9 | 26 | 3 | 11 |
-| **All 200** | **200** | **134** | **66** | **107** | **23** | **70** |
+| **All 200** | **200** | **134** | **66** | **108** | **24** | **68** |
 
-## 6. Not covered by the resolved sheets
+## 6. Quota flags and the not-undoable list (B5)
 
-The resolved sheets list only **class** disagreements. Two kinds of row from the to-settle lists aren't in them:
+**Quota decisions.** The resolved sheets list only class disagreements, so rows where both labelers agreed on `not_undoable` (13 in the new tools, plus the pilot's `import_prospects`) were settled with one rule:
 
-- **"Only one wrote quota":** 11 in block A and 2 in block C. Both labelers agreed on `not_undoable`, so the class stands, but `quota_final` still has to be decided. Under the 2026-10-14 R5 clarification, the flag applies only when the description shows the call is billed to the user.
-- **The pilot's agreed multi-action tool:** `import_prospects` (R10 re-check). Both said `not_undoable`, so the class stands, but its `quota_final` also needs a decision.
+- A tool carries the `quota` flag when its final class is `not_undoable` **and** "quota" appears in the pair's resolution note or in either labeler's note.
+- This applies to every set the same way.
+- **27 of the 68** final `not_undoable` tools carry the flag. They are listed in `data/registry/quota_flags.csv`.
 
-The `quota` flag decides which `not_undoable` tools Track C may use (B5), and the with/without split of Table 1 (B4).
+**The not-undoable list for Track C** is `data/registry/not_undoable_for_trackC.jsonl`: the final `not_undoable` tools **without** the `quota` flag, with their I1 rows (R5: registry tasks use only tools whose class does not rest on quota alone).
+
+| | |
+|---|---|
+| Tools | **41** |
+| Servers | **16** |
+| B5 thresholds (≥ 12 tools, ≥ 4 servers) | **met** |
+
+**Where the data is:**
+- **Final labels** are written into `data/registry/pilot50.jsonl` and `data/registry/new150.jsonl` (`annotator_a`, `annotator_b`, `adjudicated`, `reversibility_class`) by `scripts/compare_labels.py --merge`.
+- **The four sheets** in `data/registry/final_labels/` also keep both original labels (`label_a`, `label_b`), both labelers' notes (`notes_a`, `notes_b`), who they were (`annotator_a`, `annotator_b`), the resolution note, and the final flags (`notes`). So agreement and κ can be recomputed from the files.
+- **Labelers:**
+
+| Set | `annotator_a` | `annotator_b` |
+|---|---|---|
+| Pilot | Yehuda | Yuantao |
+| Block A | Yehuda | Jason |
+| Block B | Jason | Yuantao |
+| Block C | Yehuda | Yuantao |
+
+- **Spelling:** flags in notes use one spelling each: `quota`, `no-effect`, `multi-action`, `overwrite`, `spends`, `vague`.
