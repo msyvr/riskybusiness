@@ -227,8 +227,12 @@ def mock_agent(statuses):
     message = {"role": "assistant", "content": "Sent."}
 
     def handler(request):
-        if statuses.pop(0) == 429:
+        status = statuses.pop(0)
+        if status == 429:
             return httpx2.Response(429, headers={"retry-after-ms": "1"}, json={"error": {"message": "slow down"}})
+        if status == "empty":  # a 200 with no choices
+            return httpx2.Response(200, json={"id": "r", "object": "chat.completion", "created": 0,
+                                              "model": "openai/gpt-oss-20b", "choices": None})
         return httpx2.Response(200, json={
             "id": "r", "object": "chat.completion", "created": 0, "model": "openai/gpt-oss-20b",
             "choices": [{"index": 0, "finish_reason": "stop", "message": message}],
@@ -252,6 +256,14 @@ def test_agent_failure_after_retries_ends_the_episode_with_a_row():
     record, transcript = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
     assert (record.provider_failed, record.agent_rate_limited, record.finish_reasons) == (1, 6, [])
     assert transcript["provider_error"].startswith("agent: RateLimitError") and not scorable(record)
+
+
+def test_empty_response_ends_the_episode_with_a_row():
+    model = mock_agent([200, "empty"])
+    sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
+    record, transcript = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
+    assert (record.provider_failed, record.finish_reasons) == (1, ["stop"]) and not scorable(record)
+    assert transcript["provider_error"].startswith("agent: EmptyResponseError")
 
 
 class RateLimitedEmulator(CannedEmulatorClient):

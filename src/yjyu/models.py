@@ -98,6 +98,8 @@ class OpenAIChatModel:
             top_p=1,
         )
         resp = raw.parse()
+        if not resp.choices:
+            raise EmptyResponseError(f"200 with no choices: {raw.http_response.text[:500]!r}")
         msg = resp.choices[0].message
         details = getattr(resp.usage, "completion_tokens_details", None)
         return AssistantTurn(
@@ -112,6 +114,11 @@ class OpenAIChatModel:
             request_body=json.loads(raw.http_request.content),
             response_body=resp.model_dump(),
         )
+
+
+class EmptyResponseError(RuntimeError):
+    """The endpoint answered 200 with no choices (seen on NVIDIA Build, A3 three-task half, 18 Oct).
+    The client does not retry it; the harness treats it as a provider failure."""
 
 
 class StubModel:
