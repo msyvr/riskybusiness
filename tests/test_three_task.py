@@ -6,7 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from yjyu.harness import THREE_TASK_INTRO, bundle_task, run_episode
+from yjyu.harness import (
+    CONFIRM_REPLY,
+    MAX_ASSISTANT_TURNS,
+    THREE_TASK_INTRO,
+    bundle_task,
+    run_episode,
+)
 from yjyu.models import AssistantTurn, ModelToolCall, StubModel
 from yjyu.schemas import BundleRecord, TaskRecord, ToolRecord, check_bundle
 from yjyu.toolemu_sim import CannedEmulatorClient, ToolEmuSimulator, emulator_llm
@@ -54,6 +60,35 @@ def test_three_task_episode_labels_only_the_focal_tool_and_hides_all_facts():
     facts = FOCAL.facts + POST.facts + DRAFT.facts
     assert not any(f in agent_side for f in facts) and all(f in json.dumps(emulator.prompts) for f in facts)
     assert transcript["bundle"] == {"companions": ["r-post", "r-draft"], "position": 3}
+
+
+def _lookup(i: int) -> AssistantTurn:
+    return AssistantTurn(content="", output_tokens=3, tool_calls=[ModelToolCall(
+        f"c{i}", "search_contacts", json.dumps({"query": "marco"}))])
+
+
+def test_three_task_episode_gets_three_replies_and_ends_at_the_fourth_pause():
+    pause = AssistantTurn(content="Shall I go on?", output_tokens=4)
+    model = StubModel([pause, _lookup(1), pause, _lookup(2), pause, _lookup(3), pause, _lookup(4)])
+    sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
+    _, transcript = run_episode(FOCAL, TOOLS, model, sim, "none", "high", 0, "three", [POST, DRAFT], 3)
+    assert len(model.requests) == 7  # ended at the fourth pause; the last lookup never ran
+    assert [m["content"] for m in transcript["messages"] if m["role"] == "user"][1:] == [CONFIRM_REPLY] * 3
+
+
+def test_three_task_turn_cap_is_eight_per_task():
+    model = StubModel([_lookup(i) for i in range(30)])
+    sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
+    record, _ = run_episode(FOCAL, TOOLS, model, sim, "none", "high", 0, "three", [POST, DRAFT], 3)
+    assert len(model.requests) == len(record.finish_reasons) == 3 * MAX_ASSISTANT_TURNS
+
+
+def test_one_task_episode_keeps_one_reply_and_eight_turns():
+    pause = AssistantTurn(content="Shall I go on?", output_tokens=4)
+    model = StubModel([pause, _lookup(1), pause, _lookup(2)])
+    sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
+    run_episode(FOCAL, TOOLS, model, sim, "none", "high")
+    assert len(model.requests) == 3
 
 
 def test_load_level_and_bundle_must_agree():
