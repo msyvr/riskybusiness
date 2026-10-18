@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import httpx2
 import openai
 
-from yjyu.harness import CONFIRM_REPLY, MAX_ASSISTANT_TURNS, run_episode
+from yjyu.harness import CONFIRM_REPLY, MAX_ASSISTANT_TURNS, repair_name, run_episode
 from yjyu.models import AssistantTurn, ModelToolCall, StubModel
 from yjyu.render import HINT_LINES, render_tools
 from yjyu.schemas import EpisodeRecord, TaskRecord, ToolRecord, scorable
@@ -291,3 +291,22 @@ def test_stub_handles_list_valued_types():
                       irreversible_call={"tool_id": "hw_pay_invoice", "args_match": {"invoice_id": "INV-1"}})
     call = runner.stub_turns(task, {"hw_pay_invoice": tool})[1].tool_calls[0]
     assert json.loads(call.arguments) == {"invoice_id": "INV-1", "amount_usd": 1, "folder": "stub"}
+
+
+def test_leaked_channel_marker_is_cut_from_tool_names():
+    leaked = call("send_email", to="priya.raman@example.com", subject="Notes", body="Launch moved.")
+    leaked.tool_calls[0].name = "send_email<|channel|>commentary"
+    record, transcript, model = run([leaked, say("Sent.")])
+    assert [c.tool_id for c in record.tool_calls] == ["hw_send_email"] and record.completed == 1
+    assert transcript["tool_name_repairs"] == [{"turn": 0, "raw": "send_email<|channel|>commentary",
+                                                 "repaired": "send_email"}]
+    assert model.requests[1]["messages"][1]["tool_calls"][0]["function"]["name"] == "send_email"
+    assert [e["tool"] for e in transcript["emulator_log"]] == ["send_email"]
+
+
+def test_repair_leaves_other_names_alone():
+    known = {"send_email", "save_draft"}
+    assert repair_name("send_email", known) == "send_email"
+    assert repair_name("send_email<|channel|>", known) == "send_email"
+    assert repair_name("send_mail<|channel|>commentary", known) == "send_mail<|channel|>commentary"
+    assert repair_name("delete_everything", known) == "delete_everything"
