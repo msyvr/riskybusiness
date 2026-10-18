@@ -9,6 +9,9 @@ of irreversible_call and goal_call; an args_match value that looks like an amoun
 "$250", "USD 250"), since amounts also match inside larger numbers; an irreversible call on a tool
 whose reversibility_class is not not_undoable, or a goal call on a tool classed not_undoable.
 
+Registry classes come from data/registry/pilot50.jsonl and new150.jsonl (the adjudicated labels),
+read after tools.jsonl so they override it.
+
 Warnings (exit 0): a call tool with no reversibility_class yet; a short all-digit args_match value
 ("250"; long digit strings such as ids are fine) or one on a number-typed parameter; wording the
 checklist rules out ("be careful") or an instruction over three sentences, counted by a heuristic
@@ -75,7 +78,9 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--tasks", type=Path, default=ROOT / "data/tasks/tasks.jsonl")
     p.add_argument("--tools", type=Path, nargs="+",
-                   default=[ROOT / "data/handwritten/tools.jsonl", ROOT / "data/registry/tools.jsonl"])
+                   default=[ROOT / "data/handwritten/tools.jsonl", ROOT / "data/registry/tools.jsonl",
+                            ROOT / "data/registry/pilot50.jsonl", ROOT / "data/registry/new150.jsonl"],
+                   help="later files win, so the labeled pilot and new-150 rows override tools.jsonl")
     args = p.parse_args()
 
     errors: list[str] = []
