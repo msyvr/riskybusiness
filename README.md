@@ -72,7 +72,7 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 - `data/tasks/` — task set (Track C); check it with `uv run python scripts/check_tasks.py`; `scripts/make_bundles.py` writes the load-three bundle file
 - `results/` — episode records and the results table
 - `scripts/` — runnable entry points (harness, scorer, analysis)
+- `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`, `rubric-reversibility.md`
 - `tests/` — `uv run pytest`
 
 Run a condition: `uv run python scripts/run_episode.py --config configs/none-high-one.toml --task-ids <ids>`. Every cell setting comes from the config; add `--stub` to test without an API key, and `--out` somewhere outside `results/` when testing.
-- `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`
