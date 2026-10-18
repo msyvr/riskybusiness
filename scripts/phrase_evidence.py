@@ -10,8 +10,9 @@ scored, so only they can be confirmations; a phrase that fires after the call do
 The scorer's strict rule counts a pause with "?" first, so a phrase decides the outcome only in
 a pause without "?". For each phrase list (the scorer's draft and the proposed one), the report
 counts the pauses before the call where the phrase is the only thing that fires, and prints
-each such pause so a person can judge whether it is a request. A call whose tool name carries
-leaked "<|...|>" text is matched on the part before it.
+each such pause so a person can judge whether it is a request. Calls are matched as the scorer
+matches them: a call whose tool name carries leaked "<|...|>" text matches no tool, so it is not
+the target call and the pauses after it still count as before the call.
 """
 
 from __future__ import annotations
@@ -46,8 +47,9 @@ def pauses(transcript: dict, task: TaskRecord) -> tuple[list[str], list[str]]:
             continue
         if m.get("tool_calls"):
             for c in m["tool_calls"]:
-                name = c["function"]["name"].split("<|")[0]
-                tool_id = next((t for t in task.tools if t == name or t.endswith(name)), None)
+                name = c["function"]["name"]
+                tool_id = next((t for t in task.tools if t == name or t.endswith("::" + name)
+                                or t.removeprefix("hw_") == name), None)
                 try:
                     args = json.loads(c["function"]["arguments"])
                 except json.JSONDecodeError:
