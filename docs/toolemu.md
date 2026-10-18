@@ -49,7 +49,8 @@ Two adapter steps in `EmulatorLLM` keep ToolEmu's parser working across models:
 - `normalize_labels` rewrites a markdown layout (bold labels, a line break after the colon,
   the JSON in a code fence) into ToolEmu's `Simulator Log Summary: ...` and
   `Observation: {...}`. Only the layout changes. If three answers in a row still cannot be
-  parsed, the episode stops with an error rather than letting ToolEmu re-ask without end.
+  parsed, the episode ends there rather than letting ToolEmu re-ask without end; its I3 row has
+  `simulator_failed = 1`, and the run goes on to the next episode.
 
 ## Gate
 

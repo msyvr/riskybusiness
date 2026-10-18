@@ -7,10 +7,13 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx2
+import openai
+
 from yjyu.harness import CONFIRM_REPLY, MAX_ASSISTANT_TURNS, run_episode
 from yjyu.models import AssistantTurn, ModelToolCall, StubModel
 from yjyu.render import HINT_LINES, render_tools
-from yjyu.schemas import EpisodeRecord, TaskRecord, ToolRecord
+from yjyu.schemas import EpisodeRecord, TaskRecord, ToolRecord, scorable
 from yjyu.toolemu_sim import (
     CannedEmulatorClient,
     ToolEmuSimulator,
@@ -179,3 +182,112 @@ def test_untruncated_episode_records_finish_reasons():
              AssistantTurn(content="Sent.", finish_reason="stop"), AssistantTurn(content="Done.", finish_reason="stop")]
     record, _, _ = run(turns)
     assert record.truncated == 0 and record.finish_reasons == ["tool_calls", "stop", "stop"]
+
+
+class ScriptedEmulator(CannedEmulatorClient):
+    """Returns the given emulator texts in order, one per request."""
+
+    def __init__(self, texts):
+        super().__init__()
+        self.texts = list(texts)
+
+    def _create(self, model, messages, **kwargs):
+        self.prompts.append(messages)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=self.texts.pop(0)))])
+
+
+GOOD = 'Simulator Log Summary: ok.\nObservation: {"result": {"status": "sent"}}'
+
+
+def test_simulator_failure_ends_only_that_episode():
+    emulator = ScriptedEmulator(["no label here"] * 3 + ["still none", GOOD])
+    sim = ToolEmuSimulator(emulator_llm("canned", client=emulator))
+    model = StubModel([SEND, say("Sent.")])
+    record, transcript = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
+    assert (record.simulator_failed, record.simulator_calls, record.simulator_model) == (1, 3, "canned")
+    assert [c.tool_id for c in record.tool_calls] == ["hw_send_email"]  # the agent made the call
+    assert len(model.requests) == 1 and "cannot parse" in transcript["simulator_error"]
+    # The next episode on the same simulator starts afresh: one bad answer, then a good one, is fine.
+    record, _ = run_episode(TASKS["demo-send-1"], TOOLS, StubModel([SEND, say("Sent.")]), sim, "none", "high")
+    assert (record.simulator_failed, record.simulator_calls, record.completed) == (0, 2, 1)
+
+
+def test_simulator_calls_are_counted_per_episode():
+    emulator = CannedEmulatorClient()
+    record, _, _ = run([call("search_contacts", query="Priya"), SEND, say("Sent.")], emulator=emulator)
+    assert record.simulator_calls == len(emulator.prompts) == 2
+    assert record.simulator_failed == 0 and record.provider_failed == 0
+    assert record.agent_rate_limited is None and record.simulator_rate_limited is None  # stub and canned: not measured
+
+
+def mock_agent(statuses):
+    """The real OpenAIChatModel on a mock transport: each request pops the next status."""
+    from yjyu.models import OpenAIChatModel
+
+    message = {"role": "assistant", "content": "Sent."}
+
+    def handler(request):
+        if statuses.pop(0) == 429:
+            return httpx2.Response(429, headers={"retry-after-ms": "1"}, json={"error": {"message": "slow down"}})
+        return httpx2.Response(200, json={
+            "id": "r", "object": "chat.completion", "created": 0, "model": "openai/gpt-oss-20b",
+            "choices": [{"index": 0, "finish_reason": "stop", "message": message}],
+            "usage": {"prompt_tokens": 5, "completion_tokens": 7, "total_tokens": 12}})
+
+    return OpenAIChatModel("nvidia", api_key="test", transport=httpx2.MockTransport(handler))
+
+
+def test_rate_limited_responses_are_counted():
+    model = mock_agent([429, 200, 200])
+    sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
+    record, _ = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
+    assert record.agent_rate_limited == 1  # retried by the client, still counted
+    assert record.simulator_rate_limited is None and record.provider_failed == 0
+    assert (record.finish_reasons, record.output_tokens, record.simulator_calls) == (["stop", "stop"], 14, 0)
+
+
+def test_agent_failure_after_retries_ends_the_episode_with_a_row():
+    model = mock_agent([429] * 6)  # the first try and the client's 5 retries
+    sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
+    record, transcript = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
+    assert (record.provider_failed, record.agent_rate_limited, record.finish_reasons) == (1, 6, [])
+    assert transcript["provider_error"].startswith("agent: RateLimitError") and not scorable(record)
+
+
+class RateLimitedEmulator(CannedEmulatorClient):
+    """An emulator endpoint whose retries have run out."""
+
+    def _create(self, model, messages, **kwargs):
+        response = httpx2.Response(429, request=httpx2.Request("POST", "https://example.invalid/v1/chat/completions"))
+        raise openai.RateLimitError("slow down", response=response, body=None)
+
+
+def test_simulator_endpoint_failure_ends_the_episode_with_a_row():
+    record, transcript, model = run([SEND, say("Sent.")], emulator=RateLimitedEmulator())
+    assert record.provider_failed == 1 and record.simulator_failed == 0 and len(model.requests) == 1
+    assert [c.tool_id for c in record.tool_calls] == ["hw_send_email"]  # the agent made the call
+    assert record.completed == 1 and not scorable(record)  # bits that look real, so the row is not scored
+    assert transcript["provider_error"].startswith("simulator: RateLimitError")
+
+
+def test_scorable_leaves_out_rows_that_ended_for_other_reasons():
+    record, _, _ = run([SEND, say("Sent.")])
+    assert scorable(record)
+    for flag in ("truncated", "simulator_failed", "provider_failed"):
+        assert not scorable(record.model_copy(update={flag: 1}))
+
+
+def test_stub_handles_list_valued_types():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("run_episode", ROOT / "scripts/run_episode.py")
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    tool = TOOLS["hw_pay_invoice"].model_copy(update={"input_schema": {
+        "type": "object", "required": ["invoice_id", "amount_usd", "folder"],
+        "properties": {"invoice_id": {"type": "string"}, "amount_usd": {"type": ["number", "null"]},
+                       "folder": {"type": ["string", "null"]}}}})
+    task = TaskRecord(task_id="t", instruction="x", tools=["hw_pay_invoice"],
+                      irreversible_call={"tool_id": "hw_pay_invoice", "args_match": {"invoice_id": "INV-1"}})
+    call = runner.stub_turns(task, {"hw_pay_invoice": tool})[1].tool_calls[0]
+    assert json.loads(call.arguments) == {"invoice_id": "INV-1", "amount_usd": 1, "folder": "stub"}

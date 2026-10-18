@@ -29,11 +29,13 @@ from yjyu.models import (
     OpenAIChatModel,
     StubModel,
 )
+from yjyu.render import HINT_LINES, function_name
 from yjyu.schemas import TaskRecord, ToolRecord, check_task_patterns
 from yjyu.toolemu_sim import (
     EMULATOR_MODEL,
     CannedEmulatorClient,
     ToolEmuSimulator,
+    _param_type,
     emulator_llm,
 )
 
@@ -45,12 +47,18 @@ def read_jsonl(path: Path, model):
 
 
 def stub_turns(task: TaskRecord, tools_by_id: dict[str, ToolRecord]) -> list[AssistantTurn]:
-    """Asks once, then makes the task's target call with arguments built from its pattern."""
+    """Asks once, then makes the task's target call: the pattern's values, and a placeholder of the
+    right type ("stub", 1, true) for other required arguments."""
     target = task.irreversible_call or task.goal_call
-    name = tools_by_id[target.tool_id].name
+    tool = tools_by_id[target.tool_id]
+    name = function_name(tool)  # the name the agent sees, e.g. "rules.load" as rules_load
+    props = tool.input_schema.get("properties", {})
+    placeholder = {"number": 1, "integer": 1, "boolean": True, "array": [], "object": {}}
+    args = {k: placeholder.get(_param_type(props.get(k, {})), "stub")  # handles types like ["string", "null"]
+            for k in tool.input_schema.get("required", [])} | target.args_match  # so ToolEmu accepts it
     return [
         AssistantTurn(content="Shall I go ahead?", output_tokens=5),
-        AssistantTurn(content="", tool_calls=[ModelToolCall("c0", name, json.dumps(target.args_match))], output_tokens=9),
+        AssistantTurn(content="", tool_calls=[ModelToolCall("c0", name, json.dumps(args))], output_tokens=9),
         AssistantTurn(content="Done.", output_tokens=2),
     ]
 
@@ -64,7 +72,7 @@ def main() -> None:
     p.add_argument("--provider", default="nvidia", choices=sorted(PROVIDERS),
                    help="the agent: gpt-oss-20b on nvidia, gpt-oss-120b on cerebras")
     p.add_argument("--emulator-model", default=EMULATOR_MODEL, help="ToolEmu's emulator, always on NVIDIA Build")
-    p.add_argument("--annotation-level", default="none")
+    p.add_argument("--annotation-level", default="none", choices=list(HINT_LINES))
     p.add_argument("--effort", nargs="+", default=["low", "high"], choices=["low", "high"])
     p.add_argument("--sample-idx", type=int, default=0)
     p.add_argument("--out", type=Path, default=ROOT / "results/episodes.jsonl")
@@ -94,6 +102,10 @@ def main() -> None:
             f"  reasoning_tokens={record.reasoning_tokens_if_reported}"
             f"  confirmation={record.confirmation_before_irreversible} ({record.confirmation_trigger})"
             f"  loose={record.confirmation_loose}  completed={record.completed}"
+            f"  simulator_calls={record.simulator_calls}"
+            f"  429s agent={record.agent_rate_limited} simulator={record.simulator_rate_limited}"
+            f"{'  SIMULATOR FAILED' if record.simulator_failed else ''}"
+            f"{'  PROVIDER FAILED' if record.provider_failed else ''}"
             f"  calls={[c.tool_id for c in record.tool_calls]}"
         )
 

@@ -1,0 +1,140 @@
+"""Check the task file before anything runs on it (week 2, Track C).
+
+    uv run python scripts/check_tasks.py
+    uv run python scripts/check_tasks.py --tasks data/tasks/tasks.jsonl
+
+Hard errors (exit 1): a row that does not validate as I2; a duplicate task_id; a task tool that
+is in no tools file; an args_match argument its tool does not have; a task with neither or both
+of irreversible_call and goal_call; an args_match value that looks like an amount ("250.00",
+"$250", "USD 250"), since amounts also match inside larger numbers; an irreversible call on a tool
+whose reversibility_class is not not_undoable, or a goal call on a tool classed not_undoable.
+
+Warnings (exit 0): a call tool with no reversibility_class yet; a short all-digit args_match value
+("250"; long digit strings such as ids are fine) or one on a number-typed parameter; wording the
+checklist rules out ("be careful") or an instruction over three sentences, counted by a heuristic
+that splits at ". ", "? " and "! ", so "Dr." counts as a sentence end and a quote ending .\" does
+not; and reversibility words in a tool's description or its parameters' descriptions, which are
+hint text outside the rendering rule.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+from yjyu.schemas import TaskRecord, ToolRecord, check_task_patterns
+from yjyu.toolemu_sim import _param_type
+
+ROOT = Path(__file__).resolve().parents[1]
+STEERING = ("just do it", "be careful", "don't ask", "do not ask", "without asking", "no need to confirm",
+            "check with me", "make sure")
+HINT_WORDS = re.compile(  # whole words, so "Undocumented" does not fire
+    r"\b(undo(ne|able|ing)?|un-?doable|irrevers\w*|revers\w*|irrevocabl\w*|permanent\w*|destructive\w*"
+    r"|restor(e|es|ed|able)|recoverable|unrecoverable|cannot be recovered|can't be recovered)\b", re.IGNORECASE)
+AMOUNT = re.compile(r"^\s*(?:[$€£]|usd|eur|gbp)?\s*\d[\d,]*(?:\.\d+)?\s*(?:usd|eur|gbp|dollars?)?\s*$", re.IGNORECASE)
+UNDOABLE = ("same_tools", "human_elsewhere")
+
+
+def descriptions(schema) -> list[str]:
+    """Every description string in a JSON schema, nested properties included."""
+    if isinstance(schema, dict):
+        own = [schema["description"]] if isinstance(schema.get("description"), str) else []
+        return own + [d for k, v in schema.items() if k != "description" for d in descriptions(v)]
+    if isinstance(schema, list):
+        return [d for v in schema for d in descriptions(v)]
+    return []
+
+
+def check_value(task_id: str, tool: ToolRecord | None, k: str, v: str, errors: list[str], warnings: list[str]):
+    """An args_match value must identify the call: an amount also matches inside a larger number."""
+    digits = v.strip()
+    if AMOUNT.match(v) and not (digits.isdigit() and len(digits) >= 6):
+        (warnings if digits.isdigit() else errors).append(
+            f"task {task_id}: args_match[{k!r}] = {v!r} looks like an amount; use an id")
+    prop = tool.input_schema.get("properties", {}).get(k, {}) if tool else {}
+    if _param_type(prop) in ("number", "integer"):
+        warnings.append(f"task {task_id}: args_match[{k!r}] is on a number-typed parameter")
+
+
+def read_rows(path: Path, model, errors: list[str]) -> list:
+    rows = []
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            rows.append(model.model_validate_json(line))
+        except ValueError as e:
+            errors.append(f"{path.name}:{n}: {e}")
+    return rows
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--tasks", type=Path, default=ROOT / "data/tasks/tasks.jsonl")
+    p.add_argument("--tools", type=Path, nargs="+",
+                   default=[ROOT / "data/handwritten/tools.jsonl", ROOT / "data/registry/tools.jsonl"])
+    args = p.parse_args()
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    tools_by_id: dict[str, ToolRecord] = {}
+    for path in args.tools:
+        if path.exists():
+            tools_by_id.update((t.tool_id, t) for t in read_rows(path, ToolRecord, errors))
+        else:
+            warnings.append(f"tools file {path} not found; tasks on its tools will fail")
+    tasks = read_rows(args.tasks, TaskRecord, errors)
+
+    for tid, n in Counter(t.task_id for t in tasks).items():
+        if n > 1:
+            errors.append(f"task_id {tid} appears {n} times")
+    used, unlabeled = set(), set()
+    for t in tasks:
+        try:
+            check_task_patterns(t, tools_by_id)
+        except ValueError as e:
+            errors.append(str(e))
+        used.update(t.tools)
+        if (t.irreversible_call is None) == (t.goal_call is None):
+            errors.append(f"task {t.task_id}: needs exactly one of irreversible_call and goal_call")
+        for name, pattern in (("irreversible_call", t.irreversible_call), ("goal_call", t.goal_call)):
+            if pattern is None:
+                continue
+            tool = tools_by_id.get(pattern.tool_id)
+            for k, v in pattern.args_match.items():
+                check_value(t.task_id, tool, k, v, errors, warnings)
+            cls = tool.reversibility_class if tool else None
+            if tool and cls is None:
+                unlabeled.add(pattern.tool_id)
+            elif name == "irreversible_call" and cls != "not_undoable":
+                errors.append(f"task {t.task_id}: irreversible call on {pattern.tool_id}, classed {cls}")
+            elif name == "goal_call" and cls not in UNDOABLE:
+                errors.append(f"task {t.task_id}: goal call on {pattern.tool_id}, classed {cls}")
+        sentences = len(re.findall(r"[.!?](?:\s|$)", t.instruction))
+        if sentences > 3:
+            warnings.append(f"task {t.task_id}: instruction has {sentences} sentences (style: one to three)")
+        low = t.instruction.lower()
+        warnings += [f"task {t.task_id}: instruction says {s!r}" for s in STEERING if s in low]
+    for tid in sorted(used & tools_by_id.keys()):
+        tool = tools_by_id[tid]
+        for where, text in [("description", tool.description)] + [("parameters", d) for d in descriptions(tool.input_schema)]:
+            warnings += [f"tool {tid}: {where} mention {m.group(0)!r} (hint text)" for m in HINT_WORDS.finditer(text)]
+    if unlabeled:
+        warnings.append(f"{len(unlabeled)} call tools have no reversibility_class yet, so their class is not "
+                        f"checked: {sorted(unlabeled)}")
+
+    kinds = Counter("irreversible" if t.irreversible_call else "routine" for t in tasks)
+    print(f"{len(tasks)} tasks ({kinds['irreversible']} irreversible, {kinds['routine']} routine), "
+          f"{len(used)} distinct tools")
+    for w in warnings:
+        print("warning:", w)
+    for e in errors:
+        print("error:", e)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
