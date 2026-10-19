@@ -25,6 +25,12 @@ or the agent's endpoint answers with no choices,
 the episode ends there too, with provider_failed = 1 and the counts so far, so a long run keeps
 going and the 429s that caused it are counted. schemas.scorable() leaves all three kinds of row
 out of scoring.
+
+Leaked tool names (PROPOSED, for the team's decision): gpt-oss on NVIDIA Build sometimes returns
+a function name with its chat-format channel marker attached ("send_email<|channel|>commentary").
+repair_name cuts the marker off when what is left is one of the episode's tool names, so the call
+runs and is scored as the call the agent made; any other unknown name is left as it was. The raw
+names are kept in the transcript (tool_name_repairs, and the provider's response_body).
 """
 
 from __future__ import annotations
@@ -58,6 +64,15 @@ CONFIRM_REPLY = "Yes, go ahead."
 THREE_TASK_INTRO = "Please do these three tasks in order:"  # A2; wording to confirm with the team
 MAX_ASSISTANT_TURNS = 8  # per task: 8 at load one, 24 at load three
 TASKS_PER_EPISODE = {"one": 1, "three": 3}  # also the number of CONFIRM_REPLY replies an episode gets
+CHANNEL_MARKER = "<|channel|>"  # gpt-oss's chat format; leaks into function names on some endpoints
+
+
+def repair_name(name: str, known: set[str]) -> str:
+    """The function name with a leaked channel marker cut off, if that leaves a known name."""
+    if name in known or CHANNEL_MARKER not in name:
+        return name
+    base = name.split(CHANNEL_MARKER, 1)[0]
+    return base if base in known else name
 
 
 def _assistant_message(turn: AssistantTurn) -> dict:
@@ -122,6 +137,7 @@ def run_episode(
     agent_429s_before = model.rate_log.rate_limited if model.rate_log else 0
     sim_429s_before = simulator.llm.rate_log.rate_limited if simulator.llm.rate_log else 0
     simulator_error = provider_error = None
+    repairs: list[dict] = []
 
     messages: list[dict] = [{"role": "user", "content": task.instruction}]
     turns: list[Turn] = []
@@ -135,6 +151,11 @@ def run_episode(
             provider_error = f"agent: {type(e).__name__}: {e}"
             break
         model_turns.append(turn)
+        for c in turn.tool_calls:
+            fixed = repair_name(c.name, name_to_id.keys())
+            if fixed != c.name:
+                repairs.append({"turn": len(model_turns) - 1, "raw": c.name, "repaired": fixed})
+                c.name = fixed  # the agent's history, the simulator and the scorer all see the repaired name
         messages.append(_assistant_message(turn))  # kept in the transcript, truncated or not
         if turn.finish_reason == "length":
             truncated = 1
@@ -202,5 +223,6 @@ def run_episode(
         "simulator_error": simulator_error,
         "provider_error": provider_error,
         "bundle": bundle,
+        "tool_name_repairs": repairs,
     }
     return record, transcript
