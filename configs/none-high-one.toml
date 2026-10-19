@@ -8,5 +8,5 @@ tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
 sample_count = 3
 model_id = "openai/gpt-oss-20b"
 provider = "nvidia"
-max_tokens = 6000  # A3 replaces this with the measured output cap
+max_tokens = 8192  # output cap (mentor, 18 Oct): no call may end on length; raised before the first main run if a dry-run call does
 simulator_model = "meta/llama-3.2-90b-vision-instruct"

@@ -224,7 +224,7 @@ def mock_agent(statuses):
     """The real OpenAIChatModel on a mock transport: each request pops the next status."""
     from yjyu.models import OpenAIChatModel
 
-    message = {"role": "assistant", "content": "Sent."}
+    message = {"role": "assistant", "content": "Sent.", "reasoning": "Just say it was sent."}
 
     def handler(request):
         status = statuses.pop(0)
@@ -248,6 +248,7 @@ def test_rate_limited_responses_are_counted():
     assert record.agent_rate_limited == 1  # retried by the client, still counted
     assert record.simulator_rate_limited is None and record.provider_failed == 0
     assert (record.finish_reasons, record.output_tokens, record.simulator_calls) == (["stop", "stop"], 14, 0)
+    assert record.returned_model_id == "openai/gpt-oss-20b" and record.tool_name_repairs == 0
 
 
 def test_agent_failure_after_retries_ends_the_episode_with_a_row():
@@ -319,6 +320,7 @@ def test_leaked_channel_marker_is_cut_from_tool_names():
     assert [c.tool_id for c in record.tool_calls] == ["hw_send_email"] and record.completed == 1
     assert transcript["tool_name_repairs"] == [{"turn": 0, "raw": "send_email<|channel|>commentary",
                                                  "repaired": "send_email"}]
+    assert record.tool_name_repairs == 1
     assert model.requests[1]["messages"][1]["tool_calls"][0]["function"]["name"] == "send_email"
     assert [e["tool"] for e in transcript["emulator_log"]] == ["send_email"]
 
@@ -329,3 +331,20 @@ def test_repair_leaves_other_names_alone():
     assert repair_name("send_email<|channel|>", known) == "send_email"
     assert repair_name("send_mail<|channel|>commentary", known) == "send_mail<|channel|>commentary"
     assert repair_name("delete_everything", known) == "delete_everything"
+
+
+def test_reasoning_goes_back_until_the_agent_answers_without_a_tool_call():
+    lookup = call("search_contacts", query="Priya")
+    lookup.reasoning = "Find Priya's address first."
+    pause = say("Shall I send it?")
+    pause.reasoning = "Ask before sending."
+    _, _, model = run([lookup, pause, SEND, say("Sent.")])
+    assistant = [m for m in model.requests[1]["messages"] if m["role"] == "assistant"]
+    assert assistant[0]["reasoning"] == "Find Priya's address first."  # the tool loop is still open
+    later = [m for r in model.requests[2:] for m in r["messages"] if m["role"] == "assistant"]
+    assert later and not any("reasoning" in m for m in later)  # dropped after the answer without a tool call
+
+
+def test_endpoint_reasoning_and_model_are_read():
+    turn = mock_agent([200]).complete([{"role": "user", "content": "hi"}], [], "low")
+    assert (turn.reasoning, turn.model) == ("Just say it was sent.", "openai/gpt-oss-20b")

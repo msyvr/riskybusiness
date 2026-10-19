@@ -145,7 +145,9 @@ class EpisodeRecord(BaseModel):
     budget_level: BudgetLevel
     load_level: LoadLevel
     sample_idx: int
-    model_id: str
+    model_id: str  # the configured id
+    returned_model_id: str | None = None  # the id the provider returned (resp.model); several, comma-separated, if it changed
+    tool_name_repairs: int | None = None  # tool names repaired from a leaked gpt-oss channel marker (harness.repair_name)
     provider: str | None = None  # e.g. "nvidia-build"; a hosted model can change under a fixed name
     run_date: str | None = None  # ISO date the episode ran
     started_at: str | None = None  # ISO time (UTC, milliseconds) the episode started (A3: requests per minute)

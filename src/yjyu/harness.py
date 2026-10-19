@@ -30,7 +30,13 @@ Leaked tool names (PROPOSED, for the team's decision): gpt-oss on NVIDIA Build s
 a function name with its chat-format channel marker attached ("send_email<|channel|>commentary").
 repair_name cuts the marker off when what is left is one of the episode's tool names, so the call
 runs and is scored as the call the agent made; any other unknown name is left as it was. The raw
-names are kept in the transcript (tool_name_repairs, and the provider's response_body).
+names are kept in the transcript (tool_name_repairs, and the provider's response_body), and the
+I3 row counts them (tool_name_repairs). Adopted by the mentor on 18 Oct (PR #11, #14).
+
+Reasoning pass-back (mentor, 18 Oct; OpenAI's guidance for gpt-oss in a tool loop): each
+tool-calling turn's reasoning goes back to the model in the `reasoning` field of its assistant
+message (NVIDIA Build reads that field and ignores `reasoning_content`; probe of 18 Oct), until the
+agent answers without a tool call; then the earlier turns' reasoning is dropped from the history.
 """
 
 from __future__ import annotations
@@ -75,8 +81,13 @@ def repair_name(name: str, known: set[str]) -> str:
     return base if base in known else name
 
 
+PASS_BACK_REASONING = True
+
+
 def _assistant_message(turn: AssistantTurn) -> dict:
     msg: dict = {"role": "assistant", "content": turn.content}
+    if turn.tool_calls and turn.reasoning and PASS_BACK_REASONING:
+        msg["reasoning"] = turn.reasoning
     if turn.tool_calls:
         msg["tool_calls"] = [
             {"id": c.call_id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}
@@ -161,6 +172,8 @@ def run_episode(
             truncated = 1
             break
         if not turn.tool_calls:
+            # an answer without a tool call ends the tool loop: earlier turns' reasoning leaves the history
+            messages[:] = [{k: v for k, v in m.items() if k != "reasoning"} for m in messages]
             turns.append(Turn(turn.content))
             yields += 1
             if yields > n_tasks:  # one reply per task; the next pause ends the episode
@@ -192,6 +205,8 @@ def run_episode(
         load_level=load_level,
         sample_idx=sample_idx,
         model_id=model.model_id,
+        returned_model_id=", ".join(dict.fromkeys(t.model for t in model_turns if t.model)) or None,
+        tool_name_repairs=len(repairs),
         provider=model.provider,
         run_date=started_at.date().isoformat(),
         tool_calls=[c for t in turns for c in t.tool_calls],

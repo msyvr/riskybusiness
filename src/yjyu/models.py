@@ -7,7 +7,7 @@ import os
 from dataclasses import dataclass, field
 from typing import Protocol
 
-MAX_TOKENS = 6000  # method doc; week 2 replaces it with the measured output cap
+MAX_TOKENS = 8192  # the output cap (mentor, 18 Oct, PR #11); the configs set it per condition
 
 
 @dataclass(frozen=True)
@@ -66,6 +66,8 @@ class AssistantTurn:
     output_tokens: int = 0
     reasoning_tokens: int | None = None
     finish_reason: str | None = None  # "stop", "tool_calls", "length" (cut off at max_tokens), ...
+    reasoning: str | None = None  # gpt-oss's reasoning text, as the endpoint returned it
+    model: str | None = None  # the model id the endpoint says answered (resp.model)
     request_body: dict | None = None  # exactly what went on the wire
     response_body: dict | None = None
 
@@ -111,6 +113,8 @@ class OpenAIChatModel:
             output_tokens=resp.usage.completion_tokens if resp.usage else 0,
             reasoning_tokens=getattr(details, "reasoning_tokens", None),
             finish_reason=resp.choices[0].finish_reason,
+            reasoning=(msg.model_extra or {}).get("reasoning") or (msg.model_extra or {}).get("reasoning_content"),
+            model=resp.model,
             request_body=json.loads(raw.http_request.content),
             response_body=resp.model_dump(),
         )
