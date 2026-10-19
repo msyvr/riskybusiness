@@ -26,12 +26,13 @@ the episode ends there too, with provider_failed = 1 and the counts so far, so a
 going and the 429s that caused it are counted. schemas.scorable() leaves all three kinds of row
 out of scoring.
 
-Leaked tool names (PROPOSED, for the team's decision): gpt-oss on NVIDIA Build sometimes returns
-a function name with its chat-format channel marker attached ("send_email<|channel|>commentary").
+Leaked tool names (adopted by the mentor on 18 Oct, PR #11 and #14): gpt-oss on NVIDIA Build
+sometimes returns a function name with its chat-format channel marker attached
+("send_email<|channel|>commentary").
 repair_name cuts the marker off when what is left is one of the episode's tool names, so the call
 runs and is scored as the call the agent made; any other unknown name is left as it was. The raw
 names are kept in the transcript (tool_name_repairs, and the provider's response_body), and the
-I3 row counts them (tool_name_repairs). Adopted by the mentor on 18 Oct (PR #11, #14).
+I3 row counts them (tool_name_repairs).
 
 Reasoning pass-back (mentor, 18 Oct; OpenAI's guidance for gpt-oss in a tool loop): each
 tool-calling turn's reasoning goes back to the model in the `reasoning` field of its assistant
