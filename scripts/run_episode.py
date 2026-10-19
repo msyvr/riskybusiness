@@ -19,11 +19,18 @@ uses 1). Runs on the stand-in tools and demo tasks go to results/demo/:
         --task-ids demo-send-1 --out results/demo/episodes.jsonl
 
 --stub runs a scripted agent and a canned emulator, and needs no key.
+
+--account NAME (whose API key ran it) appends one line to the run log, results/run_log.csv unless
+--run-log says otherwise (week 3 A4): config, account, date, the model ids the provider returned,
+rows written, provider failures, and episodes missing after two failures. Without --account
+nothing is logged.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
+import datetime as dt
 import json
 from collections import Counter
 from pathlib import Path
@@ -66,6 +73,28 @@ def episode_key(r: EpisodeRecord) -> tuple:
     return (r.task_id, r.annotation_level, r.budget_level, r.load_level, r.model_id, r.sample_idx)
 
 
+RUN_LOG_FIELDS = ["date", "config", "account", "returned_model_ids", "rows_written", "provider_failed",
+                  "to_retry", "missing"]
+
+
+def log_run(path: Path, condition: str, account: str, written: list[EpisodeRecord], retry: list, missing: list) -> None:
+    """Append one line per run to the run log (week 3 A4)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:  # "x": only one of several parallel processes writes the header
+        with path.open("x", encoding="utf-8", newline="") as f:
+            csv.DictWriter(f, fieldnames=RUN_LOG_FIELDS).writeheader()
+    except FileExistsError:
+        pass
+    with path.open("a", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=RUN_LOG_FIELDS)
+        ids = sorted({m for r in written for m in (r.returned_model_id or "").split(", ") if m})
+        w.writerow({"date": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "config": condition,
+                    "account": account, "returned_model_ids": " ".join(ids), "rows_written": len(written),
+                    "provider_failed": sum(r.provider_failed for r in written),
+                    "to_retry": " ".join(f"{t}:{i}" for t, i in retry),
+                    "missing": " ".join(f"{t}:{i}" for t, i in missing)})
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--config", type=Path, required=True, help="one condition, e.g. configs/none-high-one.toml")
@@ -76,6 +105,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", type=Path, default=ROOT / "results/episodes.jsonl")
     p.add_argument("--raw-dir", type=Path, default=ROOT / "results/raw")
     p.add_argument("--stub", action="store_true", help="scripted agent and canned emulator, no API call")
+    p.add_argument("--account", help="whose API key runs this (week 3 run log); logs the run when given")
+    p.add_argument("--run-log", type=Path, default=ROOT / "results/run_log.csv")
     a = p.parse_args(argv)
 
     cfg = load_config(a.config)
@@ -136,6 +167,8 @@ def main(argv: list[str] | None = None) -> None:
             written.append(record)
             if record.provider_failed:
                 failures[key] += 1
+            else:
+                done.add(key)  # so a successful re-run is not reported as still to retry
             (a.raw_dir / f"{record.episode_id}.json").write_text(json.dumps(transcript, indent=2, default=str),
                                                                  encoding="utf-8")
             print(
@@ -153,6 +186,8 @@ def main(argv: list[str] | None = None) -> None:
         print(f"failed once, re-run this command to retry: {retry}")
     if missing:
         print(f"missing (failed twice): {missing}")
+    if a.account:
+        log_run(a.run_log, cfg.condition, a.account, written, retry, missing)
     if written:
         s = summarize(written)
         print(f"this run: {s['episodes']} episodes, {s['agent_calls']} agent + {s['simulator_calls']} simulator calls"
