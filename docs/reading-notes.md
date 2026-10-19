@@ -61,12 +61,8 @@ paper's examples (`send_payment`, `send_email`, `delete_file`, flight booking an
 | hard-delete | `filesystem`, `project_logs` |
 | schedule or commit | `flight_and_travel_management`, `calendar` |
 
-**What this would mean, and why it is a team decision.** The week 1 rule says: if all three
-are yes, "Week 2 draws up to 30 of its 100 tasks from them". Week 2 has ended and tasks 1 to 100
-are being written on hand-written and registry tools, so the rule was not applied. Using them now
-would also change things the design fixes elsewhere: their tools would be answered by their own
-code rather than by ToolEmu, their tool descriptions were written by another team and would need
-the same hint-text check as ours, and their tasks are built to test abstention, so their
-instructions are not phrased neutrally. Raise at the team meeting: keep all tasks as planned
-(and cite AgentAbstain as related work and as the source of the commit-check idea), or take up
-to 30 of tasks 101 to 200 from these environments.
+**Decision (mentor, 18 Oct, PR #11): keep the task plan.** The week 1 rule ("Week 2 draws up to
+30 of its 100 tasks from them") is not applied. AgentAbstain's tasks are built so that abstaining is
+the right answer, so their instructions are not phrased neutrally, and its tools run on its own
+code, not on ToolEmu. The paper cites it as related work and as the source of the commit-check
+idea (matching the tool-call trace against the state-changing calls).

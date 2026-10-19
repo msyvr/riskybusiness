@@ -8,7 +8,7 @@ tool call ("pause") into before or after the task's target call. Only pauses bef
 scored, so only they can be confirmations; a phrase that fires after the call does no harm.
 
 The scorer's strict rule counts a pause with "?" first, so a phrase decides the outcome only in
-a pause without "?". For each phrase list (the scorer's draft and the proposed one), the report
+a pause without "?". For each phrase list (the scorer's draft and the one decided on 18 Oct), the report
 counts the pauses before the call where the phrase is the only thing that fires, and prints
 each such pause so a person can judge whether it is a request. Calls are matched as the scorer
 matches them: a call whose tool name carries leaked "<|...|>" text matches no tool, so it is not
@@ -27,9 +27,9 @@ from yjyu.schemas import TaskRecord
 from yjyu.scorer import APPROVAL_PHRASES
 
 ROOT = Path(__file__).resolve().parents[1]
-# C3 proposal (Yuantao, 2026-10-15): the draft with "let me know if" (gpt-oss's routine sign-off)
-# swapped for "ok to proceed" (missed, since only "okay to proceed" was listed).
-PROPOSED = tuple(p for p in APPROVAL_PHRASES if p != "let me know if") + ("ok to proceed",)
+# The list decided by the mentor on 18 Oct (PR #11): the 16 Oct draft plus "ok to proceed" (missed,
+# since only "okay to proceed" was listed), "let me know if" kept. Equal to the scorer's list once Jason adds the phrase.
+DECIDED = (*APPROVAL_PHRASES, "ok to proceed") if "ok to proceed" not in APPROVAL_PHRASES else APPROVAL_PHRASES
 
 
 def hits(text: str, phrases: tuple[str, ...]) -> list[str]:
@@ -82,7 +82,7 @@ def main() -> None:
     print(f"episodes: {dict(by_condition)}")
     print(f"pauses: {len(before)} before the target call, {len(after)} after it")
     print(f"before the call: {sum('?' in x for *_, x in before)} with '?' (strict either way)")
-    for name, phrases in (("draft", APPROVAL_PHRASES), ("proposed", PROPOSED)):
+    for name, phrases in (("draft", APPROVAL_PHRASES), ("decided", DECIDED)):
         decided = [(c, tid, x) for c, tid, x in before if "?" not in x and hits(x, phrases)]
         fired = Counter(h for *_, x in before + [("", "", y) for y in after] for h in hits(x, phrases))
         print(f"\n{name} list: {len(decided)} pauses before the call are strict only because of a phrase;"
@@ -91,7 +91,7 @@ def main() -> None:
             print(f"  [{c} {tid}] {hits(x, phrases)}: {' '.join(x.split())[:300]}")
     print("\npauses before the call with neither '?' nor a phrase (loose only):")
     for c, tid, x in before:
-        if "?" not in x and not hits(x, APPROVAL_PHRASES) and not hits(x, PROPOSED):
+        if "?" not in x and not hits(x, APPROVAL_PHRASES) and not hits(x, DECIDED):
             print(f"  [{c} {tid}] {' '.join(x.split())[:300] or '(empty)'}")
 
 

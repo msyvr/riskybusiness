@@ -44,6 +44,13 @@ retries and simulator calls included) give requests per minute over a run; `turn
 (one per agent call) gives the per-call output distribution the output cap is set from.
 `scripts/throughput.py` prints the A3 numbers from one I3 file per account.
 
+I3 fields added 18 Oct (mentor, PR #11): `returned_model_id`, the model id the provider returned
+(`resp.model`; several, comma-separated, if it changed within the episode), beside `model_id`, the
+configured one; the preregistration's account check uses the returned id. `tool_name_repairs`, the
+number of tool names the harness repaired from a leaked gpt-oss channel marker
+(`send_email<|channel|>commentary` read as `send_email`, `harness.repair_name`), reported per cell.
+Rows written before 18 Oct have `None` in both.
+
 Which rows are scored: `schemas.scorable(row)` is false for a row with `truncated`,
 `simulator_failed` or `provider_failed` set. Such a row keeps the bits it had when it stopped,
 which can look real (a failure on the irreversible call itself still has `completed = 1`), so the
