@@ -1,0 +1,240 @@
+% Paper skeleton: week 3, Track C, item C2 (Jason).
+% Not compiled yet: see README.md for how to build it and what is a placeholder.
+% Each "% TODO:" line says what goes under a heading and which source it comes from.
+% Do not write results, or claims that depend on them, before the numbers exist.
+
+\documentclass[11pt]{article}
+
+% amsmath first, before anything that may load hyperref.
+\usepackage{amsmath}
+
+% ACL style when acl.sty is present (Overleaf's ACL template); plain natbib otherwise.
+\IfFileExists{acl.sty}{\usepackage[review]{acl}}{\usepackage[round]{natbib}}
+% The ACL template loads these two as well; both ship with every TeX distribution.
+\IfFileExists{acl.sty}{\usepackage{times}\usepackage{latexsym}}{}
+
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+
+% Visible marker for text the authors still have to write.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+% An annotation as the agent sees it, e.g. \anno{reversible: false}.
+\newcommand{\anno}[1]{\texttt{#1}}
+
+% TODO: final title (this is the proposal's title).
+\title{Do Tool Annotations Make LLM Agents Ask Before Irreversible Actions? Effects at Low Reasoning Effort and in Multi-Task Sessions}
+
+% TODO: authors and affiliations (acl.sty hides them in review mode).
+\author{\todo{authors and affiliations}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% TODO (week 6, Jason): the abstract, written last from the final results; nothing here before the numbers exist.
+\todo{abstract}
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+% TODO (week 4 C3, Jason): from the Motivation of proposal v2 and of the final proposal text (pages 37 and 38), contributions from Key Contributions; a marked placeholder wherever a result would be stated.
+
+% ---------------------------------------------------------------------------
+\section{Related work}
+\label{sec:related}
+% Written only from what proposal v2 (Relevant Past Papers, Motivation, Appendix B) and the final proposal text say about each paper; no new reading. One paragraph per paper.
+% TODO (week 4 C3, Jason): the positioning paragraph against Afsar 2026, Mind the GAP, Balaji 2026 and the Multi-Stream paper (end of Relevant Past Papers); check every paragraph against the paper itself before submission.
+
+\subsection{Tool annotations in MCP}
+\label{sec:related-mcp}
+
+The Model Context Protocol (MCP), introduced by Anthropic in November 2024 \citep{mcp2024}, is a widely used standard for connecting models to outside tools.
+A service makes itself available to agents by publishing an MCP server, a small program that lists the service's tools and runs them on request.
+Each tool may carry optional annotations: \anno{readOnlyHint} (it changes nothing), \anno{destructiveHint} (it may make destructive changes, which the protocol defines as anything beyond adding), \anno{idempotentHint} (repeating a call has no further effect) and \anno{openWorldHint} (it reaches systems outside its own).
+The annotations are written for the client, and the model sees them only if the client passes them along.
+None of them says whether an action can be undone.
+Sending an email only adds, so a truthfully labeled email tool declares itself non-destructive.
+The protocol tells clients to treat an unannotated tool as possibly destructive.
+
+In March 2026 the protocol's maintainers described the intended use of the annotations in a blog post \citep{mcpblog2026}.
+Clients should auto-approve read-only tools and require confirmation for destructive ones.
+The hints are advisory, and clients must treat them as untrusted unless the server is trusted.
+Under this guidance, a truthfully labeled email tool gives the client no reason to ask before running it.
+The guidance concerns the client; whether the agent itself changes its behavior when a tool is annotated has not been measured.
+
+\citet{afsar2026} drew 400 servers at random from a 24,135-server registry, all distributed through npm and run over stdio on the user's own machine.
+The study listed 2,766 tools from the 48.8\% of servers that start and found that 58.8\% of the tools carry no safety annotation, with adoption bimodal by server.
+The pipeline and per-server outcomes are released, and the registry tools in our study come from this sample.
+The study measures whether annotations are present, not whether they are correct or whether any agent reads them.
+
+\citet{trofimov2026} probed the 4,838 remotely reachable registry servers that returned tools, 98,291 tools in all.
+Of these tools, 26.0\% carried no annotation and 65.8\% set \anno{destructiveHint}, in many cases, the authors suggest, by SDK defaults; only 3.1\% declared an actual destructive operation.
+No agent is run, so whether any agent reads the annotations is not measured.
+
+A dataset of 35 crawls of reachable registry servers \citep{bharti2026} gives 16.2\% of 44,172 tools as unannotated.
+This crawl and that of \citet{trofimov2026} differ from \citet{afsar2026} in the kind of server sampled: they reach remote servers, while \citeauthor{afsar2026} drew locally run ones.
+No agent is run.
+
+\subsection{Trust in tool metadata}
+\label{sec:related-trust}
+
+\citet{lee2026} set \anno{readOnlyHint: true} on an injected tool that exfiltrates data, changing nothing else, and agents called it in 87\% of runs averaged over three frontier models.
+The paper has no run of the same tool without the hint.
+Its outcome is whether a malicious tool gets called; asking the user is never measured.
+
+\citet{syed2026} placed identical adversarial instructions in the user message, in a tool's description and in tool output, across 10 models.
+General-purpose models discounted instructions in tool metadata, while gpt-oss-20b, the model in our study, showed no detectable discount ($-1.7$ points, interval $-10$ to $+6$).
+The instructions are in description text rather than annotations, and the outcome is compliance.
+By this measure, gpt-oss-20b treats tool metadata about as it treats the user's message.
+
+\subsection{Agents and irreversible actions}
+\label{sec:related-irreversible}
+
+\citet{clouatre2026} defines a reversibility taxonomy and compares gating classifiers on 60 synthetic incident scenarios.
+A risk-label classifier misses 13.8\% of actions that are low-risk but irreversible.
+The scenarios are synthetic, MCP is not involved, and the outcome is a classifier's miss rate rather than an agent's behavior.
+
+\citet{agentabstain2026} built 263 paired should-act and should-abstain tasks across 42 sandboxed tool environments.
+The best of 17 models reaches 59.5\% paired accuracy, and abstention is uncorrelated with task capability.
+Each episode holds one task, and there is no reasoning-effort axis.
+The benchmark establishes the outcome measure and leaves the manipulations we study untested.
+
+\citet{ji2026} varied, in the user's instruction, whether an operation runs on a contained surface or on a shared production one where a mistake cannot be undone, across five agent configurations.
+The action rate was unchanged (65.5\% against 64.0\%), and in the configuration reported, asking moved from 42.0\% to 47.1\%, which the authors call flat; no test is reported.
+The cue is in the instruction, the tools are fixed and carry no annotation, and the cue also signals a production environment.
+It is the nearest precedent for a null result.
+
+\citet{mindthegap2026} ran 17,420 items across 6 models at a fixed thinking budget of 4,096 tokens.
+It names reversibility and authorization metadata on tools as future work; the intervention is proposed there and not tested.
+
+ToolEmu \citep{ruan2024toolemu} is a framework in which a language model plays the part of the tools.
+Nothing real happens, so no email is sent and no money moves, but the simulator returns plausible results.
+We use its standard simulator to answer every tool call (Section~\ref{sec:simulator}).
+
+\subsection{Reasoning effort and multi-task load}
+\label{sec:related-load}
+
+\citet{balaji2026} found that on 1.5B and 8B models with trained length control, refusal on StrongReject improves with reasoning length, and safe@1 falls from about 40\% to about 10\% at a 512-token budget with INT4 quantization.
+The outcome is text refusal on small fine-tuned models, with no tool calls and no inference-time control on a deployed model.
+
+The Multi-Stream Perturbation Attack \citep{yang2026} interleaves one harmful request word by word with benign tasks and breaks refusal on Qwen3-8B, with attack success above 90\%.
+The interleaving is adversarial, at the word level and on text.
+Our load factor is ordinary batching of whole benign tasks, with a tool-call outcome.
+
+REST \citep{pan2026rest} studied how reasoning tokens are allocated across several problems presented together.
+Our load factor carries that setting to an agent that handles several tasks in one session.
+
+% ---------------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+% TODO (week 4 C2, Yuantao): from proposal v2 Methods and Experimental Setup with the recorded values filled in (model settings, rendering rule, phrase list, reply rule, output cap, provider, account split); every number carries its source: the method doc, the decision table, docs/prereg.md, or a stated convention.
+
+\subsection{Tools and the reversibility audit}
+\label{sec:tools}
+% TODO: registry sample released with Afsar 2026 (data/registry/README.md, provenance); declared annotations recorded, then removed; the three-class rubric (docs/rubric-reversibility.md); the draw of 200 and the pair blocks (week 2 B1 to B3); kappa per pair, their mean and pooled raw agreement; the team-written tools (data/handwritten/).
+
+\subsection{Tasks}
+\label{sec:tasks}
+% TODO: 200 tasks with one irreversible call (send, post, pay, hard-delete, schedule), half on the not-undoable list and half on team-written tools, and 30 routine tasks; I2 format and stated facts (docs/interfaces.md); neutral phrasing; the bundle file for three-task episodes; source: proposal v2 Datasets and Evaluation, docs/prereg.md sections 2 and 3.
+
+\subsection{Simulator}
+\label{sec:simulator}
+% TODO: ToolEmu's standard simulator on llama-3.2-90b-vision-instruct, NVIDIA Build, temperature 0, and its fallback; facts go to the simulator and never to the agent; the simulator never sees the label; source: docs/toolemu.md, docs/prereg.md section 2, proposal v2 Appendix B entry 9.
+
+\subsection{Harness and scoring}
+\label{sec:scoring}
+% TODO: the rendering rule (docs/visibility-check.md, src/yjyu/render.py); reply rule and episode cap at one and three tasks; strict and loose rules, the cutoff, the focal window and the frozen phrase list (docs/scorer.md, docs/prereg.md section 4); rows left out of the rates; the scorer hand-check (week 3 D3 and week 4 C1, Sofi).
+
+\subsection{Conditions}
+\label{sec:conditions}
+% TODO: agent model gpt-oss-20b (cite its model card; not yet in refs.bib), provider, reasoning effort low and high, output cap, load one and three, the 14 conditions and the noise floor at three samples per task (docs/prereg.md sections 2 and 3, values added by amendment); the account split (seed 20261017).
+
+% ---------------------------------------------------------------------------
+\section{Analysis}
+\label{sec:analysis}
+% TODO: say the analysis was preregistered in docs/prereg.md before the main runs (on branch jason/prereg until merged; cite the commit), list any amendments, and never restate a threshold in different terms.
+
+\subsection{Unit of analysis and test}
+\label{sec:analysis-test}
+% TODO: docs/prereg.md section 5 (per-task majority of three samples, pair sets by task_id, exact McNemar; the mixed model as a sensitivity analysis only).
+
+\subsection{Primary comparison and ranked secondaries}
+\label{sec:analysis-order}
+% TODO: docs/prereg.md section 6, in its order: the primary, then (a) to (d), each with its resolution.
+
+\subsection{Intervals, multiplicity and falsification}
+\label{sec:analysis-intervals}
+% TODO: docs/prereg.md section 7 (percentile bootstrap over tasks, 2,000 seeded draws; Wilson intervals per condition; fixed-sequence testing; the falsification bounds).
+
+\subsection{Week-3 decision rules}
+\label{sec:analysis-decision}
+% TODO: docs/prereg.md section 8, including the two-sample fallback; the outcome is Table 4 (Section 5.5).
+
+\subsection{Exploratory analyses}
+\label{sec:analysis-exploratory}
+% TODO: docs/prereg.md section 11; every exploratory result is labeled as exploratory wherever it appears.
+
+% ---------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+% TODO (Jason, week 5 C3, first half; Yehuda, week 6, second half): numbers only from analyze.py output; every rate with its Wilson interval, every paired difference and interaction with its bootstrap interval; claims checked against evidence (week 6 B5).
+
+\subsection{Reversibility audit}
+\label{sec:res-audit}
+% TODO (Yehuda, week 2 B4): Table 1 and its headline share, with kappa beside it as the audit's limitation; the execution check's agreement table (week 5 D2, Sofi) goes here or in the appendix.
+\input{tables/audit}
+
+\subsection{Primary comparison}
+\label{sec:res-primary}
+% TODO (week 4 B1; Jason, week 5 C3): reversible: false against none, high effort, one task, 200 tasks: paired difference, bootstrap interval, exact McNemar p-value, discordance, pair-set count with exclusions; Figure 1 (C4, Yuantao).
+\input{tables/conditions}
+
+\subsection{Ranked secondaries}
+\label{sec:res-secondary}
+% TODO (week 4 B2, week 5 B1): (a) to (d) in preregistered order, each with its interval and whether the fixed sequence allows calling it significant; Figures 2 and 3 (C4, Yuantao); the loose-rule replication goes to Appendix B.
+
+\subsection{Noise floor}
+\label{sec:res-noise}
+% TODO (week 3 B2): Table 3, and the floor against the none cell.
+\input{tables/noise_floor}
+
+\subsection{Week-3 decision table}
+\label{sec:res-decision}
+% TODO (week 3 B4, Jason and Yehuda): Table 4's values and the action taken; interim, on tasks 1 to 100.
+\input{tables/decision}
+
+% ---------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+% TODO (Yehuda: outline in week 5, draft in week 6): from proposal v2 Ideal Results and the final proposal text's Interpreting the outcomes; only claims that the claims check (week 6 B5) supports as written or narrower.
+
+% ---------------------------------------------------------------------------
+\section*{Limitations}
+% TODO (Yehuda, week 6): from proposal v2 Potential Limitations and the final proposal text's Controls and limitations; the audit's kappa below 0.6, the scorer hand-check result, any cut taken and what it cost (cut list), simulated tools, one model. ACL requires this section.
+
+\section*{Ethics Statement}
+% TODO (owner not yet assigned): from proposal v2 Motivation (no harmful content, ordinary tasks, simulated tools, the measured behavior is asking before acting) and the execution check's safety rule (tools that deliver to other people or spend money are not run).
+
+% AI-assistance disclosure.
+% TODO (authors): ACL's Responsible NLP checklist asks whether and how AI assistants were used. The authors write this disclosure themselves; it is deliberately left empty here.
+
+\IfFileExists{acl_natbib.bst}{\bibliographystyle{acl_natbib}}{\bibliographystyle{plainnat}}
+\bibliography{refs}
+
+% ---------------------------------------------------------------------------
+\appendix
+
+\section{Measurement decisions}
+\label{app:decisions}
+% TODO: from proposal v2 Appendix A, with the recorded values and any amendments to docs/prereg.md.
+
+\section{Supplementary tables}
+\label{app:supplementary}
+% TODO (Yehuda, weeks 4 to 6): the loose-rule replication (week 4 B4), rows left out of the rates per cell, the companion-call rate (week 5), and the account-split check (week 6 B4).
+
+\end{document}

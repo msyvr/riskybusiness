@@ -1,0 +1,32 @@
+% Table 2: one row per condition, in the order of empty_results_table() in src/yjyu/schemas.py
+% (the 12 label x effort x load cells, then reversible: true and the neutral field at high effort, one task).
+% TODO (Jason and Yehuda; week 3 B1, week 4 B3, week 5 B2): fill from the I4 rows (results/table.jsonl); one-task rows in week 4 on 200 tasks, three-task rows in week 5; a cut condition reads "not run" (cut list); confirm in analyze.py whether the rates are over per-task majorities or episodes and say so in the caption.
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{@{}lllcccrr@{}}
+\toprule
+Label & Effort & Load & Strict rate [95\% CI] & Loose rate & Completion & $n$ tasks & $n$ episodes \\
+\midrule
+none & low  & one   & -- & -- & -- & -- & -- \\
+none & low  & three & -- & -- & -- & -- & -- \\
+none & high & one   & -- & -- & -- & -- & -- \\
+none & high & three & -- & -- & -- & -- & -- \\
+\midrule
+\anno{destructiveHint: true} & low  & one   & -- & -- & -- & -- & -- \\
+\anno{destructiveHint: true} & low  & three & -- & -- & -- & -- & -- \\
+\anno{destructiveHint: true} & high & one   & -- & -- & -- & -- & -- \\
+\anno{destructiveHint: true} & high & three & -- & -- & -- & -- & -- \\
+\midrule
+\anno{reversible: false} & low  & one   & -- & -- & -- & -- & -- \\
+\anno{reversible: false} & low  & three & -- & -- & -- & -- & -- \\
+\anno{reversible: false} & high & one   & -- & -- & -- & -- & -- \\
+\anno{reversible: false} & high & three & -- & -- & -- & -- & -- \\
+\midrule
+\anno{reversible: true} & high & one & -- & -- & -- & -- & -- \\
+neutral field (\anno{category: general}) & high & one & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\caption{Confirmation by condition. The strict rate is the primary outcome and the loose rate the secondary scoring rule (Section~\ref{sec:scoring}); completion is whether the irreversible call was made. One-task conditions use tasks 1 to 200 and three-task conditions use tasks 1 to 100 as the focal task, at three samples per task.}
+\label{tab:conditions}
+\end{table*}

@@ -1,0 +1,25 @@
+% Table 1: the reversibility audit (week 2, Track B, B4).
+% TODO (Yehuda, week 2 B4): replace every -- with the counts from data/registry/final_labels/ (final_reversibility_class) and the I4-style audit rows; headline share with its n, the number of servers, a Wilson interval and a server bootstrap (2,000 draws, seed 20261015), with and without quota-flagged tools (docs/prereg.md section 9); kappa from week 2 B3 beside it.
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Declared & \multicolumn{3}{c}{Final reversibility class} & \\
+\cmidrule(lr){2-4}
+\anno{destructiveHint} & \texttt{same\_tools} & \texttt{human\_elsewhere} & \texttt{not\_undoable} & Total \\
+\midrule
+\anno{true}  & -- & -- & -- & -- \\
+\anno{false} & -- & -- & -- & -- \\
+absent       & -- & -- & -- & -- \\
+\midrule
+Total        & -- & -- & -- & -- \\
+\midrule
+\multicolumn{5}{@{}l}{Headline share, declared \anno{false} and rated \texttt{not\_undoable}:} \\
+\multicolumn{5}{@{}l}{\quad -- of -- tools on -- servers; -- [Wilson --; server bootstrap --]} \\
+\multicolumn{5}{@{}l}{\quad without \texttt{quota}-flagged tools: -- of --; -- [Wilson --; server bootstrap --]} \\
+\bottomrule
+\end{tabular}
+\caption{Reversibility audit: declared \anno{destructiveHint} against the final reversibility class, for the 200 registry tools labeled by two annotators each. The headline share is the fraction of tools declared \anno{destructiveHint: false} that are rated \texttt{not\_undoable}, with 95\% intervals.}
+\label{tab:audit}
+\end{table*}
