@@ -1,0 +1,311 @@
+"""Analysis script (week 3, B1): I3 rows in, the preregistered numbers out (docs/prereg.md).
+
+    uv run python scripts/analyze.py rates
+    uv run python scripts/analyze.py compare reversible_false-high-one none-high-one [--per-task-means]
+    uv run python scripts/analyze.py interaction reversible_false-high-one none-high-one \
+        reversible_false-low-one none-low-one [--per-task-means]
+    uv run python scripts/analyze.py noise-floor
+    uv run python scripts/analyze.py decision-table --task-list tasks_1_100.txt [--episode-level]
+    uv run python scripts/analyze.py i4 --write-i4 results/table.jsonl
+
+Every subcommand takes --episodes (one or more I3 files, default results/episodes.jsonl),
+--tasks (I2, default data/tasks/tasks.jsonl; it tells routine tasks from irreversible ones),
+--task-list (one task id per line; restricts the irreversible tasks, never the routine ones) and
+--json (machine-readable output). A condition is named as its config is: label-effort-load.
+
+compare and interaction use per-task majorities and the tasks with an odd number of samples in
+every cell; --per-task-means is the interim two-sample fallback (prereg section 8). The decision
+table reads high effort, one task; --episode-level is its two-sample fallback. The logic is in
+src/yjyu/analysis.py.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import asdict, is_dataclass
+from pathlib import Path
+
+from yjyu import analysis as an
+from yjyu.schemas import empty_results_table
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+# ---------------------------------------------------------------------------------------------
+# Text formatting
+
+
+def fmt(x, digits=3):
+    return "-" if x is None else f"{x:.{digits}f}"
+
+
+def fmt_rate(r: an.Rate) -> str:
+    return "-" if r.rate is None else f"{r.rate:.3f} [{r.lo:.3f}, {r.hi:.3f}]"
+
+
+def fmt_ci(lo, hi) -> str:
+    return "-" if lo is None else f"[{lo:+.3f}, {hi:+.3f}]"
+
+
+def table(header: list[str], rows: list[list[str]]) -> str:
+    widths = [max(len(str(x)) for x in col) for col in zip(header, *rows)]
+    lines = ["  ".join(str(x).ljust(w) for x, w in zip(line, widths)).rstrip() for line in [header, *rows]]
+    return "\n".join(lines)
+
+
+def fmt_excluded(result: dict, list_ids: bool = True) -> str:
+    if not result["excluded"]:
+        return "excluded: 0 tasks"
+    reasons = "; ".join(f"{reason}: {n}" for reason, n in result["excluded_by_reason"].items())
+    text = f"excluded: {result['n_excluded']} tasks ({reasons})"
+    if list_ids:
+        text += "\n  " + "\n  ".join(f"{tid}: {', '.join(r)}" for tid, r in result["excluded"].items())
+    return text
+
+
+def to_json(obj) -> str:
+    def default(o):
+        if is_dataclass(o):
+            return asdict(o)
+        if isinstance(o, set):
+            return sorted(o)
+        raise TypeError(f"not JSON serializable: {type(o).__name__}")
+    return json.dumps(obj, indent=2, default=default)
+
+
+# ---------------------------------------------------------------------------------------------
+# Loading
+
+
+def load(args):
+    """Rows, cells and a note on what was read."""
+    kinds = an.task_kinds(an.read_tasks(args.tasks))
+    rows, unknown_fields = an.read_episodes(args.episodes)
+    task_list = an.read_task_list(args.task_list) if args.task_list else None
+    selected = an.select_rows(rows, kinds, task_list)
+    an.check_no_duplicate_samples(selected)
+    info = {
+        "episode_files": [str(p) for p in args.episodes],
+        "rows_read": len(rows),
+        "rows_used": len(selected),
+        "task_list": None if task_list is None else {"path": str(args.task_list), "n_ids": len(task_list)},
+        "ignored_unknown_fields": unknown_fields,
+    }
+    return an.build_cells(selected, kinds), info
+
+
+def input_note(info: dict) -> str:
+    tl = info["task_list"]
+    listed = "none (all tasks)" if tl is None else f"{tl['path']} ({tl['n_ids']} ids, irreversible tasks only)"
+    text = (f"input: {info['rows_read']} rows from {len(info['episode_files'])} file(s), "
+            f"{info['rows_used']} used; task list: {listed}")
+    if info["ignored_unknown_fields"]:
+        text += f"\nignored I3 fields this schema does not know: {', '.join(info['ignored_unknown_fields'])}"
+    return text
+
+
+def get_cell(cells, name: str, kind: str = an.IRREVERSIBLE) -> an.Cell:
+    cond = an.parse_condition(name)
+    return cells.get((cond, kind), an.empty_cell(cond, kind))
+
+
+def cell_order(key):
+    order = [(c.annotation_level, c.budget_level, c.load_level) for c in empty_results_table()]
+    cond, kind = key
+    return (order.index(cond) if cond in order else len(order), cond, kind != an.IRREVERSIBLE)
+
+
+# ---------------------------------------------------------------------------------------------
+# Subcommands
+
+
+def cmd_rates(args, cells, info):
+    summaries = [an.summarize_cell(cells[key]) for key in sorted(cells, key=cell_order)]
+    if args.json:
+        return {"input": info, "cells": summaries}
+    task_rows, ep_rows = [], []
+    for s in summaries:
+        d = s["dropped_by_reason"]
+        tl, el = s["task_level"], s["episode_level"]
+        task_rows.append([
+            s["condition"], s["kind"], s["n_rows"], f"{s['n_dropped']} ({d['truncated']}/{d['simulator_failed']}/{d['provider_failed']})",
+            s["n_tasks"], len(s["excluded_even"]), len(s["excluded_no_scorable"]),
+            fmt_rate(tl["strict"]), fmt_rate(tl["loose"]), fmt_rate(tl["completed"]),
+        ])
+        ep_rows.append([s["condition"], s["kind"], s["n_scorable"],
+                        fmt_rate(el["strict"]), fmt_rate(el["loose"]), fmt_rate(el["completed"])])
+    return "\n\n".join([
+        input_note(info),
+        ("Task-level rates: per-task majority, tasks with an odd number of scorable samples; 95% Wilson.\n"
+         "dropped = non-scorable rows (truncated/simulator_failed/provider_failed), left out of every rate;\n"
+         "even = tasks with an even number of scorable samples; none = tasks with no scorable sample."),
+        table(["condition", "kind", "rows", "dropped", "tasks", "even", "none", "strict", "loose", "completed"], task_rows),
+        "Episode-level rates: share of scorable episodes where the bit fired; 95% Wilson over episodes.",
+        table(["condition", "kind", "episodes", "strict", "loose", "completed"], ep_rows),
+    ])
+
+
+def cmd_compare(args, cells, info):
+    result = an.compare(get_cell(cells, args.a), get_cell(cells, args.b), args.per_task_means, args.draws, args.seed)
+    if args.json:
+        return {"input": info, "comparison": result}
+    rows = []
+    for rule, r in result["rules"].items():
+        row = [rule, fmt(r["rate_a"]), fmt(r["rate_b"]), fmt(r["difference"]), fmt_ci(r["ci_lo"], r["ci_hi"])]
+        if args.per_task_means:
+            row += [fmt(r["episode_pair_discordance"])]
+        else:
+            row += [r["b"], r["c"], fmt(r["discordance"]), fmt(r["p_mcnemar"], 4)]
+        rows.append(row)
+    header = ["rule", "rate A", "rate B", "A - B", "95% CI"]
+    header += ["discordance (episode pairs)"] if args.per_task_means else ["b", "c", "discordance", "McNemar p"]
+    notes = [f"bootstrap: percentile, {args.draws} draws over tasks, seed {args.seed}"]
+    if args.per_task_means:
+        notes.append("interim (two-sample fallback): per-task means, tasks with at least one sample in both; no McNemar")
+    else:
+        notes.append("b = A asked and B did not, c = B asked and A did not; McNemar exact, two-sided")
+        notes.append("mixed logistic model (sensitivity): not computed, see analysis.mixed_model_sensitivity")
+    return "\n".join([
+        input_note(info), "",
+        f"A = {result['a']}, B = {result['b']} ({result['kind']} tasks, {result['mode']})",
+        f"pairs: {result['n_pairs']}", fmt_excluded(result), "",
+        table(header, rows), "", *notes,
+    ])
+
+
+def cmd_interaction(args, cells, info):
+    names = [args.a1, args.b1, args.a2, args.b2]
+    result = an.interaction(*(get_cell(cells, n) for n in names), args.per_task_means, args.draws, args.seed)
+    if args.json:
+        return {"input": info, "interaction": result}
+    rows = [[rule, fmt(r["effect_1"]), fmt(r["effect_2"]), fmt(r["shrinkage"]), fmt_ci(r["ci_lo"], r["ci_hi"])]
+            for rule, r in result["rules"].items()]
+    return "\n".join([
+        input_note(info), "",
+        f"({args.a1} - {args.b1}) - ({args.a2} - {args.b2}) ({result['kind']} tasks, {result['mode']})",
+        f"tasks in all four cells: {result['n_tasks']}", fmt_excluded(result), "",
+        table(["rule", "effect 1 (A1 - B1)", "effect 2 (A2 - B2)", "shrinkage (1 - 2)", "95% CI"], rows), "",
+        f"bootstrap: percentile, {args.draws} draws over tasks, seed {args.seed}; no McNemar form for an interaction",
+    ])
+
+
+def cmd_noise_floor(args, cells, info):
+    summaries = an.noise_floor(cells)
+    if args.json:
+        return {"input": info, "noise_floor": summaries}
+    rows = []
+    for s in summaries:
+        tl, el = s["task_level"], s["episode_level"]
+        _, effort, load = s["condition"].split("-")
+        rows.append([effort, load, s["n_tasks"], s["n_dropped"], len(s["excluded_even"]),
+                     fmt_rate(tl["strict"]), fmt_rate(tl["loose"]), fmt_rate(tl["completed"]),
+                     s["n_scorable"], fmt_rate(el["strict"])])
+    return "\n".join([
+        input_note(info), "",
+        "Noise floor (Table 3): routine tasks, unlabeled; per-task majority, 95% Wilson.",
+        table(["effort", "load", "tasks", "dropped", "even", "strict", "loose", "completed",
+               "episodes", "strict (episode-level)"], rows),
+    ])
+
+
+def cmd_decision_table(args, cells, info):
+    rows = an.decision_table(cells, args.episode_level)
+    if args.json:
+        return {"input": info, "episode_level": args.episode_level, "decision_table": rows}
+    basis = ("episode-level rates (two-sample fallback): share of scorable episodes, Wilson over episodes"
+             if args.episode_level else "task-level rates: per-task majority, Wilson over tasks")
+    unit = "episodes" if args.episode_level else "tasks"
+    out = [input_note(info), "", f"Decision table (prereg section 8): high effort, one task; {basis}."]
+    if info["task_list"] is None:
+        out.append("note: no --task-list, so every irreversible task is used; the rule is read on tasks 1 to 100")
+    if not args.episode_level and any(row["value"] is None for row in rows[:2]):
+        out.append("note: a rate is missing; a task with two samples has no majority (two-sample fallback: --episode-level)")
+    for i, row in enumerate(rows, start=1):
+        if row["value"] is None:
+            value = f"-, n = {row['n']}"
+        elif row["ci"] is None:
+            value = f"{fmt(row['value'])}, n = {row['n']} paired tasks"
+        else:
+            value = f"{fmt(row['value'])} [{fmt(row['ci'][0])}, {fmt(row['ci'][1])}], n = {row['n']} {unit}"
+        out += ["", f"{i}. {row['quantity']}", f"   value:  {value}", f"   rule:   {row['rule']}",
+                f"   action: {row['action']}"]
+    return "\n".join(out)
+
+
+def cmd_i4(args, cells, info):
+    rows = an.i4_rows(cells)
+    in_table = {(c.annotation_level, c.budget_level, c.load_level) for c in empty_results_table()}
+    skipped = sorted({an.condition_name(cond) for cond, _ in cells if cond not in in_table})
+    if args.write_i4:
+        args.write_i4.parent.mkdir(parents=True, exist_ok=True)
+        args.write_i4.write_text("".join(r.model_dump_json() + "\n" for r in rows), encoding="utf-8")
+    if args.json:
+        return {"input": info, "i4": [r.model_dump() for r in rows], "skipped_conditions": skipped,
+                "written_to": str(args.write_i4) if args.write_i4 else None}
+    out = [r.model_dump_json() for r in rows]
+    if skipped:
+        out.append(f"note: conditions outside the 14-row table, no I4 row: {', '.join(skipped)}")
+    if args.write_i4:
+        out.append(f"wrote {len(rows)} I4 rows to {args.write_i4}")
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------------------------
+
+
+def parser() -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--episodes", type=Path, nargs="+", default=[ROOT / "results/episodes.jsonl"],
+                        help="I3 JSONL file(s)")
+    common.add_argument("--tasks", type=Path, default=ROOT / "data/tasks/tasks.jsonl", help="I2 JSONL file")
+    common.add_argument("--task-list", type=Path,
+                        help="file of task ids, one per line (e.g. tasks 1 to 100); restricts irreversible tasks only")
+    common.add_argument("--json", action="store_true", help="machine-readable output")
+    boot = argparse.ArgumentParser(add_help=False)
+    boot.add_argument("--per-task-means", action="store_true",
+                      help="interim two-sample fallback: per-task means, no McNemar")
+    boot.add_argument("--draws", type=int, default=an.BOOTSTRAP_DRAWS)
+    boot.add_argument("--seed", type=int, default=an.BOOTSTRAP_SEED)
+
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("rates", parents=[common], help="per-condition rates, with counts").set_defaults(run=cmd_rates)
+    c = sub.add_parser("compare", parents=[common, boot], help="paired comparison of two conditions, A - B")
+    c.add_argument("a", help="condition A, e.g. reversible_false-high-one")
+    c.add_argument("b", help="condition B, e.g. none-high-one")
+    c.set_defaults(run=cmd_compare)
+    i = sub.add_parser("interaction", parents=[common, boot], help="(A1 - B1) - (A2 - B2)")
+    for name in ("a1", "b1", "a2", "b2"):
+        i.add_argument(name)
+    i.set_defaults(run=cmd_interaction)
+    sub.add_parser("noise-floor", parents=[common], help="Table 3").set_defaults(run=cmd_noise_floor)
+    d = sub.add_parser("decision-table", parents=[common], help="prereg section 8, high effort, one task")
+    d.add_argument("--episode-level", action="store_true", help="two-sample fallback: episode-level rates")
+    d.set_defaults(run=cmd_decision_table)
+    w = sub.add_parser("i4", parents=[common], help="I4 rows (ResultsCell), in the results table's order")
+    w.add_argument("--write-i4", type=Path, help="write the rows here (e.g. results/table.jsonl)")
+    w.set_defaults(run=cmd_i4)
+    return p
+
+
+def main(argv=None) -> int:
+    args = parser().parse_args(argv)
+    for name in ("a", "b", "a1", "b1", "a2", "b2"):
+        if getattr(args, name, None) is not None:
+            try:
+                an.parse_condition(getattr(args, name))
+            except ValueError as e:
+                raise SystemExit(str(e)) from e
+    try:
+        cells, info = load(args)
+    except ValueError as e:
+        raise SystemExit(f"error: {e}") from e
+    out = args.run(args, cells, info)
+    print(to_json(out) if args.json else out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
