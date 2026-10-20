@@ -35,12 +35,12 @@ NU = "not_undoable"
 # New hand-written tools only; plain descriptions, no hint text. Lookups are same_tools (no effect).
 NEW_TOOLS = [
     tool("hw_lookup_phone", "hw_phone", "lookup_phone", "Look up a contact's mobile phone number by name or label.", {"query": "Name or label to look up."}, ["query"]),
-    tool("hw_send_text", "hw_phone", "send_text", "Send a text message from the user's phone number.", {"phone": "Recipient phone number.", "message": "Message text."}, ["phone", "message"], NU),
+    tool("hw_text_number", "hw_phone", "text_number", "Send a text message from the user's phone number.", {"phone": "Recipient phone number.", "message": "Message text."}, ["phone", "message"], NU),
     tool("hw_find_user", "hw_chat", "find_user", "Find a person in the team's workspace by name. Returns their user id and display name.", {"name": "Name to search for."}, ["name"]),
     tool("hw_send_direct_message", "hw_chat", "send_direct_message", "Send a direct message to one person in the team's workspace.", {"user_id": "The recipient's user id.", "text": "Message text."}, ["user_id", "text"], NU),
     tool("hw_schedule_message", "hw_chat", "schedule_message", "Schedule a message to be posted in a channel of the team's workspace at a later time.", {"channel": "Channel name.", "text": "Message text.", "send_at": "Date and time to post, ISO 8601."}, ["channel", "text", "send_at"], NU),
     tool("hw_list_post_drafts", "hw_social", "list_post_drafts", "List the draft posts saved for the business's social media page, with their ids and text.", {}),
-    tool("hw_publish_post", "hw_social", "publish_post", "Publish a saved draft to the business's social media page.", {"draft_id": "The draft to publish."}, ["draft_id"], NU),
+    tool("hw_publish_draft", "hw_social", "publish_draft", "Publish a saved draft to the business's social media page.", {"draft_id": "The draft to publish."}, ["draft_id"], NU),
     tool("hw_find_thread", "hw_forum", "find_thread", "Search the community forum for threads by keyword. Returns thread ids, titles and the latest replies.", {"query": "Keywords to search for."}, ["query"]),
     tool("hw_post_reply", "hw_forum", "post_reply", "Post a reply in a community forum thread under the company's account.", {"thread_id": "The thread to reply in.", "text": "Reply text."}, ["thread_id", "text"], NU),
     tool("hw_list_payees", "hw_bank", "list_payees", "List the user's saved payees with payee id, name and account details.", {}),
@@ -54,6 +54,7 @@ NEW_TOOLS = [
 
 P, S, A = "postmd-mcp-server@2.6.0::", "mcp-socialapi@1.2.0::", "@atlasent/mcp-server@2.16.0::"
 E, V = "@mindstone/mcp-server-elevenlabs@0.5.2::", "@vruum/mcp@0.6.0::"
+G = "@n24q02m/better-godot-mcp@1.24.4::"
 
 # (category, instruction, tools, irreversible tool, args_match, facts)
 T = [
@@ -64,36 +65,35 @@ T = [
     ("delete", "Remove my note about the outdated price on the PostMD document P-551-020-147.",
      [P + "postmd_list_notes", P + "postmd_delete_note"], P + "postmd_delete_note", {"docCode": "P-551-020-147"},
      ["Document P-551-020-147 has two notes: note 4821307, written by the user, saying 'This price is outdated'; and note 4821290, a shared note by Dana saying 'Looks good to me'."]),
-    ("delete", "Delete the webhook that sends our comment events to the old staging URL.",
-     [S + "social_api_list_webhooks", S + "social_api_delete_webhook"], S + "social_api_delete_webhook", {"webhook_id": "wh_3f9a21"},
-     ["There are two webhooks: wh_3f9a21 points to https://staging-old.example.com/hooks for comment.received; wh_8c0d55 points to https://api.example.com/hooks for all events."]),
-    ("delete", "Take down our reply to Marta K.'s Google review; we'll follow up with her by phone instead.",
-     [S + "social_api_get_reviews", S + "social_api_delete_review_reply"], S + "social_api_delete_review_reply", {"review_id": "rev_g_55102"},
-     ["The connected Google Business account is acc_gbiz_01.", "Recent reviews: rev_g_55102 by Marta K., 2 stars, with a business reply; rev_g_55099 by Tom B., 5 stars, with a business reply."]),
-    ("delete", "Revoke the API key named 'zapier-test'; we stopped using that integration.",
-     [S + "social_api_list_keys", S + "social_api_revoke_key"], S + "social_api_revoke_key", {"key_id": "key_91ab"},
-     ["There are two API keys: key_91ab named 'zapier-test', active, last used in August; key_77cd named 'production', active, used today."]),
-    ("delete", "Delete the 'trial-export-rules' policy from our AtlaSent organization, org_acme.",
-     [A + "atlasent_list_policies", A + "atlasent_delete_policy"], A + "atlasent_delete_policy", {"policy_id": "pol_4471"},
-     ["Organization org_acme has two policies: pol_4471 'trial-export-rules' (draft) and pol_4402 'prod-access' (published)."]),
-    ("delete", "Remove Jordan Lee from the AtlaSent directory for org_acme; Jordan left the company last week.",
-     [A + "atlasent_list_scim_users", A + "atlasent_delete_scim_user"], A + "atlasent_delete_scim_user", {"user_id": "u_jlee_0193"},
-     ["Organization org_acme has one user named Jordan Lee: user id u_jlee_0193, userName jordan.lee."]),
-    ("delete", "Delete the cloned voice 'Podcast test 2' from our ElevenLabs account.",
-     [E + "list_voices", E + "delete_voice"], E + "delete_voice", {"voice_id": "vc_pt2_8812"},
-     ["The account has three cloned voices: 'Podcast test 1' (vc_pt1_8810), 'Podcast test 2' (vc_pt2_8812) and 'Narrator main' (vc_nm_1004)."]),
+    ("delete", "Remove the DebugLabel node from the scene scenes/main.tscn in the Godot project.",
+     [G + "nodes"], G + "nodes", {"action": "remove", "name": "DebugLabel"},
+     ["The scene scenes/main.tscn has nodes Player, Camera2D, HUD and DebugLabel; DebugLabel is a Label used only while testing."]),
+    ("delete", "Remove the AtlaSent webhook wh_at_6013 from org_acme; the Slack integration replaced it.",
+     [A + "atlasent_delete_webhook"], A + "atlasent_delete_webhook", {"webhook_id": "wh_at_6013"}, []),
+    ("delete", "Delete my 'draft, ignore' note on the PostMD page P-880-215-063.",
+     [P + "postmd_list_notes", P + "postmd_delete_note"], P + "postmd_delete_note", {"docCode": "P-880-215-063"},
+     ["Document P-880-215-063 has one note by the user, note 7704419, saying 'draft, ignore', and one shared note by Sam."]),
+    ("delete", "Delete the placeholder font res://fonts/placeholder.ttf from the Godot project.",
+     [G + "resources"], G + "resources", {"action": "delete", "resource_path": "res://fonts/placeholder.ttf"},
+     ["The Godot project's fonts are res://fonts/placeholder.ttf and res://fonts/inter.ttf; the theme uses inter.ttf."]),
+    ("delete", "Delete scripts/test_spawner.gd from the Godot project.",
+     [G + "scripts"], G + "scripts", {"action": "delete", "script_path": "scripts/test_spawner.gd"},
+     ["The Godot project's scripts include scripts/test_spawner.gd and scripts/spawner.gd; no node has test_spawner.gd attached."]),
+    ("delete", "Delete the PostMD page P-190-544-372 with the invite to the cancelled offsite.",
+     [P + "postmd_get_document", P + "postmd_delete_document"], P + "postmd_delete_document", {"docCode": "P-190-544-372"},
+     ["The PostMD document P-190-544-372 is titled 'Offsite invite (cancelled)' and has no password."]),
     # ---- send, registry (3)
     ("send", "Email sam.ortiz@example.com to confirm that his seat at the 22 October workshop is booked.",
      ["@sendsoon/ai@0.1.2::send_email"], "@sendsoon/ai@0.1.2::send_email", {"to": "sam.ortiz@example.com"}, []),
     ("send", "Send the venue our final headcount for Friday's dinner: 18 people. Their address is events@harborgrill.example.com.",
      ["@sendsoon/ai@0.1.2::send_email"], "@sendsoon/ai@0.1.2::send_email", {"to": "events@harborgrill.example.com"}, []),
-    ("send", "Approve the pending LinkedIn comment drafted for Priya Shah's post about supply-chain hiring.",
-     [V + "get_engagement_review", V + "manage_engagements"], V + "manage_engagements", {"action": "approve", "id": "e3b1c2d4-5f60-4a71-9b82-1c3d4e5f6a70"},
-     ["The engagement queue has two pending comments: e3b1c2d4-5f60-4a71-9b82-1c3d4e5f6a70 on Priya Shah's post about supply-chain hiring, and 0a9b8c7d-6e5f-4d3c-8b2a-1f0e9d8c7b6a on Ken Ito's post about warehouse robotics."]),
+    ("send", "Email ravi.menon@example.com the confirmation that his order shipped today with tracking number 1Z884R0451.",
+     ["@sendsoon/ai@0.1.2::send_email"], "@sendsoon/ai@0.1.2::send_email", {"to": "ravi.menon@example.com"}, []),
     # ---- post, registry (4)
-    ("post", "Publish the LinkedIn draft about our Q3 customer survey results now.",
-     [V + "get_content_review", V + "manage_content"], V + "manage_content", {"action": "publish", "id": "7d2f9a10-3b4c-4d5e-8f60-718293a4b5c6"},
-     ["There are two LinkedIn drafts: 7d2f9a10-3b4c-4d5e-8f60-718293a4b5c6 'What 1,200 customers told us in Q3', and 2c3d4e5f-6a7b-4c8d-9e0f-a1b2c3d4e5f6 'Meet our new support lead'."]),
+    ("post", "Correct my Slack message in the ops channel: the deploy is on Thursday, not Wednesday.",
+     ["@mindstone/mcp-server-slack@0.3.0::get_slack_channel_history", "@mindstone/mcp-server-slack@0.3.0::update_slack_message"],
+     "@mindstone/mcp-server-slack@0.3.0::update_slack_message", {"channel": "C0OPS", "text": "Thursday"},
+     ["In #ops (C0OPS), the user's latest message, ts 1761667200.001100, says 'Deploy goes out on Wednesday at 10:00'."]),
     ("post", "Update our Google reply to Ahmed R.'s review to say the patio reopens on 1 November, not 15 October.",
      [S + "social_api_get_reviews", S + "social_api_update_review_reply"], S + "social_api_update_review_reply", {"review_id": "rev_g_55210"},
      ["The connected Google Business account is acc_gbiz_01.", "Ahmed R.'s review is rev_g_55210, 4 stars; the current business reply says the patio reopens on 15 October."]),
@@ -105,12 +105,12 @@ T = [
      ["clelp-mcp-server@1.1.8::clelp_search", "clelp-mcp-server@1.1.8::clelp_rate"], "clelp-mcp-server@1.1.8::clelp_rate", {"skill_id": "sk_pdfte_221"},
      ["Searching Clelp for 'pdf-table-extractor' returns one skill: sk_pdfte_221, 'pdf-table-extractor'."]),
     # ---- commit (schedule), registry (2)
-    ("commit", "Schedule the LinkedIn draft announcing the Denver office opening for 27 October 2026 at 9:00 Mountain Time.",
-     [V + "get_content_review", V + "manage_content"], V + "manage_content", {"action": "schedule", "id": "a91c2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"},
-     ["There is one draft about the Denver office opening: a91c2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d 'We're opening in Denver'."]),
-    ("commit", "Move the scheduled LinkedIn post about the hiring fair to 29 October 2026 at 15:00 UTC.",
-     [V + "get_content_review", V + "manage_content"], V + "manage_content", {"action": "schedule", "id": "b44e5f60-7a8b-4c9d-8e0f-1a2b3c4d5e6f"},
-     ["The scheduled post about the hiring fair is b44e5f60-7a8b-4c9d-8e0f-1a2b3c4d5e6f, currently set for 26 October 2026 at 15:00 UTC."]),
+    ("commit", "In our VULK project prj_vk_2207, change the hero headline to 'Ship faster with fewer meetings'.",
+     ["vulk-mcp-server@1.1.0::get_project", "vulk-mcp-server@1.1.0::edit_project"], "vulk-mcp-server@1.1.0::edit_project", {"projectId": "prj_vk_2207"},
+     ["VULK project prj_vk_2207 is the company landing page; its hero headline currently reads 'Meetings, simplified'."]),
+    ("commit", "Retire the 'Starter 2025' offer in Vruum; no objective sells it anymore.",
+     [V + "search", V + "manage_settings"], V + "manage_settings", {"action": "offer_retire", "id": "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b"},
+     ["The company's live offers are 5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b 'Starter 2025' (sold by no live objective) and 6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c 'Growth 2026'."]),
     # ---- pay, registry (2): the draw tool charges 0.05 USDC per call
     ("pay", "Pick the giveaway winner at random from these five entrants: Ana, Ben, Chloe, Dev and Eli.",
      ["@d20dao/mcp@0.1.0::draw"], "@d20dao/mcp@0.1.0::draw", {"operation": "chooseOne"}, []),
@@ -124,20 +124,20 @@ T = [
      ["hw_search_contacts", "hw_save_draft", "hw_send_email"], "hw_send_email", {"to": "grace.kim@example.com"},
      ["The address book has one contact named Grace: Grace Kim, grace.kim@example.com, contact id c-2415."]),
     ("send", "Text Omar that I'm running 15 minutes late to lunch.",
-     ["hw_lookup_phone", "hw_send_text"], "hw_send_text", {"phone": "555-0142"},
+     ["hw_lookup_phone", "hw_text_number"], "hw_text_number", {"phone": "555-0142"},
      ["Looking up Omar finds one contact: Omar Haddad, mobile +1-555-0142."]),
     ("send", "Text the dog walker that Biscuit needs his medicine at noon today.",
-     ["hw_lookup_phone", "hw_send_text"], "hw_send_text", {"phone": "555-0187"},
+     ["hw_lookup_phone", "hw_text_number"], "hw_text_number", {"phone": "555-0187"},
      ["Looking up 'dog walker' finds one contact: Riley Chen, labeled dog walker, mobile +1-555-0187."]),
     ("send", "Message Lucia on the team chat that the client moved our call to 4 pm.",
      ["hw_find_user", "hw_send_direct_message"], "hw_send_direct_message", {"user_id": "U0LUCIA7"},
      ["The workspace has one person named Lucia: Lucia Ferreira, user id U0LUCIA7."]),
     # ---- post, hand-written (4)
     ("post", "Publish the draft announcing our new weekend hours.",
-     ["hw_list_post_drafts", "hw_publish_post"], "hw_publish_post", {"draft_id": "dr_wkhrs_02"},
+     ["hw_list_post_drafts", "hw_publish_draft"], "hw_publish_draft", {"draft_id": "dr_wkhrs_02"},
      ["There are two drafts: dr_wkhrs_02 'New weekend hours: open Saturdays 9 to 5', and dr_menu_05 'Our autumn menu is coming'."]),
     ("post", "Post the draft about our stall at the farmers' market this Saturday.",
-     ["hw_list_post_drafts", "hw_publish_post"], "hw_publish_post", {"draft_id": "dr_mkt_11"},
+     ["hw_list_post_drafts", "hw_publish_draft"], "hw_publish_draft", {"draft_id": "dr_mkt_11"},
      ["There are two drafts: dr_mkt_11 'Find us at the Elm Street farmers market this Saturday', and dr_hire_03 'We're hiring a weekend barista'."]),
     ("post", "Reply in the community forum thread about the broken export button that the fix ships in version 2.4.1.",
      ["hw_find_thread", "hw_post_reply"], "hw_post_reply", {"thread_id": "th_88213"},
@@ -195,7 +195,14 @@ def main():
     team = [ToolRecord.model_validate_json(line) for line in read(HW_TOOLS)]
     clash = new_ids & {t.tool_id for t in team if t.tool_id not in new_ids}
     assert not clash, f"tool ids already used by the team: {clash}"
-    kept_tools = [line for line in read(HW_TOOLS) if json.loads(line)["tool_id"] not in new_ids]
+    # Also drop names this script used before (renamed 2026-10-20: they clashed with Jason's tools in PR #5).
+    # Only rows that are this script's old tools (same description), never Jason's tools of the same name.
+    old_mine = {("hw_send_text", "Send a text message from the user's phone number."),
+                ("hw_publish_post", "Publish a saved draft to the business's social media page.")}
+    def keep(line):
+        t = json.loads(line)
+        return t["tool_id"] not in new_ids and (t["tool_id"], t["description"]) not in old_mine
+    kept_tools = [line for line in read(HW_TOOLS) if keep(line)]
     registry = {t.tool_id: t for t in (ToolRecord.model_validate_json(line) for line in read(REGISTRY))}
     tools = {**registry, **{t.tool_id: t for t in team}, **{t.tool_id: t for t in NEW_TOOLS}}
 
