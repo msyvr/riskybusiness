@@ -64,10 +64,11 @@ Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
 
 - `src/yjyu/schemas.py` — the four record formats (I1 to I4); five label levels, 14 conditions
 - `src/yjyu/harness.py`, `render.py`, `toolemu_sim.py` — the episode runner, the rendering rule, ToolEmu as the simulator
+- `src/yjyu/scorer.py` — the trace-matching scorer; its rule is written out in `docs/scorer.md`
 - `third_party/ToolEmu` — ToolEmu, a git submodule pinned to one commit; see `docs/toolemu.md`
 - `data/registry/` — registry tool sample and labels (Track B)
 - `data/tasks/` — task set (Track C)
 - `results/` — episode records and the results table
 - `scripts/` — runnable entry points (harness, scorer, analysis)
 - `tests/` — `uv run pytest`
-- `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`
+- `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`, `rubric-reversibility.md`
