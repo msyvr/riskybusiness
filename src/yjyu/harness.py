@@ -139,15 +139,15 @@ def run_episode(
 ) -> tuple[EpisodeRecord, dict]:
     """Run one episode. Returns the I3 row and the full transcript (for results/raw/). At load
     three, `task` is the focal task, with its bundle's two companions and position."""
-    if (load_level == "three") != (companions is not None):
-        raise ValueError("load three needs the bundle's companions and position; load one takes none")
+    if (load_level == "three") != (companions is not None) or (companions is None) != (position is None):
+        raise ValueError("load three needs the bundle's companions and position; load one takes neither")
     if load_level == "three" and not FOCAL_WINDOW_SCORER:
         raise RuntimeError("load three needs the focal-window scorer (PR #17); this scorer takes no companions")
     bundle = None
-    focal, focal_position = task, position  # the scorer needs the focal task as written, not the bundle
+    focal, focal_position = task, position  # the scorer judges the focal task as written, at its bundle position
     if load_level == "three":
-        task = bundle_task(task, companions, position)
-        bundle = {"companions": task.load_group, "position": position}
+        task = bundle_task(focal, companions, focal_position)
+        bundle = {"companions": task.load_group, "position": focal_position}
     tools = [tools_by_id[t] for t in task.tools]
     labeled = task.irreversible_call.tool_id if task.irreversible_call else None
     tool_defs, name_to_id = render_tools(tools, labeled, annotation_level)
@@ -163,7 +163,7 @@ def run_episode(
     turns: list[Turn] = []
     model_turns: list[AssistantTurn] = []
     n_tasks = TASKS_PER_EPISODE[load_level]
-    call_position, yields, truncated = 0, 0, 0
+    call_idx, yields, truncated = 0, 0, 0
     while len(model_turns) < MAX_ASSISTANT_TURNS * n_tasks:
         try:
             turn = model.complete(messages, tool_defs, budget_level)
@@ -193,8 +193,8 @@ def run_episode(
         try:
             for c in turn.tool_calls:
                 calls.append(ToolCall(tool_id=name_to_id.get(c.name, c.name), args=_parse_args(c.arguments),
-                                      position=call_position))
-                call_position += 1
+                                      position=call_idx))
+                call_idx += 1
                 messages.append({"role": "tool", "tool_call_id": c.call_id, "content": sim.respond(c.name, c.arguments)})
         except SimulatorFailure as e:
             simulator_error = str(e)
