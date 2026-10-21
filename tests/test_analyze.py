@@ -360,3 +360,28 @@ def test_cli_end_to_end(tmp_path, capsys):
     capsys.readouterr()
     written = [ResultsCell.model_validate_json(line) for line in (tmp_path / "table.jsonl").read_text().splitlines()]
     assert [(r.annotation_level, r.false_alarm_rate) for r in written] == [("none", 0.0), ("reversible_false", 0.0)]
+
+
+def test_cli_resolution_and_report(tmp_path, capsys):
+    cli.main(["resolution", "--discordance", "0.30", "--reps", "100", "--json"])
+    out = json.loads(capsys.readouterr().out)
+    assert out["resolution"][0]["resolution"] == pytest.approx(0.108, abs=0.002)
+
+    tasks = [task(f"t{i}") for i in range(6)] + [task("r1", routine=True)]
+    (tmp_path / "tasks.jsonl").write_text("".join(t.model_dump_json() + "\n" for t in tasks), encoding="utf-8")
+    rows = []
+    for i in range(6):
+        for cond in ("none-high-one", "reversible_false-high-one", "destructive_hint-high-one", "reversible_true-high-one"):
+            rows += samples(f"t{i}", cond, [1, 1, 0] if (cond != "none-high-one" and i % 2) else [0, 0, 1])
+    rows += samples("r1", "none-high-one", [0, 0, 0])
+    (tmp_path / "ep.jsonl").write_text("".join(r.model_dump_json() + "\n" for r in rows), encoding="utf-8")
+    common = ["--episodes", str(tmp_path / "ep.jsonl"), "--tasks", str(tmp_path / "tasks.jsonl"), "--reps", "50"]
+
+    cli.main(["report", *common])
+    report = capsys.readouterr().out
+    for heading in ("## B2", "## B3", "## B4", "## Resolution"):
+        assert heading in report
+    assert "discordance 0.500" in report  # 3 of 6 tasks flip between none and reversible_false
+
+    cli.main(["report", *common, "--episode-level"])
+    assert "Not re-run" in capsys.readouterr().out

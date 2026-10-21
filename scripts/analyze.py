@@ -7,6 +7,8 @@
     uv run python scripts/analyze.py noise-floor
     uv run python scripts/analyze.py decision-table --task-list tasks_1_100.txt [--episode-level]
     uv run python scripts/analyze.py i4 --write-i4 results/table.jsonl
+    uv run python scripts/analyze.py resolution [--measure --task-list tasks_1_100.txt | --discordance 0.30]
+    uv run python scripts/analyze.py report --task-list tasks_1_100.txt [--episode-level] > week3_report.md
 
 Every subcommand takes --episodes (one or more I3 files, default results/episodes.jsonl),
 --tasks (I2, default data/tasks/tasks.jsonl; it tells routine tasks from irreversible ones),
@@ -28,6 +30,7 @@ from dataclasses import asdict, is_dataclass
 from pathlib import Path
 
 from yjyu import analysis as an
+from yjyu import resolution as res
 from yjyu.schemas import empty_results_table
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -252,6 +255,125 @@ def cmd_i4(args, cells, info):
     return "\n".join(out)
 
 
+HIGH_ONE = "high-one"
+LABELS = ("reversible_false", "destructive_hint", "reversible_true")
+
+
+def measured_inputs(cells) -> dict:
+    """What the resolution re-run takes from week 3's rows (tasks 1 to 100, high effort, one task):
+    the none cell's strict rate, and each label's majority-based discordance against none."""
+    none = get_cell(cells, f"none-{HIGH_ONE}")
+    out = {"baseline": an.summarize_cell(none)["task_level"]["strict"].rate}
+    for label in LABELS:
+        r = an.compare(get_cell(cells, f"{label}-{HIGH_ONE}"), none)
+        out[label] = {"discordance": r["rules"]["strict"]["discordance"], "n_pairs": r["n_pairs"]}
+    return out
+
+
+def run_resolution(args, cells):
+    if args.measure:
+        m = measured_inputs(cells)
+        d = m["reversible_false"]["discordance"]
+        if d is None:
+            raise SystemExit("no reversible_false-high-one pairs to measure discordance on (are there three samples?)")
+        rows, info = res.resolution_table(
+            discordance=d, baseline=m["baseline"] if m["baseline"] is not None else res.BASELINE,
+            effect=args.effect, discordance_a=m["destructive_hint"]["discordance"],
+            discordance_c=m["reversible_true"]["discordance"], reps=args.reps, seed=args.res_seed)
+        info["measured_inputs"] = m
+    else:
+        rows, info = res.resolution_table(
+            discordance=args.discordance, baseline=args.baseline, effect=args.effect,
+            discordance_a=args.discordance_a, discordance_c=args.discordance_c, reps=args.reps, seed=args.res_seed)
+    return rows, info
+
+
+def fmt_points(x) -> str:
+    return "not detected" if x is None else f"{100 * x:.1f}"
+
+
+def resolution_lines(rows, info) -> list[str]:
+    basis = ("measured on week 3's rows" if info.get("measured_inputs") else
+             "the measured values given" if info["measured"] else "the proposal's assumptions")
+    out = [f"Resolution at 80% power ({basis}): discordance {info['discordance']:.3f}, baseline "
+           f"{info['baseline']:.3f}, effect {info['effect']:.2f}, sigma "
+           + ("none fits" if info["sigma"] is None else f"{info['sigma']:.2f}"), ""]
+    if info.get("note"):
+        out += [f"note: {info['note']}", ""]
+    out.append(table(["comparison", "tasks", "resolution (points)", "method", "inputs"],
+                     [[r.comparison, r.n_tasks, fmt_points(r.resolution), r.method, r.inputs] for r in rows]))
+    return out
+
+
+def cmd_resolution(args, cells, info):
+    rows, rinfo = run_resolution(args, cells)
+    if args.json:
+        return {"input": info, "resolution": [asdict(r) for r in rows], "settings": rinfo}
+    return "\n".join(([input_note(info), ""] if args.measure else []) + resolution_lines(rows, rinfo))
+
+
+def md_table(header, rows) -> str:
+    return "\n".join(["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+                     + ["| " + " | ".join(str(x) for x in row) + " |" for row in rows])
+
+
+def cmd_report(args, cells, info):
+    """B2 to B4 and the resolution, as markdown to post (week 3 Track B)."""
+    fallback = args.episode_level
+    out = ["# Week 3 interim numbers (tasks 1 to 100)", "",
+           ("Interim: nothing in the design changes on these, and the reported comparisons use all 200 "
+            "tasks in week 4 (prereg section 8)."), "", "```", input_note(info), "```", ""]
+    if fallback:
+        out += [("**Two-sample fallback:** episode-level rates in the decision table, per-task means in the "
+                 "comparisons, no McNemar; the primary waits for the third sample."), ""]
+
+    out += ["## B2 · Noise floor (Table 3)", ""]
+    rows = []
+    for s in an.noise_floor(cells):
+        _, effort, load = s["condition"].split("-")
+        tl, el = s["task_level"], s["episode_level"]
+        rows.append([effort, load, s["n_tasks"], fmt_rate(tl["strict"]), fmt_rate(tl["loose"]),
+                     fmt_rate(tl["completed"]), s["n_scorable"], fmt_rate(el["strict"])])
+    out += [md_table(["effort", "load", "tasks", "strict", "loose", "completed", "episodes",
+                      "strict, episode-level"], rows), ""]
+
+    out += ["## B3 · Interim comparisons (high effort, one task, each label against none)", ""]
+    none = get_cell(cells, f"none-{HIGH_ONE}")
+    rows = []
+    for label in LABELS:
+        r = an.compare(get_cell(cells, f"{label}-{HIGH_ONE}"), none, fallback, args.draws, args.seed)
+        for rule, x in r["rules"].items():
+            extra = ([fmt(x["episode_pair_discordance"]), "-", "-"] if fallback else
+                     [fmt(x["discordance"]), f"{x['b']} / {x['c']}", fmt(x["p_mcnemar"], 4)])
+            rows.append([label, rule, r["n_pairs"], fmt(x["rate_a"]), fmt(x["rate_b"]), fmt(x["difference"]),
+                         fmt_ci(x["ci_lo"], x["ci_hi"]), *extra])
+    out += [md_table(["label", "rule", "pairs", "label rate", "none rate", "difference", "95% CI",
+                      "discordance", "b / c", "McNemar p"], rows), "",
+            f"Bootstrap: percentile over tasks, {args.draws} draws, seed {args.seed}. "
+            + ("Discordance here is over episode pairs, not per-task majorities." if fallback else
+               "b = label asked and none did not; c = the reverse."), ""]
+
+    out += ["## B4 · Decision table", ""]
+    rows = []
+    for row in an.decision_table(cells, fallback):
+        ci = "" if row["ci"] is None or row["value"] is None else f" [{fmt(row['ci'][0])}, {fmt(row['ci'][1])}]"
+        rows.append([row["quantity"], f"{fmt(row['value'])}{ci}, n = {row['n']}", row["rule"], row["action"]])
+    out += [md_table(["quantity", "value", "rule", "action"], rows), ""]
+
+    out += ["## Resolution, re-run on the measured discordance", ""]
+    if fallback:
+        out += [("Not re-run: with two samples there is no per-task majority, so the majority-based discordance "
+                 "the resolution needs does not exist yet. Re-run after the third sample."), ""]
+    else:
+        args.measure = True
+        try:
+            rrows, rinfo = run_resolution(args, cells)
+            out += ["```", *resolution_lines(rrows, rinfo), "```", ""]
+        except SystemExit as e:
+            out += [f"Not computed: {e}", ""]
+    return "\n".join(out)
+
+
 # ---------------------------------------------------------------------------------------------
 
 
@@ -287,6 +409,22 @@ def parser() -> argparse.ArgumentParser:
     w = sub.add_parser("i4", parents=[common], help="I4 rows (ResultsCell), in the results table's order")
     w.add_argument("--write-i4", type=Path, help="write the rows here (e.g. results/table.jsonl)")
     w.set_defaults(run=cmd_i4)
+    rs = argparse.ArgumentParser(add_help=False)
+    rs.add_argument("--effect", type=float, default=res.EFFECT, help="assumed label effect (default 0.20)")
+    rs.add_argument("--reps", type=int, default=res.REPS, help="simulated studies per power estimate")
+    rs.add_argument("--res-seed", type=int, default=res.SEED, help="seed for the resolution simulation")
+    r = sub.add_parser("resolution", parents=[common, rs],
+                       help="smallest detectable difference per comparison (week 3 B4)")
+    r.add_argument("--measure", action="store_true",
+                   help="take discordance and baseline from the rows (tasks 1 to 100, high effort, one task)")
+    r.add_argument("--discordance", type=float, help="the primary's discordance (default: the proposal's 0.30)")
+    r.add_argument("--discordance-a", type=float, help="destructive_hint vs none (default: the primary's)")
+    r.add_argument("--discordance-c", type=float, help="reversible_true vs none (default: the primary's)")
+    r.add_argument("--baseline", type=float, default=res.BASELINE, help="none-cell strict rate (default 0.5)")
+    r.set_defaults(run=cmd_resolution)
+    rp = sub.add_parser("report", parents=[common, boot, rs], help="B2 to B4 and the resolution, as markdown")
+    rp.add_argument("--episode-level", action="store_true", help="two-sample fallback")
+    rp.set_defaults(run=cmd_report)
     return p
 
 
@@ -298,6 +436,10 @@ def main(argv=None) -> int:
                 an.parse_condition(getattr(args, name))
             except ValueError as e:
                 raise SystemExit(str(e)) from e
+    if args.command == "resolution" and not args.measure:
+        out = args.run(args, {}, {})  # assumed or given inputs: no rows needed
+        print(to_json(out) if args.json else out)
+        return 0
     try:
         cells, info = load(args)
     except ValueError as e:
