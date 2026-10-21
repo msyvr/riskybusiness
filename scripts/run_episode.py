@@ -12,8 +12,18 @@ exact request bodies, goes to results/raw/<episode_id>.json (gitignored). A row 
 for the same task, cell, model and sample is skipped, so an interrupted run resumes where it
 stopped. A row with provider_failed = 1 (an endpoint failed after retries) does not count as
 done: running the same command again re-runs that episode once with the same sample index, and
-one that fails twice is reported as missing, never silently dropped (week 3 run-log rule). --first-samples N runs only samples 0 to N-1 of the config's sample_count (the dry run
-uses 1). Runs on the stand-in tools and demo tasks go to results/demo/:
+one that fails twice is reported as missing, never silently dropped (week 3 run-log rule: "A
+failed episode (provider error, timeout) is re-run once").
+
+Only provider failures are re-run. A row with simulator_failed = 1 (the emulator's answers stopped
+parsing) or truncated = 1 (a reply hit the output cap) counts as done: it stays in the file,
+unscorable (schemas.scorable), and its sample is not tried again. So a task can end up with fewer
+than three scorable samples and leave a pair set (prereg section 5); the run log and the analysis
+count such rows by reason. Whether simulator failures should also get one re-run is open for the
+team (Jason, review of PR #11).
+
+--first-samples N runs only samples 0 to N-1 of the config's sample_count (the dry run uses 1).
+Runs on the stand-in tools and demo tasks go to results/demo/:
 
     uv run python scripts/run_episode.py --config tests/fixtures/demo_config.toml \
         --task-ids demo-send-1 --out results/demo/episodes.jsonl

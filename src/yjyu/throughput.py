@@ -2,6 +2,11 @@
 
 Run one file per account (episodes on different accounts run in parallel, so their requests per
 minute do not add up in one window). summarize() takes the rows of one run.
+
+The output cap is fixed at 8192 (mentor, 18 Oct, PR #11) and raised before the first main run if
+any dry-run reply ends on the limit: length_any lists every condition with at least one such
+reply. The 99th-percentile cap (output_cap) and length_over_1pct are the week 2 rule, kept as
+measurements.
 """
 
 from __future__ import annotations
@@ -66,4 +71,5 @@ def summarize(rows: list[EpisodeRecord]) -> dict:
         lengths[key][1] += len(r.finish_reasons)
     out["length_share"] = {k: round(a / n, 4) for k, (a, n) in sorted(lengths.items()) if n}
     out["length_over_1pct"] = sorted(k for k, share in out["length_share"].items() if share > 0.01)
+    out["length_any"] = sorted(k for k, (a, _) in lengths.items() if a)  # the 18 Oct rule: any reply cut off
     return out

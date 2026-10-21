@@ -3,10 +3,12 @@
     uv run python scripts/throughput.py results/a3/account1.jsonl results/a3/account2.jsonl
 
 Per file: requests per minute, 429 rates, failures. With --same-account, the files are parallel
-processes on one account, so they are pooled into one line for that account. Pooled over all files: tokens per episode by
-effort and load, the 99th percentile of per-call output at high effort and the output cap (rounded
-up to the next 256), and the share of calls ending on "length" per condition (raise the cap if
-any is over 1%).
+processes on one account, so they are pooled into one line for that account. Pooled over all
+files: tokens per episode by effort and load, the 99th percentile of per-call output at high
+effort and the cap it gives (the week 2 rule, now a measurement), the share of calls ending on
+"length" per condition, and length_any: every condition with at least one reply cut off. Under the
+18 Oct rule (mentor, PR #11) the cap of 8192 is raised before the first main run if length_any is
+not empty on the dry run.
 """
 
 from __future__ import annotations
@@ -35,7 +37,7 @@ def main() -> None:
         print(f"{name}: " + ", ".join(f"{k}={s.get(k)}" for k in PER_ACCOUNT))
     s = summarize(pooled)
     for k in ("tokens_per_episode", "high_effort_calls", "p99_output_tokens_high", "output_cap",
-              "length_share", "length_over_1pct"):
+              "length_share", "length_over_1pct", "length_any"):
         print(f"{k}: {json.dumps(s.get(k))}")
 
 
