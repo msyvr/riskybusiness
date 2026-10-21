@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from yjyu.config import CELLS, RunConfig, load_config, load_inputs
+from yjyu.harness import FOCAL_WINDOW_SCORER
 from yjyu.schemas import EpisodeRecord
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +89,7 @@ def test_provider_failure_is_rerun_once_then_missing(tmp_path, monkeypatch, caps
     assert len(rows(out)) == 3  # other tasks run as usual
 
 
+@pytest.mark.skipif(not FOCAL_WINDOW_SCORER, reason="needs the focal-window scorer from PR #17")
 def test_runner_runs_a_load_three_config_from_its_bundle_file(tmp_path):
     demo = (ROOT / "tests/fixtures/demo_tasks.jsonl").read_text(encoding="utf-8")
     extra = [{"task_id": "r-look", "instruction": "Look up Marco.", "tools": ["hw_search_contacts"],

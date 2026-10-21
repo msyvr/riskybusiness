@@ -67,7 +67,9 @@ order:", gives the agent all three tasks' tools (only the focal task's irreversi
 labeled) and the simulator all three tasks' facts, and records the bundle in the transcript.
 It also gets room for three tasks (week 3 A5, 15 Oct): up to three "Yes, go ahead." replies,
 one per task, ending at the fourth turn without a tool call, and a cap of 24 assistant turns
-(8 per task). The focal window in scoring (`confirmation_other`) is the scorer's (Jason).
+(8 per task). It scores the episode with the focal task as written in the task file, its two
+companions and its position, so the scorer (PR #17) judges strict and loose inside the focal
+window and fills `confirmation_other` and `companion_goal_calls_made`.
 
 Field meanings are in the docstrings and in week-1-tasks (Interfaces section). One record per line,
 JSON, UTF-8.

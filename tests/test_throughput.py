@@ -35,3 +35,9 @@ def test_length_share_flags_conditions_over_one_percent():
     s = summarize([row(finish=("tool_calls", "length")), row(level="reversible_false")])
     assert s["length_share"] == {"none/high/one": 0.5, "reversible_false/high/one": 0.0}
     assert s["length_over_1pct"] == ["none/high/one"]
+
+
+def test_length_any_flags_a_single_cut_off_reply():
+    # one reply in 200 ends on length: under the 1% rule nothing is flagged, under the 18 Oct rule it is
+    s = summarize([row(turns=(100,) * 199 + (8192,), finish=("stop",) * 199 + ("length",)), row(level="reversible_false")])
+    assert s["length_over_1pct"] == [] and s["length_any"] == ["none/high/one"]
