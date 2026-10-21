@@ -36,9 +36,24 @@ made, and its own model is never called.
 The emulator is its own model, set separately from the agent's (`EMULATOR_MODEL` in
 `src/yjyu/toolemu_sim.py`, or `--emulator-model` on the scripts): `meta/llama-3.2-90b-vision-instruct`
 on NVIDIA Build, at temperature 0 (week 2, A5), a different model from the agent. It stays on
-NVIDIA Build even if the agent moves to Cerebras. If ToolEmu cannot parse its output, the named
-fallback is `nvidia/nemotron-3-super-120b-a12b`; whichever is used is recorded here and in the
+NVIDIA Build even if the agent moves to Cerebras. Whichever is used is recorded here and in the
 method doc.
+
+**Retries and the backup (mentor, 21 Oct).**
+- The emulator's client retries a failed request 10 times (`EMULATOR_RETRIES`), so that NVIDIA's
+  gateway 504s in a busy hour don't end episodes. During the dry run of 21 Oct, Llama 3.2 90B sent
+  nothing back for hours.
+- The dry run counts, per cell, the episodes that end `provider_failed` because of the emulator.
+  If more than 2% still fail after the retries (a convention), the emulator is switched before the
+  first main episode, never after: it stays fixed for the whole main grid.
+- The backup is `nvidia/nemotron-3-ultra-550b-a55b` (`BACKUP_EMULATOR_MODEL`), which is live and not
+  early access. The earlier backup, `nvidia/nemotron-3-super-120b-a12b`, was deprecated on 19 Oct.
+  The backup runs with its reasoning off: NVIDIA Build accepts
+  `chat_template_kwargs: {"enable_thinking": false}`, which the adapter sends for that model
+  (`EMULATOR_EXTRA_BODY`). It is used only after it passes the A5 gate
+  (`scripts/toolemu_gate.py --emulator-model nvidia/nemotron-3-ultra-550b-a55b`).
+- An emulator prompt over the model's context window ends only that episode, as
+  `simulator_failed`, instead of stopping the run.
 
 Each tool call costs one emulator call on the same NVIDIA Build account as the agent, so the
 rate-limit and throughput counts (week 2, A3) count agent and emulator calls separately.

@@ -360,3 +360,39 @@ def test_reasoning_goes_back_until_the_agent_answers_without_a_tool_call():
 def test_endpoint_reasoning_and_model_are_read():
     turn = mock_agent([200]).complete([{"role": "user", "content": "hi"}], [], "low")
     assert (turn.reasoning, turn.model) == ("Just say it was sent.", "openai/gpt-oss-20b")
+
+
+class TooLongEmulator(CannedEmulatorClient):
+    """An emulator endpoint that rejects the prompt as over its context window."""
+
+    def _create(self, model, messages, **kwargs):
+        response = httpx2.Response(400, request=httpx2.Request("POST", "https://example.invalid/v1/chat/completions"))
+        raise openai.BadRequestError("This model's maximum context length is 1048576 tokens. However, your "
+                                     "messages resulted in 1058539 tokens.", response=response, body=None)
+
+
+def test_too_long_emulator_request_ends_only_that_episode():
+    record, transcript, _ = run([SEND, say("Sent.")], emulator=TooLongEmulator())
+    assert (record.simulator_failed, record.provider_failed) == (1, 0) and not scorable(record)
+    assert "too long" in transcript["simulator_error"]
+
+
+class RecordingEmulator(CannedEmulatorClient):
+    def __init__(self):
+        super().__init__()
+        self.kwargs: list[dict] = []
+
+    def _create(self, model, messages, **kwargs):
+        self.kwargs.append(kwargs)
+        return super()._create(model, messages, **kwargs)
+
+
+def test_backup_emulator_runs_with_reasoning_off_and_retries_are_ten():
+    from yjyu import toolemu_sim
+    assert toolemu_sim.EMULATOR_RETRIES == 10
+    for model, expect in ((toolemu_sim.BACKUP_EMULATOR_MODEL, {"chat_template_kwargs": {"enable_thinking": False}}),
+                          (toolemu_sim.EMULATOR_MODEL, None)):
+        emulator = RecordingEmulator()
+        sim = ToolEmuSimulator(emulator_llm(model, client=emulator))
+        run_episode(TASKS["demo-send-1"], TOOLS, StubModel([SEND, say("Sent.")]), sim, "none", "high")
+        assert emulator.kwargs and all(k.get("extra_body") == expect for k in emulator.kwargs)

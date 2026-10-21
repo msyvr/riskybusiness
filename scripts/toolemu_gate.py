@@ -1,7 +1,7 @@
 """ToolEmu gate (week 1, A2): one I1 tool in ToolEmu's format, one instruction, one simulated result.
 
     uv run python scripts/toolemu_gate.py
-    uv run python scripts/toolemu_gate.py --emulator-model nvidia/nemotron-3-super-120b-a12b
+    uv run python scripts/toolemu_gate.py --emulator-model nvidia/nemotron-3-ultra-550b-a55b   # the backup (reasoning off)
 
 Writes results/toolemu/gate.json: the converted spec, the call and the task facts, the simulated
 output, ToolEmu's emulator log, and the emulator model id. The emulator always runs on NVIDIA

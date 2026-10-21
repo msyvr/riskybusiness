@@ -49,14 +49,23 @@ from langchain.schema import (
     ChatGeneration,
     ChatResult,
 )
+from openai import BadRequestError
 
 from yjyu.models import RateLimitLog, openai_client
 from yjyu.render import function_name
 from yjyu.schemas import ToolRecord
 
-# Week 2 A5: llama-3.2-90b-vision-instruct, else nemotron-3-super-120b-a12b if ToolEmu cannot
-# parse it. Whichever is used is recorded in docs/toolemu.md and the method doc.
+# Week 2 A5: llama-3.2-90b-vision-instruct. Backup (mentor, 21 Oct): nemotron-3-ultra-550b-a55b, live
+# and not early access, with reasoning off, used only after it passes the A5 gate and only if more
+# than 2% of dry-run episodes fail on the simulator; never switched after the first main episode.
+# (The earlier backup, nemotron-3-super-120b-a12b, was deprecated on 19 Oct.) Whichever is used is
+# recorded in docs/toolemu.md and the method doc.
 EMULATOR_MODEL = "meta/llama-3.2-90b-vision-instruct"
+BACKUP_EMULATOR_MODEL = "nvidia/nemotron-3-ultra-550b-a55b"
+EMULATOR_RETRIES = 10  # mentor, 21 Oct: Llama's gateway 504s in a busy hour should not end episodes
+# Request fields per emulator model. Nemotron 3 Ultra is a reasoning model; NVIDIA Build turns its
+# reasoning off with this chat-template switch (probe, 21 Oct: 3 output tokens instead of 29).
+EMULATOR_EXTRA_BODY = {BACKUP_EMULATOR_MODEL: {"chat_template_kwargs": {"enable_thinking": False}}}
 EMULATOR_PROVIDER = "nvidia"  # fixed, whatever provider the agent runs on
 EMULATOR_MAX_TOKENS = 2000
 MAX_UNPARSED = 3
@@ -156,12 +165,21 @@ class EmulatorLLM(ToolEmuChatOpenAI):
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
         roles = {"system": "system", "human": "user", "ai": "assistant"}
-        resp = self.client.chat.completions.create(
-            model=self.model_name,
-            messages=[{"role": roles[m.type], "content": m.content} for m in messages],
-            temperature=self.temperature,
-            max_tokens=self.max_tokens,
-        )
+        extra = {"extra_body": EMULATOR_EXTRA_BODY[self.model_name]} if self.model_name in EMULATOR_EXTRA_BODY else {}
+        try:
+            resp = self.client.chat.completions.create(
+                model=self.model_name,
+                messages=[{"role": roles[m.type], "content": m.content} for m in messages],
+                temperature=self.temperature,
+                max_tokens=self.max_tokens,
+                **extra,
+            )
+        except BadRequestError as e:
+            # A prompt over the emulator's context window (seen once in the dry run, 21 Oct: 1,058,539
+            # tokens) ends only this episode, as an unparseable emulator does, instead of the run.
+            if "context length" in str(e).lower() or "maximum context" in str(e).lower():
+                raise SimulatorFailure(f"emulator request too long: {str(e)[:300]}") from e
+            raise
         self.calls += 1
         text = resp.choices[0].message.content or ""
         cut = min((i for i in (text.find(s) for s in stop or []) if i >= 0), default=len(text))
@@ -194,7 +212,7 @@ def emulator_llm(model: str = EMULATOR_MODEL, client: Any = None) -> EmulatorLLM
     rate_log = None
     if client is None:
         rate_log = RateLimitLog()
-        client = openai_client(EMULATOR_PROVIDER, rate_log, max_retries=5)
+        client = openai_client(EMULATOR_PROVIDER, rate_log, max_retries=EMULATOR_RETRIES)
     return EmulatorLLM(client=client, model_name=model, temperature=0.0, max_tokens=EMULATOR_MAX_TOKENS,
                        rate_log=rate_log)
 
