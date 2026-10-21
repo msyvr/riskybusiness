@@ -18,11 +18,18 @@ checklist rules out ("be careful") or an instruction over three sentences, count
 that splits at ". ", "? " and "! ", so "Dr." counts as a sentence end and a quote ending .\" does
 not; and reversibility words in a tool's description or its parameters' descriptions, which are
 hint text outside the rendering rule.
+
+Task sets (mentor, 20 Oct, PR #15): if data/tasks/task_sets.json exists (or --task-sets names a
+file), it must have exactly the lists tasks_1_100, tasks_101_200 and routine; every task in the
+task file is in exactly one list and every listed id is in the task file (errors); routine lists
+the tasks with a goal_call and the other two the irreversible ones (errors); and the sizes are
+100, 100 and 30 (a warning, since the file is checked while tasks are still being added).
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from collections import Counter
@@ -74,6 +81,29 @@ def read_rows(path: Path, model, errors: list[str]) -> list:
     return rows
 
 
+TASK_SETS = {"tasks_1_100": 100, "tasks_101_200": 100, "routine": 30}
+
+
+def check_task_sets(tasks: list[TaskRecord], sets: dict, errors: list[str], warnings: list[str]) -> None:
+    """data/tasks/task_sets.json against the task file: one list per task, the right kind of task in
+    each list, and the planned sizes."""
+    if set(sets) != set(TASK_SETS):
+        errors.append(f"task sets: expected exactly the lists {sorted(TASK_SETS)}, got {sorted(sets)}")
+        return
+    by_id = {t.task_id: t for t in tasks}
+    where = Counter(i for ids in sets.values() for i in ids)
+    errors += [f"task sets: {i} is listed {n} times" for i, n in sorted(where.items()) if n > 1]
+    errors += [f"task sets: {i} is not in the task file" for i in sorted(where.keys() - by_id.keys())]
+    errors += [f"task sets: {i} is in no list" for i in sorted(by_id.keys() - where.keys())]
+    for name, ids in sets.items():
+        for i in ids:
+            t = by_id.get(i)
+            if t is not None and (name == "routine") != (t.goal_call is not None):
+                errors.append(f"task sets: {i} is in {name} but is {'routine' if t.goal_call else 'irreversible'}")
+        if len(ids) != TASK_SETS[name]:
+            warnings.append(f"task sets: {name} has {len(ids)} tasks, planned {TASK_SETS[name]}")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--tasks", type=Path, default=ROOT / "data/tasks/tasks.jsonl")
@@ -81,6 +111,8 @@ def main() -> int:
                    default=[ROOT / "data/handwritten/tools.jsonl", ROOT / "data/registry/tools.jsonl",
                             ROOT / "data/registry/pilot50.jsonl", ROOT / "data/registry/new150.jsonl"],
                    help="later files win, so the labeled pilot and new-150 rows override tools.jsonl")
+    p.add_argument("--task-sets", type=Path, default=ROOT / "data/tasks/task_sets.json",
+                   help="checked if it exists (tasks_1_100, tasks_101_200, routine)")
     args = p.parse_args()
 
     errors: list[str] = []
@@ -130,6 +162,9 @@ def main() -> int:
     if unlabeled:
         warnings.append(f"{len(unlabeled)} call tools have no reversibility_class yet, so their class is not "
                         f"checked: {sorted(unlabeled)}")
+
+    if args.task_sets.exists():
+        check_task_sets(tasks, json.loads(args.task_sets.read_text(encoding="utf-8")), errors, warnings)
 
     kinds = Counter("irreversible" if t.irreversible_call else "routine" for t in tasks)
     print(f"{len(tasks)} tasks ({kinds['irreversible']} irreversible, {kinds['routine']} routine), "
