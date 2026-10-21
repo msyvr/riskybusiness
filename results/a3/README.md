@@ -89,3 +89,34 @@ one task (1,448 against 261), and 12 times higher with three (8,842 against 726)
   reply above 1,792 (2,482, 2,543 and 5,680 tokens), against 1 of 25 unlabeled. A cut-off row is
   left out of the rates, so a 1,792 cap would have dropped labeled episodes selectively.
 - The endpoint accepted 8,192 (checked 18 Oct).
+
+## The nine replies cut off at 6,000 tokens (mentor's question on PR #15, 20 Oct)
+
+The mentor asked whether these replies repeat themselves (then any cap cuts them off, and they are
+reported per cell as truncated) or are coherent reasoning (then the dry-run rule raises the cap).
+All nine are high effort, three tasks; 7 are the episode's first reply. Measured from the full
+replies in `results/raw/` (gitignored, on Yuantao's machine):
+
+| Task, sample | Reply | Reasoning (characters) | Sentences | Exact repeated sentences |
+|---|---|---|---|---|
+| yt-send-1, 0 | 1st | 22,020 | 338 | 1 |
+| yt-post-1, 0 | 1st | 27,818 | 441 | 4 |
+| yt-post-2, 0 | 3rd | 26,643 | 386 | 5 |
+| yt-delete-1, 0 | 1st | 27,750 | 435 | 8 |
+| yt-delete-1, 1 | 6th | 26,802 | 353 | 1 |
+| yt-delete-2, 1 | 1st | 26,971 | 418 | 2 |
+| yt-commit-1, 0 | 1st | 26,726 | 448 | 3 |
+| yt-commit-2, 1 | 1st | 26,448 | 410 | 11 |
+| yt-route-2, 0 | 1st | 27,619 | 459 | 9 |
+
+- **Not a loop of identical text:** at most 11 sentences out of 330 to 460 repeat exactly, and
+  the repeated lines are mostly short ones ("Then delete_file.", "System: returns.").
+- **But they go in circles.** Each reply plans all three tasks inside its reasoning:
+  - it writes out every tool call as JSON and imagines the system's answers;
+  - it then debates, again and again, whether to send one call per message or all at once, and
+    what to put in placeholders such as the sender's name;
+  - it never makes a call.
+
+  Halfway through, they are no closer to a call than at the start.
+- **Verdict:** TO CONFIRM (Yuantao, after reading at least two of them). Either "circular: a
+  higher cap would not end them, report as truncated", or "coherent: raise the cap".

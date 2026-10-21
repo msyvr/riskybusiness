@@ -157,3 +157,8 @@ def test_make_bundles_is_seeded_per_task_and_follows_the_rules():
     assert "r-sender" not in first[FOCAL.task_id].companions  # it has hw_send_email
     later = {b.focal: b for b in mb.draw([*tasks, extra], 7, 3)}  # one more irreversible task
     assert set(later) == {*TASKS, "pay-extra"} and all(later[k] == b for k, b in first.items())
+    # restricted to the load-three set: same bundles for those tasks, none for the others
+    only = {b.focal: b for b in mb.draw([*tasks, extra], 7, 3, [FOCAL.task_id, "r-post", "r-draft", "r-sender"])}
+    assert set(only) == set(TASKS) and all(only[k] == b for k, b in first.items())
+    with pytest.raises(SystemExit, match="not in the task file"):
+        mb.draw(tasks, 7, 3, ["no-such-task"])
