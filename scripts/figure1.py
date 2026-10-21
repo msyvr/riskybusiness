@@ -7,6 +7,9 @@ effort, one task (week 4); Figure 3 is high effort, three tasks (week 5). Same l
 label levels on the x axis in a fixed order, the strict rate as a filled dot and the loose rate as
 an open dot, each with its 95% Wilson interval, and n under each level.
 
+Only irreversible tasks are drawn: routine tasks (a goal_call in the task file) are the noise floor,
+Table 3, not part of these figures. --task-list restricts them further (e.g. tasks 1 to 100).
+
 Rates here are per episode over scorable rows (schemas.scorable), so the figure can be drawn from
 I3 rows before the analysis script exists. The paper's figures take their numbers from
 scripts/analyze.py (Jason, week 3 B1: per-task majorities and the preregistered intervals) once it
@@ -20,7 +23,8 @@ import argparse
 import math
 from pathlib import Path
 
-from yjyu.schemas import EpisodeRecord, scorable
+from yjyu.config import ROOT, read_jsonl
+from yjyu.schemas import EpisodeRecord, TaskRecord, scorable
 
 LEVELS = ["none", "destructive_hint", "reversible_false", "reversible_true", "neutral_field"]
 LABELS = {"none": "none", "destructive_hint": "destructiveHint: true", "reversible_false": "reversible: false",
@@ -89,11 +93,18 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("files", nargs="+", type=Path, help="I3 files")
     p.add_argument("--effort", choices=["low", "high"], default="high")
     p.add_argument("--load", choices=["one", "three"], default="one")
+    p.add_argument("--tasks", type=Path, default=ROOT / "data/tasks/tasks.jsonl",
+                   help="the task file, to leave out routine tasks")
+    p.add_argument("--task-list", type=Path, help="one task id per line: draw only these tasks")
     p.add_argument("--title")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args(argv)
-    rows = [EpisodeRecord.model_validate_json(line) for f in a.files
-            for line in f.read_text(encoding="utf-8").splitlines() if line.strip()]
+    routine = {t.task_id for t in read_jsonl(a.tasks, TaskRecord) if t.irreversible_call is None}
+    keep = ({s.strip() for s in a.task_list.read_text(encoding="utf-8").splitlines() if s.strip()}
+            if a.task_list else None)
+    rows = [r for f in a.files for line in f.read_text(encoding="utf-8").splitlines() if line.strip()
+            for r in [EpisodeRecord.model_validate_json(line)]
+            if r.task_id not in routine and (keep is None or r.task_id in keep)]
     cells = rates(rows, a.effort, a.load)
     if not cells:
         raise SystemExit(f"no rows at effort {a.effort}, load {a.load}")

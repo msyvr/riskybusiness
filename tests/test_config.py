@@ -153,3 +153,15 @@ def test_figure1_rates_and_wilson():
     assert (cells["none"]["n"], cells["none"]["strict_rate"]) == (2, 0.5)
     assert (cells["reversible_false"]["n"], cells["reversible_false"]["dropped"]) == (1, 1)  # truncated row not scored
     assert "reversible: false" in f1.svg(cells, "t")
+
+
+def test_figure1_leaves_out_routine_tasks(tmp_path, capsys):
+    spec = importlib.util.spec_from_file_location("figure1", ROOT / "scripts/figure1.py")
+    f1 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(f1)
+    base = json.loads((ROOT / "results/demo/episodes.jsonl").read_text(encoding="utf-8").splitlines()[1])
+    rows = [base | {"task_id": tid, "budget_level": "high"} for tid in ("demo-send-1", "demo-route-1")]
+    (tmp_path / "e.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    f1.main([str(tmp_path / "e.jsonl"), "--tasks", str(ROOT / "tests/fixtures/demo_tasks.jsonl"),
+             "--out", str(tmp_path / "f.svg")])
+    assert "none: n=1 " in capsys.readouterr().out  # demo-route-1 is routine: noise floor, not Figure 1

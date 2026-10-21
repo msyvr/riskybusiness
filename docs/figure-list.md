@@ -30,7 +30,7 @@ majorities and the preregistered intervals. Until that script is merged, `script
 the same layout from I3 rows with per-episode rates and 95% Wilson intervals, which is enough to
 fix the layout and check the rows:
 
-    uv run python scripts/figure1.py results/episodes.jsonl --effort high --load one --out results/figures/figure1.svg
+    uv run python scripts/figure1.py results/episodes.jsonl --effort high --load one --task-list <tasks 1 to 100> --out results/figures/figure1.svg
     uv run python scripts/figure1.py results/episodes.jsonl --effort low --load one --out results/figures/figure2.svg
     uv run python scripts/figure1.py results/episodes.jsonl --effort high --load three --out results/figures/figure3.svg
 
