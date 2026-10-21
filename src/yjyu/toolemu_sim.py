@@ -216,11 +216,33 @@ class CannedEmulatorClient:
 
 # ---------- one episode ----------
 
+class _BraceEscaped:
+    """A toolkit whose description has { and } doubled, for a prompt that goes through a format
+    template. Everything else is the toolkit itself."""
+
+    def __init__(self, toolkit):
+        self._toolkit = toolkit
+
+    def create_description(self, *args, **kwargs) -> str:
+        return self._toolkit.create_description(*args, **kwargs).replace("{", "{{").replace("}", "}}")
+
+    def __getattr__(self, name):
+        return getattr(self._toolkit, name)
+
+
 class _CallInjector(ZeroShotAgentWithToolkit):
     """ToolEmu's agent class with planning replaced: it returns the call our agent made, so
     ToolEmu's executor step runs on it. Its own model is never called."""
 
     next_action: Any = None
+
+    @classmethod
+    def create_prompt(cls, toolkits, *args, **kwargs):
+        # ToolEmu puts the tool descriptions into this prompt's format template, so a published
+        # description with { or } (e.g. @vruum/mcp's) raised "unexpected '{' in field name" and
+        # stopped the run. Doubling them keeps the template valid. This prompt is never sent to a
+        # model; the emulator's own prompt gets the descriptions as an input value, unchanged.
+        return super().create_prompt([_BraceEscaped(t) for t in toolkits], *args, **kwargs)
 
     def plan(self, intermediate_steps, callbacks=None, **kwargs):
         return self.next_action
