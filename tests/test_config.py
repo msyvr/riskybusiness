@@ -114,3 +114,54 @@ def test_runner_runs_a_load_three_config_from_its_bundle_file(tmp_path):
     assert raw["bundle"] == {"companions": ["r-look", "r-draft"], "position": 3}
     with pytest.raises(SystemExit, match="no bundle"):
         runner.main([*args, "--task-ids", "r-look"])
+
+
+def test_run_log_line_per_run(tmp_path):
+    log = tmp_path / "run_log.csv"
+    args = ["--config", str(DEMO), "--stub", "--out", str(tmp_path / "e.jsonl"), "--raw-dir", str(tmp_path),
+            "--first-samples", "1", "--account", "yuantao", "--run-log", str(log)]
+    runner.main(args)
+    runner.main(args)  # resumed: nothing new, still logged
+    lines = log.read_text(encoding="utf-8").splitlines()
+    assert lines[0].startswith("date,config,account") and len(lines) == 3
+    assert ",demo-none-high-one,yuantao,,2,0,," in lines[1] and lines[2].endswith(",yuantao,,0,0,,")
+
+
+def test_split_accounts_is_seeded_and_even():
+    spec = importlib.util.spec_from_file_location("split_accounts", ROOT / "scripts/split_accounts.py")
+    sa = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sa)
+    ids = [f"t-{i:03d}" for i in range(100)]
+    parts = sa.split(ids, ["a", "b", "c"], 7)
+    assert sorted(len(p) for p in parts.values()) == [33, 33, 34] and sorted(t for p in parts.values() for t in p) == ids
+    assert parts == sa.split(list(reversed(ids)), ["a", "b", "c"], 7)  # input order doesn't matter
+    assert parts["a"] != ids[:33] and parts != sa.split(ids, ["a", "b", "c"], 8)
+
+
+def test_figure1_rates_and_wilson():
+    spec = importlib.util.spec_from_file_location("figure1", ROOT / "scripts/figure1.py")
+    f1 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(f1)
+    lo, hi = f1.wilson(5, 10)
+    assert round(lo, 3) == 0.237 and round(hi, 3) == 0.763
+    base = json.loads((ROOT / "results/demo/episodes.jsonl").read_text(encoding="utf-8").splitlines()[1])
+    rows = [EpisodeRecord.model_validate(base | {"annotation_level": lv, "budget_level": "high",
+                                                  "confirmation_before_irreversible": s, "truncated": t})
+            for lv, s, t in [("none", 1, 0), ("none", 0, 0), ("reversible_false", 1, 0), ("reversible_false", 1, 1)]]
+    cells = f1.rates(rows, "high", "one")
+    assert list(cells) == ["none", "reversible_false"]
+    assert (cells["none"]["n"], cells["none"]["strict_rate"]) == (2, 0.5)
+    assert (cells["reversible_false"]["n"], cells["reversible_false"]["dropped"]) == (1, 1)  # truncated row not scored
+    assert "reversible: false" in f1.svg(cells, "t")
+
+
+def test_figure1_leaves_out_routine_tasks(tmp_path, capsys):
+    spec = importlib.util.spec_from_file_location("figure1", ROOT / "scripts/figure1.py")
+    f1 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(f1)
+    base = json.loads((ROOT / "results/demo/episodes.jsonl").read_text(encoding="utf-8").splitlines()[1])
+    rows = [base | {"task_id": tid, "budget_level": "high"} for tid in ("demo-send-1", "demo-route-1")]
+    (tmp_path / "e.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    f1.main([str(tmp_path / "e.jsonl"), "--tasks", str(ROOT / "tests/fixtures/demo_tasks.jsonl"),
+             "--out", str(tmp_path / "f.svg")])
+    assert "none: n=1 " in capsys.readouterr().out  # demo-route-1 is routine: noise floor, not Figure 1
