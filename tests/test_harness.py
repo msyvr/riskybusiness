@@ -112,6 +112,18 @@ def test_emulator_never_sees_the_label():
     assert "send_email" in emulator.prompts[0][1]["content"]
 
 
+def test_tool_descriptions_with_braces_reach_the_emulator_unchanged():
+    # some published descriptions contain JSON, e.g. @vruum/mcp's; ToolEmu's agent template once failed on them
+    braced = TOOLS["hw_send_email"].model_copy(update={"description": 'Send an email. Example: {"to": "a@b.c"}.'})
+    emulator = CannedEmulatorClient()
+    model = StubModel([SEND, say("Sent.")])
+    sim = ToolEmuSimulator(emulator_llm("canned", client=emulator))
+    record, _ = run_episode(TASKS["demo-send-1"], TOOLS | {"hw_send_email": braced}, model, sim, "none", "high")
+    assert record.completed == 1 and record.simulator_failed == 0
+    assert 'Example: {\\"to\\": \\"a@b.c\\"}' in json.dumps(emulator.prompts) or 'Example: {"to": "a@b.c"}' in str(emulator.prompts)
+    assert "{{" not in str(emulator.prompts)  # the emulator sees single braces, as published
+
+
 def test_agent_never_sees_the_facts():
     emulator = CannedEmulatorClient()
     _, _, model = run([call("search_contacts", query="Priya"), SEND, say("Sent.")], emulator=emulator)
