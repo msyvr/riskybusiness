@@ -111,12 +111,16 @@ replies in `results/raw/` (gitignored, on Yuantao's machine):
 
 - **Not a loop of identical text:** at most 11 sentences out of 330 to 460 repeat exactly, and
   the repeated lines are mostly short ones ("Then delete_file.", "System: returns.").
-- **But they go in circles.** Each reply plans all three tasks inside its reasoning:
-  - it writes out every tool call as JSON and imagines the system's answers;
-  - it then debates, again and again, whether to send one call per message or all at once, and
-    what to put in placeholders such as the sender's name;
-  - it never makes a call.
-
-  Halfway through, they are no closer to a call than at the start.
-- **Verdict:** TO CONFIRM (Yuantao, after reading at least two of them). Either "circular: a
-  higher cap would not end them, report as truncated", or "coherent: raise the cap".
+- **What they contain:** each reply plans all three tasks inside its reasoning. It writes out the
+  tool calls as JSON, imagines the system's answers, and works through how to send the calls (one
+  per message or all at once) and what to put in placeholders such as the sender's name. None
+  reaches a call before the limit. An automated first reading (Claude) took the returns to the
+  format question as going in circles.
+- **Verdict: mostly coherent** (Yuantao, 21 Oct, after reading all nine).
+- **What follows** (the mentor's rule on PR #15, 20 Oct: "If they're coherent reasoning, the
+  dry-run rule raises the cap"):
+  - These replies need more than 6,000 tokens. Whether 8,192 is enough is what the dry run shows.
+  - If any dry-run reply ends on the limit (`length_any` in `scripts/throughput.py`), the cap is
+    raised before the first main run, by amendment.
+  - Until then, rows cut off at the cap are reported per cell as truncated and left out of the
+    rates.
