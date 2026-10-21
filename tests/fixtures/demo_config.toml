@@ -1,0 +1,10 @@
+# Demo condition on the stand-in tools and demo tasks; for stub runs and tests, not real results.
+condition = "demo-none-high-one"
+annotation_level = "none"
+effort = "high"
+load_level = "one"
+task_file = "tests/fixtures/demo_tasks.jsonl"
+tool_files = ["tests/fixtures/standin_tools.jsonl"]
+sample_count = 3
+model_id = "openai/gpt-oss-20b"
+provider = "nvidia"

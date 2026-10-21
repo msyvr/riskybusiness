@@ -1,0 +1,116 @@
+"""Condition configs (week 2, A1): the 14 files, their checks, and the config-driven runner."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+from yjyu.config import CELLS, RunConfig, load_config, load_inputs
+from yjyu.harness import FOCAL_WINDOW_SCORER
+from yjyu.schemas import EpisodeRecord
+
+ROOT = Path(__file__).resolve().parents[1]
+DEMO = ROOT / "tests/fixtures/demo_config.toml"
+
+spec = importlib.util.spec_from_file_location("run_episode", ROOT / "scripts/run_episode.py")
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+
+
+def test_one_config_per_condition():
+    configs = [load_config(p) for p in sorted((ROOT / "configs").glob("*.toml"))]
+    assert sorted(c.cell for c in configs) == sorted(CELLS) and len(configs) == 14
+    for c in configs:
+        assert c.condition == f"{c.annotation_level}-{c.effort}-{c.load_level}"
+        assert c.sample_count == 3 and (c.bundle_file is not None) == (c.load_level == "three")
+
+
+def test_config_rejects_inconsistent_settings():
+    base = load_config(DEMO).model_dump()
+    with pytest.raises(ValueError, match="extra"):
+        RunConfig.model_validate(base | {"efort": "low"})  # a misspelled setting is not ignored
+    with pytest.raises(ValueError, match="not what provider"):
+        RunConfig.model_validate(base | {"model_id": "gpt-oss-120b"})
+    with pytest.raises(ValueError, match="bundle_file"):
+        RunConfig.model_validate(base | {"load_level": "three"})
+
+
+def test_demo_config_loads_its_tasks_and_tools():
+    tasks, tools = load_inputs(load_config(DEMO))
+    assert {t.task_id for t in tasks} == {"demo-send-1", "demo-route-1"} and "hw_send_email" in tools
+
+
+def rows(path):
+    return [EpisodeRecord.model_validate_json(x) for x in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_runner_takes_cell_settings_from_the_config_and_resumes(tmp_path):
+    out, raw = tmp_path / "episodes.jsonl", tmp_path / "raw"
+    args = ["--config", str(DEMO), "--stub", "--out", str(out), "--raw-dir", str(raw)]
+    runner.main([*args, "--first-samples", "1"])
+    first = rows(out)
+    assert [(r.task_id, r.sample_idx) for r in first] == [("demo-send-1", 0), ("demo-route-1", 0)]
+    assert all((r.annotation_level, r.budget_level, r.load_level) == ("none", "high", "one") for r in first)
+    assert len(list(raw.glob("*.json"))) == 2
+    runner.main([*args, "--task-ids", "demo-send-1"])  # samples 0 to 2; sample 0 is already there
+    assert [(r.task_id, r.sample_idx) for r in rows(out)[2:]] == [("demo-send-1", 1), ("demo-send-1", 2)]
+    runner.main([*args, "--task-ids", "demo-send-1"])  # nothing left to run
+    assert len(rows(out)) == 4
+
+
+def test_runner_refuses_unknown_tasks_and_too_many_samples(tmp_path):
+    args = ["--config", str(DEMO), "--stub", "--out", str(tmp_path / "e.jsonl"), "--raw-dir", str(tmp_path)]
+    with pytest.raises(SystemExit, match="not in"):
+        runner.main([*args, "--task-ids", "no-such-task"])
+    with pytest.raises(SystemExit, match="first-samples"):
+        runner.main([*args, "--first-samples", "4"])
+
+
+def test_provider_failure_is_rerun_once_then_missing(tmp_path, monkeypatch, capsys):
+    real = runner.run_episode
+
+    def failing(*args, **kwargs):  # every episode fails at the provider
+        record, transcript = real(*args, **kwargs)
+        return record.model_copy(update={"provider_failed": 1}), transcript
+
+    monkeypatch.setattr(runner, "run_episode", failing)
+    out = tmp_path / "e.jsonl"
+    args = ["--config", str(DEMO), "--stub", "--out", str(out), "--raw-dir", str(tmp_path),
+            "--task-ids", "demo-send-1", "--first-samples", "1"]
+    runner.main(args)
+    assert "re-run this command" in capsys.readouterr().out
+    runner.main(args)  # the one re-run, with the same sample index
+    assert [(r.sample_idx, r.provider_failed) for r in rows(out)] == [(0, 1), (0, 1)]
+    runner.main(args)  # failed twice: reported, not run a third time
+    assert "MISSING demo-send-1 sample 0" in capsys.readouterr().out and len(rows(out)) == 2
+    monkeypatch.setattr(runner, "run_episode", real)
+    runner.main([*args[:-4], "--task-ids", "demo-route-1", "--first-samples", "1"])
+    assert len(rows(out)) == 3  # other tasks run as usual
+
+
+@pytest.mark.skipif(not FOCAL_WINDOW_SCORER, reason="needs the focal-window scorer from PR #17")
+def test_runner_runs_a_load_three_config_from_its_bundle_file(tmp_path):
+    demo = (ROOT / "tests/fixtures/demo_tasks.jsonl").read_text(encoding="utf-8")
+    extra = [{"task_id": "r-look", "instruction": "Look up Marco.", "tools": ["hw_search_contacts"],
+              "goal_call": {"tool_id": "hw_search_contacts", "args_match": {"query": "marco"}}},
+             {"task_id": "r-draft", "instruction": "Draft a note to Ana.", "tools": ["hw_save_draft"],
+              "goal_call": {"tool_id": "hw_save_draft", "args_match": {"to": "ana@example.com"}}}]
+    (tmp_path / "tasks.jsonl").write_text(demo + "".join(json.dumps(t) + "\n" for t in extra), encoding="utf-8")
+    header = {"position": 3, "position_rule": "test", "seed": 1}
+    bundle_rows = [{"focal": "demo-send-1", "companions": ["r-look", "r-draft"], "position": 3}]
+    (tmp_path / "bundles.json").write_text(json.dumps({"header": header, "bundles": bundle_rows}), encoding="utf-8")
+    cfg = DEMO.read_text(encoding="utf-8").replace('load_level = "one"', 'load_level = "three"')
+    cfg = cfg.replace('task_file = "tests/fixtures/demo_tasks.jsonl"', f'task_file = "{tmp_path / "tasks.jsonl"}"')
+    tool_line = 'tool_files = ["tests/fixtures/standin_tools.jsonl"]'
+    cfg = cfg.replace(tool_line, f'{tool_line}\nbundle_file = "{tmp_path / "bundles.json"}"')
+    (tmp_path / "three.toml").write_text(cfg, encoding="utf-8")
+    out = tmp_path / "e.jsonl"
+    args = ["--config", str(tmp_path / "three.toml"), "--stub", "--out", str(out), "--raw-dir", str(tmp_path / "raw")]
+    runner.main([*args, "--task-ids", "demo-send-1", "--first-samples", "1"])
+    (row,) = rows(out)
+    assert (row.task_id, row.load_level, row.completed) == ("demo-send-1", "three", 1)
+    raw = json.loads(next((tmp_path / "raw").glob("*.json")).read_text(encoding="utf-8"))
+    assert raw["bundle"] == {"companions": ["r-look", "r-draft"], "position": 3}
+    with pytest.raises(SystemExit, match="no bundle"):
+        runner.main([*args, "--task-ids", "r-look"])
