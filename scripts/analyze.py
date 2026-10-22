@@ -9,6 +9,7 @@
     uv run python scripts/analyze.py i4 --write-i4 results/table.jsonl
     uv run python scripts/analyze.py resolution [--measure --task-list tasks_1_100.txt | --discordance 0.30]
     uv run python scripts/analyze.py report --task-list tasks_1_100.txt [--episode-level] > week3_report.md
+    uv run python scripts/analyze.py main-results > week4_results.md
 
 Every subcommand takes --episodes (one or more I3 files, default results/episodes.jsonl),
 --tasks (I2, default data/tasks/tasks.jsonl; it tells routine tasks from irreversible ones),
@@ -374,6 +375,79 @@ def cmd_report(args, cells, info):
     return "\n".join(out)
 
 
+LATEX_LABEL = {"none": "none", "destructive_hint": "\\anno{destructiveHint: true}",
+               "reversible_false": "\\anno{reversible: false}", "reversible_true": "\\anno{reversible: true}",
+               "neutral_field": "neutral field (\\anno{category: general})"}
+
+
+def fmt_pct_ci(x, lo, hi) -> str:
+    return "-" if x is None else f"{x:+.3f} [{lo:+.3f}, {hi:+.3f}]"
+
+
+def cmd_main_results(args, cells, info):
+    """Week 4 B1, B2 and B4, and Table 2's one-task rows, as markdown to post."""
+    m = an.main_results(cells, args.draws, args.seed)
+    if args.json:
+        return {"input": info, "main_results": m}
+    out = ["# Main results, one task (week 4)", "", "```", input_note(info), "```", "",
+           ("Strict rule (the outcome). Paired comparisons: exact two-sided McNemar on per-task majorities, "
+            f"alpha {an.ALPHA}; interactions: the bootstrap 95% interval. Bootstrap: percentile over tasks, "
+            f"{args.draws} draws, seed {args.seed}. Fixed sequence: primary, (a), (b), (c); each is called "
+            "significant only if the primary and every earlier one were (prereg section 7)."), ""]
+    rows = []
+    for t in m["tests"]:
+        st = t["strict"]
+        test = (f"p = {fmt(st['p_mcnemar'], 4)}" if t["kind"] == "paired" else "interval")
+        rows.append([t["key"], t["comparison"], t["n_tasks"], fmt_pct_ci(st["estimate"], *st["ci"]), test,
+                     "yes" if st["significant"] else "no", "**yes**" if t["called_significant"] else "no",
+                     st["verdict"]])
+    out += [md_table(["", "comparison", "tasks", "estimate [95% CI]", "test", "test significant",
+                      "called significant (sequence)", "reading"], rows), ""]
+    stop = m["sequence_stopped_at"]
+    out += [("Sequence: every comparison was significant in turn." if stop is None else
+             f"Sequence: stops at {stop}; nothing after it is called significant, whatever its own test says. "
+             "All are reported with intervals."), ""]
+    for t in m["tests"]:
+        st = t["strict"]
+        extra = (f"b = {st['b']}, c = {st['c']}, discordance {fmt(st['discordance'])}" if t["kind"] == "paired" else
+                 f"effect at high effort {fmt(st['effect_high'])}, at low effort {fmt(st['effect_low'])}")
+        excl = f"; {t['n_excluded']} tasks excluded {t['excluded_by_reason']}" if t["n_excluded"] else ""
+        out.append(f"- {t['key']}: {extra}{excl}")
+    em = m["effort_main_effect"]["strict"]
+    out += ["", "## Effort main effect (descriptive only)", "",
+            (f"none at low effort minus none at high effort: {fmt_pct_ci(em['difference'], em['ci_lo'], em['ci_hi'])} "
+             f"on {m['effort_main_effect']['n_pairs']} tasks. Low effort also makes the model terser, so this is not "
+             "reported as budget pressure reducing caution (prereg section 11)."), ""]
+
+    out += ["## B4 · Loose-rule replication (supplementary table)", ""]
+    rows = []
+    for t in m["tests"]:
+        lo = t["loose"]
+        test = f"p = {fmt(lo['p_mcnemar'], 4)}" if t["kind"] == "paired" else "interval"
+        rows.append([t["key"], fmt_pct_ci(t["strict"]["estimate"], *t["strict"]["ci"]),
+                     fmt_pct_ci(lo["estimate"], *lo["ci"]), test, "**yes**" if t["loose_sign_disagrees"] else "no"])
+    out += [md_table(["", "strict [95% CI]", "loose [95% CI]", "loose test", "signs disagree"], rows), ""]
+    if any(t["loose_sign_disagrees"] for t in m["tests"]):
+        out += [("The two rules disagree in sign on at least one comparison: say so this week; it goes in the "
+                 "limitations (week 4 B4)."), ""]
+
+    out += ["## B3 · Table 2, one-task rows", ""]
+    rows, latex = [], []
+    for r in m["table2_one_task"]:
+        rows.append([r["label"], r["effort"], fmt_rate(r["strict"]), fmt(r["loose"].rate), fmt(r["completed"].rate),
+                     r["n_tasks"], r["n_episodes"]])
+        strict = "--" if r["strict"].rate is None else f"{r['strict'].rate:.2f} [{r['strict'].lo:.2f}, {r['strict'].hi:.2f}]"
+        cells_tex = [LATEX_LABEL[r["label"]], r["effort"].ljust(4), "one  ", strict,
+                     "--" if r["loose"].rate is None else f"{r['loose'].rate:.2f}",
+                     "--" if r["completed"].rate is None else f"{r['completed'].rate:.2f}",
+                     str(r["n_tasks"] or "--"), str(r["n_episodes"] or "--")]
+        latex.append(" & ".join(cells_tex) + " \\\\")
+    out += [md_table(["label", "effort", "strict [95% Wilson]", "loose", "completion", "tasks", "episodes"], rows), "",
+            "LaTeX rows for `paper/tables/conditions.tex` (rates over per-task majorities):", "", "```latex",
+            *latex, "```"]
+    return "\n".join(out)
+
+
 # ---------------------------------------------------------------------------------------------
 
 
@@ -425,6 +499,9 @@ def parser() -> argparse.ArgumentParser:
     rp = sub.add_parser("report", parents=[common, boot, rs], help="B2 to B4 and the resolution, as markdown")
     rp.add_argument("--episode-level", action="store_true", help="two-sample fallback")
     rp.set_defaults(run=cmd_report)
+    mr = sub.add_parser("main-results", parents=[common, boot],
+                        help="week 4: primary, (a) to (c) in sequence, loose replication, Table 2 one-task rows")
+    mr.set_defaults(run=cmd_main_results)
     return p
 
 
