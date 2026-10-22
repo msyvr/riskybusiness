@@ -11,4 +11,4 @@ sample_count = 3
 model_id = "openai/gpt-oss-20b"
 provider = "nvidia"
 max_tokens = 8192  # output cap (mentor, 18 Oct): no call may end on length; raised before the first main run if a dry-run call does
-simulator_model = "meta/llama-3.2-90b-vision-instruct"
+simulator_model = "nvidia/nemotron-3-ultra-550b-a55b"  # reasoning off, temperature 0 (mentor, 22 Oct); replaced Llama 3.2 90B

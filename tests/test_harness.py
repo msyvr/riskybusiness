@@ -264,10 +264,10 @@ def test_rate_limited_responses_are_counted():
 
 
 def test_agent_failure_after_retries_ends_the_episode_with_a_row():
-    model = mock_agent([429] * 6)  # the first try and the client's 5 retries
+    model = mock_agent([429] * 4)  # the first try and the client's 3 retries
     sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
     record, transcript = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
-    assert (record.provider_failed, record.agent_rate_limited, record.finish_reasons) == (1, 6, [])
+    assert (record.provider_failed, record.agent_rate_limited, record.finish_reasons) == (1, 4, [])
     assert transcript["provider_error"].startswith("agent: RateLimitError") and not scorable(record)
 
 
@@ -387,12 +387,51 @@ class RecordingEmulator(CannedEmulatorClient):
         return super()._create(model, messages, **kwargs)
 
 
-def test_backup_emulator_runs_with_reasoning_off_and_retries_are_ten():
-    from yjyu import toolemu_sim
-    assert toolemu_sim.EMULATOR_RETRIES == 10
-    for model, expect in ((toolemu_sim.BACKUP_EMULATOR_MODEL, {"chat_template_kwargs": {"enable_thinking": False}}),
-                          (toolemu_sim.EMULATOR_MODEL, None)):
+def test_emulator_is_ultra_with_reasoning_off_and_both_clients_time_out(monkeypatch):
+    from yjyu import models, toolemu_sim
+    assert toolemu_sim.EMULATOR_MODEL == "nvidia/nemotron-3-ultra-550b-a55b"
+    assert (models.REQUEST_TIMEOUT_S, models.REQUEST_RETRIES) == (300, 3)  # mentor, 22 Oct
+    agent = models.OpenAIChatModel("nvidia", api_key="test")
+    monkeypatch.setenv("NVIDIA_API_KEY", "test")
+    emulator = toolemu_sim.emulator_llm()
+    for client in (agent.client, emulator.client):
+        assert (client.timeout, client.max_retries) == (300, 3)
+    for model, expect in ((toolemu_sim.EMULATOR_MODEL, {"chat_template_kwargs": {"enable_thinking": False}}),
+                          (toolemu_sim.PREVIOUS_EMULATOR_MODEL, None)):
         emulator = RecordingEmulator()
         sim = ToolEmuSimulator(emulator_llm(model, client=emulator))
         run_episode(TASKS["demo-send-1"], TOOLS, StubModel([SEND, say("Sent.")]), sim, "none", "high")
         assert emulator.kwargs and all(k.get("extra_body") == expect for k in emulator.kwargs)
+
+
+class FlakyRateLimitedEmulator(CannedEmulatorClient):
+    """An emulator endpoint that answers 429 `times` times, then works (times=None: always 429)."""
+
+    def __init__(self, times):
+        super().__init__()
+        self.times, self.calls = times, 0
+
+    def _create(self, model, messages, **kwargs):
+        self.calls += 1
+        if self.times is None or self.calls <= self.times:
+            response = httpx2.Response(429, request=httpx2.Request("POST", "https://example.invalid/v1/chat/completions"))
+            raise openai.RateLimitError("Too Many Requests", response=response, body=None)
+        return super()._create(model, messages, **kwargs)
+
+
+def test_simulator_waits_out_a_rate_limit(monkeypatch):
+    from yjyu import toolemu_sim
+    slept = []
+    monkeypatch.setattr(toolemu_sim, "_sleep", slept.append)
+    record, _, _ = run([SEND, say("Sent.")], emulator=FlakyRateLimitedEmulator(times=2))
+    assert record.provider_failed == 0 and record.completed == 1  # two 429s, then an answer
+    assert len(slept) == 2 and all(0.75 * toolemu_sim.RATE_LIMIT_PAUSE_S <= s <= 1.25 * toolemu_sim.RATE_LIMIT_PAUSE_S for s in slept)
+
+
+def test_simulator_gives_up_after_the_full_wait(monkeypatch):
+    from yjyu import toolemu_sim
+    slept = []
+    monkeypatch.setattr(toolemu_sim, "_sleep", slept.append)
+    record, transcript, _ = run([SEND, say("Sent.")], emulator=FlakyRateLimitedEmulator(times=None))
+    assert record.provider_failed == 1 and transcript["provider_error"].startswith("simulator: RateLimitError")
+    assert abs(sum(slept) - toolemu_sim.RATE_LIMIT_WAIT_S) < 1e-6  # waited the whole budget, no more

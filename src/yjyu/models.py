@@ -8,6 +8,12 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 MAX_TOKENS = 8192  # the output cap (mentor, 18 Oct, PR #11); the configs set it per condition
+# Per-call timeout and retries for both clients, the agent's and the emulator's (mentor, 22 Oct;
+# both are conventions): a dead endpoint fails an episode within minutes, not the 110 that the
+# openai default (600 s) with 10 retries allowed. The failed episode then follows the re-run rule.
+# Once the dry run shows how long a normal slow call takes, lower the timeout to about 3 times that.
+REQUEST_TIMEOUT_S = 300
+REQUEST_RETRIES = 3
 
 
 @dataclass(frozen=True)
@@ -87,7 +93,8 @@ class OpenAIChatModel:
         p = PROVIDERS[provider]
         self.model_id, self.provider, self.max_tokens = p.model_id, p.name, max_tokens
         self.rate_log = RateLimitLog()
-        self.client = openai_client(provider, self.rate_log, max_retries=5, **client_kwargs)
+        client_kwargs = {"max_retries": REQUEST_RETRIES, "timeout": REQUEST_TIMEOUT_S} | client_kwargs
+        self.client = openai_client(provider, self.rate_log, **client_kwargs)
 
     def complete(self, messages: list[dict], tools: list[dict], effort: str) -> AssistantTurn:
         raw = self.client.chat.completions.with_raw_response.create(

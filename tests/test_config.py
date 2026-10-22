@@ -119,12 +119,14 @@ def test_runner_runs_a_load_three_config_from_its_bundle_file(tmp_path):
 def test_run_log_line_per_run(tmp_path):
     log = tmp_path / "run_log.csv"
     args = ["--config", str(DEMO), "--stub", "--out", str(tmp_path / "e.jsonl"), "--raw-dir", str(tmp_path),
-            "--first-samples", "1", "--account", "yuantao", "--run-log", str(log)]
+            "--first-samples", "1", "--account", "yuantao", "--run-log", str(log), "--processes", "4"]
     runner.main(args)
     runner.main(args)  # resumed: nothing new, still logged
-    lines = log.read_text(encoding="utf-8").splitlines()
-    assert lines[0].startswith("date,config,account") and len(lines) == 3
-    assert ",demo-none-high-one,yuantao,,2,0,," in lines[1] and lines[2].endswith(",yuantao,,0,0,,")
+    import csv
+    rows = list(csv.DictReader(log.open(encoding="utf-8")))
+    assert [r["rows_written"] for r in rows] == ["2", "0"] and all(r["provider_failed"] == "0" for r in rows)
+    assert {(r["config"], r["account"], r["processes"]) for r in rows} == {("demo-none-high-one", "yuantao", "4")}
+    assert all(r["simulator"] == load_config(DEMO).simulator_model for r in rows)
 
 
 def test_split_accounts_is_seeded_and_even():

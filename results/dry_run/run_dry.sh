@@ -20,6 +20,7 @@ stub=(); [ -n "${STUB:-}" ] && stub=(--stub --raw-dir "$out/raw")
 cells=("$@"); [ $# -eq 0 ] && cells=($(ls results/dry_run/configs | sed 's/\.toml$//'))
 mkdir -p "$out/lists"
 split -l 5 results/dry_run/tasks.txt "$out/lists/part-"
+processes=$(( $(ls "$out"/lists/part-* | wc -l) * wave ))  # runner processes on the account at once (run log)
 n=0
 for cell in "${cells[@]}"; do
     if [ "$n" -gt 0 ] && [ $((n % wave)) -eq 0 ]; then wait; fi  # next wave once this one finishes
@@ -27,7 +28,7 @@ for cell in "${cells[@]}"; do
     for part in "$out"/lists/part-*; do
         uv run python scripts/run_episode.py --config "results/dry_run/configs/$cell.toml" \
             --task-list "$part" --first-samples 1 --out "$out/$account-$cell-$(basename "$part").jsonl" \
-            --account "$account" --run-log "$out/run_log.csv" ${stub[@]+"${stub[@]}"} > "$out/log-$cell-$(basename "$part").log" 2>&1 &
+            --account "$account" --processes "$processes" --run-log "$out/run_log.csv" ${stub[@]+"${stub[@]}"} > "$out/log-$cell-$(basename "$part").log" 2>&1 &
     done
 done
 wait
