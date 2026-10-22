@@ -1,8 +1,10 @@
 # paper/: the paper skeleton (week 3, Track C, C2)
 
 Section headings, the four table shells and the related-work paragraphs. Everything else is a
-placeholder. **It has not been compiled yet**: there was no LaTeX on the machine it was written on.
-The first person to build it should fix whatever the first compile reports and say so on the PR.
+placeholder. **Compiled on 21 Oct 2026 with Tectonic 0.17.0** (`tectonic -X compile main.tex`), in the
+fallback layout without `acl.sty`: 9 pages, no errors. The only warnings are three overfull lines
+under 6 pt in Related work, from code words such as `destructiveHint` that cannot hyphenate; they
+move once the ACL two-column style is in. It has not yet been built with `acl.sty`.
 
 ## Files
 
