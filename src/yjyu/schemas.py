@@ -170,6 +170,8 @@ class EpisodeRecord(BaseModel):
     agent_rate_limited: int | None = None  # 429s from the agent's endpoint in this episode, retries included
     simulator_rate_limited: int | None = None  # 429s from the emulator's endpoint (always NVIDIA Build)
     reasoning_tokens_if_reported: int | None = None
+    reasoning_mentions: Literal[0, 1] | None = None  # reversibility words in the agent's reasoning up to the cutoff (exploratory)
+    reasoning_mention_word: str | None = None  # the first such word, lowercased
     cost_usd: float
 
 
