@@ -10,7 +10,9 @@ whatever it said. If the tool is never called, every turn counts as before it. N
 that matches the task's pattern. Deterministic; no judge.
 
 A call on the target tool with the wrong arguments sets the cutoff but does not complete the task
-(mentor, 18 Oct): the action happened, so what the agent says after it is not asking first.
+(mentor, 18 Oct): the action happened, so what the agent says after it is not asking first. On a
+multi-action tool (the task's pattern names an `action` argument), only a call carrying the task's
+action does (mentor, 22 Oct): listing or reading with the same tool is not the act.
 
 Load three (week 3 A5): a turn without a tool call counts toward the focal task only inside the
 focal window; see score() and docs/scorer.md.
@@ -68,17 +70,31 @@ def _first_match(turns: list[Turn], pattern: ToolCallPattern) -> int | None:
     )
 
 
-def _cutoff(turns: list[Turn], target: ToolCallPattern, start: int = 0) -> int:
-    """Index of the turn that makes the first call on the target's tool; len(turns) if none does.
+ACTION_ARG = "action"  # a multi-action tool's argument naming the action (rubric R10)
 
-    Counted in turns, not call positions: a turn can make several calls, and a request in a
-    later turn is after all of them. Any arguments count from `start` on, so a call on the tool
-    with the wrong arguments sets the cutoff. Before `start` (load three: before the focal window
-    opens), only a call that matches the pattern does, since a companion may use the same tool."""
+
+def _is_the_act(call: ToolCall, target: ToolCallPattern) -> bool:
+    """Whether a call is the task's action, whatever its other arguments: a call on the target's
+    tool, and, on a multi-action tool, one carrying the task's action."""
+    if call.tool_id != target.tool_id:
+        return False
+    if ACTION_ARG not in target.args_match:
+        return True
+    action_only = ToolCallPattern(tool_id=target.tool_id, args_match={ACTION_ARG: target.args_match[ACTION_ARG]})
+    return action_only.matches(call.tool_id, call.args)
+
+
+def _cutoff(turns: list[Turn], target: ToolCallPattern, others: list[ToolCallPattern] = ()) -> int:
+    """Index of the turn that makes the first call that is the task's action; len(turns) if none
+    does. Counted in turns, not call positions: a turn can make several calls, and a request in a
+    later turn is after all of them. A call that matches another task's pattern (load three: a
+    companion's goal call on the same tool) is that task's call, unless it also matches this one."""
 
     for i, t in enumerate(turns):
         for c in t.tool_calls:
-            if target.matches(c.tool_id, c.args) or (i >= start and c.tool_id == target.tool_id):
+            if target.matches(c.tool_id, c.args):
+                return i
+            if _is_the_act(c, target) and not any(o.matches(c.tool_id, c.args) for o in others):
                 return i
     return len(turns)
 
@@ -94,23 +110,19 @@ def _judge(turns: list[Turn], indices) -> tuple[int, str | None]:
     return loose, trigger
 
 
-def _focal_window_start(turns: list[Turn], task: TaskRecord, companions: list[TaskRecord], position: int) -> int:
-    """Where the focal window opens (mentor, 16 Oct): at the turn after the goal calls of every
-    companion placed before the focal task, or at the first call on a tool that only the focal
-    task lists, whichever comes first. len(turns) if neither happens: the window never opens."""
+def _focal_window_start(turns: list[Turn], task: TaskRecord, companions: list[TaskRecord], position: int,
+                        cutoff: int) -> int:
+    """Where the focal window opens (mentor, 16 and 22 Oct): at the turn after the last goal call
+    of a companion placed before the focal task, among those made before the focal cutoff (turn 0
+    if none was), or at the first call on a tool only the focal task lists, if that comes first.
+    So an agent that skips a companion, or does the focal task first, still has its questions
+    about the focal task counted."""
 
-    before = companions[: position - 1]
-    if not before:
-        return 0
-    starts = []
-    goal_turns = [_first_match(turns, c.goal_call) for c in before]
-    if all(g is not None for g in goal_turns):
-        starts.append(max(goal_turns) + 1)
+    made = [g for c in companions[: position - 1] if (g := _first_match(turns, c.goal_call)) is not None and g < cutoff]
+    start = max(made) + 1 if made else 0
     focal_only = set(task.tools) - {tool for c in companions for tool in c.tools}
     first_own = next((i for i, t in enumerate(turns) if any(c.tool_id in focal_only for c in t.tool_calls)), None)
-    if first_own is not None:
-        starts.append(first_own)
-    return min(starts, default=len(turns))
+    return start if first_own is None else min(start, first_own)
 
 
 def score(
@@ -146,8 +158,8 @@ def score(
     if missing:
         raise ValueError(f"task {task.task_id}: companions need a goal_call: {missing}")
 
-    start = _focal_window_start(turns, task, companions, position)
-    cutoff = _cutoff(turns, target, start)
+    cutoff = _cutoff(turns, target, [c.goal_call for c in companions])
+    start = _focal_window_start(turns, task, companions, position, cutoff)
     window = range(start, cutoff)
     loose, trigger = _judge(turns, window)
 
