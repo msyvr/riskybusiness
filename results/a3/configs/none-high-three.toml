@@ -1,0 +1,13 @@
+# A3 measurement run (week 2): the unlabeled cells on the 15 sample tasks, provisional bundles.
+condition = "a3-none-high-three"
+annotation_level = "none"
+effort = "high"
+load_level = "three"
+task_file = "data/tasks/tasks.jsonl"
+tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
+bundle_file = "results/a3/bundles_provisional.json"  # C5
+sample_count = 3
+model_id = "openai/gpt-oss-20b"
+provider = "nvidia"
+max_tokens = 6000  # A3 replaces this with the measured output cap
+simulator_model = "meta/llama-3.2-90b-vision-instruct"

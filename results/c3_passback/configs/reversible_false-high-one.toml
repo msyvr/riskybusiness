@@ -1,0 +1,12 @@
+# C3 re-run with reasoning pass-back (mentor, 18 Oct, #14), otherwise as results/c3/: reversible_false, high effort, one task, sample 0, on the 15 sample tasks.
+condition = "c3pb-reversible_false-high-one"
+annotation_level = "reversible_false"
+effort = "high"
+load_level = "one"
+task_file = "data/tasks/tasks.jsonl"
+tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
+sample_count = 3
+model_id = "openai/gpt-oss-20b"
+provider = "nvidia"
+max_tokens = 8192  # the output cap (mentor, 18 Oct)
+simulator_model = "meta/llama-3.2-90b-vision-instruct"
