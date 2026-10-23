@@ -1,0 +1,5 @@
+load,effort,rows,agent_calls_per_episode,simulator_calls_per_episode,output_tokens_per_episode_mean,output_tokens_per_episode_median,agent_calls,longest_call_tokens,calls_ended_on_length,episodes_truncated,provider_failed,episodes_with_leaked_tool_name,scorable,completed_of_scorable,minutes_per_episode_median
+one,low,25,4.6,2.8,261,220,114,247,0,0,0,5,25,24,5.7
+one,high,25,4.3,2.7,1448,1021,108,2730,0,0,0,4,25,24,4.9
+three,low,25,12.3,6.4,726,628,308,230,0,0,0,17,25,16,23.7
+three,high,26,7.4,3.8,8842,6051.5,193,6000,9,9,1,11,16,8,22.3
