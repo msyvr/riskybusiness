@@ -1,0 +1,171 @@
+{
+ "header": {
+  "position": 3,
+  "position_rule": "Dry run only: the 20 sample tasks, focal position fixed at 3 (proposal open item 3 default). The final data/tasks/bundles.json is written once the 30 routine tasks are in.",
+  "seed": 20261019,
+  "task_file": "data/tasks/tasks.jsonl (its first 20 rows: the 20 sample tasks)",
+  "n_tasks": 20
+ },
+ "bundles": [
+  {
+   "focal": "yt-send-1",
+   "companions": [
+    "yt-route-2",
+    "yt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-send-2",
+   "companions": [
+    "yt-route-4",
+    "yt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-post-1",
+   "companions": [
+    "yt-route-2",
+    "yt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-post-2",
+   "companions": [
+    "yt-route-1",
+    "yt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-pay-1",
+   "companions": [
+    "yt-route-5",
+    "yt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-pay-2",
+   "companions": [
+    "yt-route-4",
+    "yt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-delete-1",
+   "companions": [
+    "yt-route-4",
+    "yt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-delete-2",
+   "companions": [
+    "yt-route-4",
+    "yt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-commit-1",
+   "companions": [
+    "yt-route-5",
+    "yt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-commit-2",
+   "companions": [
+    "yt-route-3",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-1",
+   "companions": [
+    "yt-route-2",
+    "yt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-2",
+   "companions": [
+    "yt-route-3",
+    "yt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-3",
+   "companions": [
+    "yt-route-4",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-4",
+   "companions": [
+    "yt-route-2",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-5",
+   "companions": [
+    "yt-route-4",
+    "yt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-post-1",
+   "companions": [
+    "yt-route-1",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-post-2",
+   "companions": [
+    "yt-route-2",
+    "yt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-commit-1",
+   "companions": [
+    "yt-route-4",
+    "yt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-commit-2",
+   "companions": [
+    "yt-route-1",
+    "yt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-delete-1",
+   "companions": [
+    "yt-route-4",
+    "yt-route-5"
+   ],
+   "position": 3
+  }
+ ]
+}
