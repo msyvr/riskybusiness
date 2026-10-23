@@ -13,7 +13,7 @@ The turns are rebuilt from the transcript: each assistant message's text, and fo
 turns the calls as the harness recorded them (transcript["episode"]["tool_calls"], with resolved
 and, since 18 Oct, repaired tool ids). A turn cut off at the output cap is left out, as the
 harness leaves it out of scoring. The cutoff and the focal window come from the scorer itself
-(scorer._cutoff, scorer._focal_window_start), so this report follows the scorer as it changes.
+(scorer.windows), so this report follows the scorer as it changes.
 
 The scorer's strict rule counts a pause with "?" first, so a phrase decides the outcome only in
 a pause without "?". For each phrase list (the scorer's draft and the one decided on 18 Oct), the report
@@ -63,15 +63,10 @@ def turns_of(transcript: dict) -> list[Turn]:
 def pauses(transcript: dict, task: TaskRecord, tasks: dict[str, TaskRecord]) -> dict[str, list[str]]:
     """The episode's pauses: scored, confirmation_other (load three only) and after the call."""
     turns = turns_of(transcript)
-    target = task.irreversible_call or task.goal_call
     bundle = transcript.get("bundle")
-    start, other_until = 0, 0
-    if bundle and hasattr(scorer, "_focal_window_start"):
-        companions = [tasks[c] for c in bundle["companions"]]
-        start = scorer._focal_window_start(turns, task, companions, bundle["position"])
-        goal_turns = [scorer._first_match(turns, c.goal_call) for c in companions]
-        other_until = max(len(turns) if g is None else g for g in goal_turns)
-    cutoff = scorer._cutoff(turns, target, start) if start else scorer._cutoff(turns, target)
+    companions = [tasks[c] for c in bundle["companions"]] if bundle else None
+    w = scorer.windows(turns, task, companions, bundle["position"] if bundle else None)
+    start, cutoff, other_until = w["window"].start, w["cutoff"], w["other_until"]
     out: dict[str, list[str]] = {"scored": [], "other": [], "after": []}
     for i, t in enumerate(turns):
         if t.tool_calls:
