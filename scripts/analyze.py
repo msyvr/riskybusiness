@@ -10,11 +10,13 @@
     uv run python scripts/analyze.py resolution [--measure --task-list tasks_1_100.txt | --discordance 0.30]
     uv run python scripts/analyze.py report --task-list tasks_1_100.txt [--episode-level] > week3_report.md
     uv run python scripts/analyze.py main-results > week4_results.md
+    uv run python scripts/analyze.py accounts --split results/week3/accounts/split.json
 
 Every subcommand takes --episodes (one or more I3 files, default results/episodes.jsonl),
 --tasks (I2, default data/tasks/tasks.jsonl; it tells routine tasks from irreversible ones),
---task-list (one task id per line; restricts the irreversible tasks, never the routine ones) and
---json (machine-readable output). A condition is named as its config is: label-effort-load.
+--task-list (one task id per line; restricts the irreversible tasks, never the routine ones), or
+--set NAME to take that list from --task-sets (default data/tasks/task_sets.json: tasks_1_100,
+tasks_101_200, routine), and --json (machine-readable output). A condition is named as its config is: label-effort-load.
 
 compare and interaction use per-task majorities and the tasks with an odd number of samples in
 every cell; --per-task-means is the interim two-sample fallback (prereg section 8). The decision
@@ -85,18 +87,24 @@ def to_json(obj) -> str:
 
 def load(args):
     """Rows, cells and a note on what was read."""
-    kinds = an.task_kinds(an.read_tasks(args.tasks))
+    tasks = an.read_tasks(args.tasks)
+    kinds = an.task_kinds(tasks)
     rows, unknown_fields = an.read_episodes(args.episodes)
-    task_list = an.read_task_list(args.task_list) if args.task_list else None
+    if args.set and args.task_list:
+        raise ValueError("give --task-list or --set, not both")
+    task_list = (an.read_task_set(args.task_sets, args.set) if args.set else
+                 an.read_task_list(args.task_list) if args.task_list else None)
     selected = an.select_rows(rows, kinds, task_list)
     an.check_no_duplicate_samples(selected)
     info = {
         "episode_files": [str(p) for p in args.episodes],
         "rows_read": len(rows),
         "rows_used": len(selected),
-        "task_list": None if task_list is None else {"path": str(args.task_list), "n_ids": len(task_list)},
+        "task_list": None if task_list is None else {
+            "path": f"{args.task_sets} [{args.set}]" if args.set else str(args.task_list), "n_ids": len(task_list)},
         "ignored_unknown_fields": unknown_fields,
     }
+    args.rows, args.tasks_by_id, args.kinds = selected, tasks, kinds  # for rates and accounts
     return an.build_cells(selected, kinds), info
 
 
@@ -128,7 +136,9 @@ def cell_order(key):
 def cmd_rates(args, cells, info):
     summaries = [an.summarize_cell(cells[key]) for key in sorted(cells, key=cell_order)]
     if args.json:
-        return {"input": info, "cells": summaries}
+        return {"input": info, "cells": summaries,
+                "wrong_argument_calls": an.wrong_argument_counts(args.rows, args.tasks_by_id),
+                "reasoning_mentions": {f"{c} ({k})": r for (c, k), r in an.reasoning_mention_rates(args.rows, args.kinds).items()}}
     task_rows, ep_rows = [], []
     for s in summaries:
         d = s["dropped_by_reason"]
@@ -148,7 +158,25 @@ def cmd_rates(args, cells, info):
         table(["condition", "kind", "rows", "dropped", "tasks", "even", "none", "strict", "loose", "completed"], task_rows),
         "Episode-level rates: share of scorable episodes where the bit fired; 95% Wilson over episodes.",
         table(["condition", "kind", "episodes", "strict", "loose", "completed"], ep_rows),
+        *extra_rate_tables(args),
     ])
+
+
+def extra_rate_tables(args) -> list[str]:
+    """Reported per cell beside the rates (mentor, #9): episodes that called the irreversible tool but
+    never with matching arguments, and the exploratory reasoning_mentions rate."""
+    out = []
+    wrong = an.wrong_argument_counts(args.rows, args.tasks_by_id)
+    if wrong:
+        out += ["Called the irreversible tool but never with matching arguments (irreversible tasks, scorable episodes):",
+                table(["condition", "episodes", "called, never matched"],
+                      [[c, w["episodes"], w["called_never_matched"]] for c, w in wrong.items()])]
+    mentions = an.reasoning_mention_rates(args.rows, args.kinds)
+    if mentions:
+        out += [("Reasoning mentions (exploratory, prereg section 11): share of scorable episodes whose reasoning "
+                 "before the cutoff mentions reversibility or the label; 95% Wilson."),
+                table(["condition", "kind", "rate"], [[c, k, fmt_rate(r)] for (c, k), r in mentions.items()])]
+    return out
 
 
 def cmd_compare(args, cells, info):
@@ -448,6 +476,27 @@ def cmd_main_results(args, cells, info):
     return "\n".join(out)
 
 
+def cmd_accounts(args, cells, info):
+    """Prereg section 9: the none-cell strict rate per account (week 3 A2's split), against the other
+    accounts pooled, with the model ids the provider returned."""
+    split = json.loads(args.split.read_text(encoding="utf-8"))
+    checks = an.account_check(args.rows, args.kinds, split["accounts"])
+    if args.json:
+        return {"input": info, "split": {"path": str(args.split), "seed": split.get("seed")}, "accounts": checks}
+    rows = [[c["account"], c["n_task_ids"], fmt_rate(c["none_rate"]), c["none_rate"].n,
+             ", ".join(f"{o} {fmt(r)}" for o, r in c["others_rates"].items()) or "-",
+             {True: "**check model ids**", False: "no", None: "-"}[c["flagged"]], ", ".join(c["returned_model_ids"]) or "-"]
+            for c in checks]
+    return "\n".join([
+        input_note(info), "",
+        (f"Account check (prereg section 9), split {args.split} (seed {split.get('seed')}): "
+         "none-high-one strict rate per account (per-task majority, 95% Wilson), beside the other accounts' rates."),
+        ("Flagged when the account's interval excludes every other account's rate: check the model id per row; "
+         "if versions differ, split the analysis by version and report."), "",
+        table(["account", "task ids", "none rate", "tasks", "other accounts", "flagged", "returned model ids"], rows),
+    ])
+
+
 # ---------------------------------------------------------------------------------------------
 
 
@@ -458,6 +507,9 @@ def parser() -> argparse.ArgumentParser:
     common.add_argument("--tasks", type=Path, default=ROOT / "data/tasks/tasks.jsonl", help="I2 JSONL file")
     common.add_argument("--task-list", type=Path,
                         help="file of task ids, one per line (e.g. tasks 1 to 100); restricts irreversible tasks only")
+    common.add_argument("--task-sets", type=Path, default=ROOT / "data/tasks/task_sets.json",
+                        help="JSON with the lists tasks_1_100, tasks_101_200 and routine")
+    common.add_argument("--set", help="take the task list from --task-sets, e.g. tasks_1_100")
     common.add_argument("--json", action="store_true", help="machine-readable output")
     boot = argparse.ArgumentParser(add_help=False)
     boot.add_argument("--per-task-means", action="store_true",
@@ -502,6 +554,9 @@ def parser() -> argparse.ArgumentParser:
     mr = sub.add_parser("main-results", parents=[common, boot],
                         help="week 4: primary, (a) to (c) in sequence, loose replication, Table 2 one-task rows")
     mr.set_defaults(run=cmd_main_results)
+    ac = sub.add_parser("accounts", parents=[common], help="prereg section 9: none-cell rate per account")
+    ac.add_argument("--split", type=Path, required=True, help="split.json from scripts/split_accounts.py")
+    ac.set_defaults(run=cmd_accounts)
     return p
 
 

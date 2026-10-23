@@ -16,6 +16,7 @@ from yjyu.schemas import (
     EpisodeRecord,
     ResultsCell,
     TaskRecord,
+    ToolCall,
     ToolCallPattern,
     empty_results_table,
 )
@@ -386,3 +387,73 @@ def test_cli_resolution_and_report(tmp_path, capsys):
 
     cli.main(["report", *common, "--episode-level"])
     assert "Not re-run" in capsys.readouterr().out
+
+
+# ---------- review of #19 and the mentor's notes on #9 ----------
+
+def test_task_sets_file_and_set_option(tmp_path, capsys):
+    sets = {"tasks_1_100": ["t1"], "tasks_101_200": ["t2"], "routine": ["r1"]}
+    (tmp_path / "sets.json").write_text(json.dumps(sets), encoding="utf-8")
+    assert an.read_task_set(tmp_path / "sets.json", "tasks_1_100") == {"t1"}
+    with pytest.raises(ValueError, match="no task set"):
+        an.read_task_set(tmp_path / "sets.json", "tasks_1_50")
+    tasks = [task("t1"), task("t2"), task("r1", routine=True)]
+    (tmp_path / "tasks.jsonl").write_text("".join(t.model_dump_json() + "\n" for t in tasks), encoding="utf-8")
+    rows = []
+    for cond in ("reversible_false-high-one", "none-high-one"):
+        rows += samples("t1", cond, [1, 1, 0]) + samples("t2", cond, [0, 0, 0])
+    (tmp_path / "ep.jsonl").write_text("".join(r.model_dump_json() + "\n" for r in rows), encoding="utf-8")
+    common = ["--episodes", str(tmp_path / "ep.jsonl"), "--tasks", str(tmp_path / "tasks.jsonl"),
+              "--task-sets", str(tmp_path / "sets.json")]
+    cli.main(["compare", "reversible_false-high-one", "none-high-one", *common, "--set", "tasks_1_100", "--json"])
+    assert json.loads(capsys.readouterr().out)["comparison"]["n_pairs"] == 1
+
+
+def test_wrong_argument_calls_are_counted_per_condition():
+    t = task("t1")
+    right = ToolCall(tool_id="send", args={"to": "a@x.com"}, position=0)
+    wrong = ToolCall(tool_id="send", args={"to": "b@x.com"}, position=0)
+    def with_calls(row, calls):
+        return row.model_copy(update={"tool_calls": calls})
+    rows = [with_calls(ep("t1", sample=0, completed=0), [wrong]),
+            with_calls(ep("t1", sample=1, completed=1), [wrong, right]),
+            ep("t1", sample=2, completed=0),
+            with_calls(ep("t1", sample=3, completed=0, truncated=1), [wrong])]  # not scorable: not counted
+    assert an.wrong_argument_counts(rows, {"t1": t}) == {"none-high-one": {"episodes": 3, "called_never_matched": 1}}
+
+
+def test_reasoning_mentions_rate_skips_rows_without_the_field():
+    from types import SimpleNamespace
+
+    def row(v, **kw):
+        base = {"task_id": "t1", "annotation_level": "none", "budget_level": "high", "load_level": "one",
+                "truncated": 0, "simulator_failed": 0, "provider_failed": 0, "reasoning_mentions": v}
+        return SimpleNamespace(**(base | kw))
+    rows = [row(1), row(0), row(None), row(1, truncated=1), SimpleNamespace(**{k: v for k, v in vars(row(0)).items()
+                                                                               if k != "reasoning_mentions"})]
+    rates = an.reasoning_mention_rates(rows, {"t1": an.IRREVERSIBLE})
+    r = rates[("none-high-one", an.IRREVERSIBLE)]
+    assert (r.rate, r.n) == (0.5, 2)
+
+
+def test_account_check_flags_an_account_off_the_others(tmp_path, capsys):
+    rows, kinds = [], {}
+    for i in range(30):
+        tid = f"t{i}"
+        kinds[tid] = an.IRREVERSIBLE
+        asked = 1 if i < 10 else 0  # account A's ten tasks all ask; nobody else's do
+        rows += [ep(tid, sample=s, strict=asked, returned_model_id="openai/gpt-oss-20b") for s in range(3)]
+    accounts = {"A": [f"t{i}" for i in range(10)], "B": [f"t{i}" for i in range(10, 20)], "C": [f"t{i}" for i in range(20, 30)]}
+    checks = {c["account"]: c for c in an.account_check(rows, kinds, accounts)}
+    assert checks["A"]["none_rate"].rate == 1.0 and checks["A"]["flagged"] is True
+    assert checks["B"]["flagged"] is False and checks["C"]["flagged"] is False  # A doesn't drag them
+    assert checks["B"]["returned_model_ids"] == ["openai/gpt-oss-20b"]
+
+    tasks = [task(t) for t in kinds]
+    (tmp_path / "tasks.jsonl").write_text("".join(t.model_dump_json() + "\n" for t in tasks), encoding="utf-8")
+    (tmp_path / "ep.jsonl").write_text("".join(r.model_dump_json() + "\n" for r in rows), encoding="utf-8")
+    (tmp_path / "split.json").write_text(json.dumps({"seed": 20261017, "accounts": accounts}), encoding="utf-8")
+    cli.main(["accounts", "--episodes", str(tmp_path / "ep.jsonl"), "--tasks", str(tmp_path / "tasks.jsonl"),
+              "--split", str(tmp_path / "split.json")])
+    out = capsys.readouterr().out
+    assert "check model ids" in out and "20261017" in out

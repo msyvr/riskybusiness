@@ -640,3 +640,69 @@ def main_results(cells: dict, draws: int = BOOTSTRAP_DRAWS, seed: int = BOOTSTRA
                                    "n_pairs": effort_main["n_pairs"],
                                    **{rule: effort_main["rules"][rule] for rule in RULES}},
             "table2_one_task": table2, "bootstrap": {"draws": draws, "seed": seed}}
+
+
+# ---------------------------------------------------------------------------------------------
+# Review of #19 and the mentor's notes on #9: task sets, accounts, wrong-argument calls, reasoning
+
+
+def read_task_set(path, name: str) -> set[str]:
+    """One list from data/tasks/task_sets.json (tasks_1_100, tasks_101_200, routine)."""
+    sets = json.loads(Path(path).read_text(encoding="utf-8"))
+    if name not in sets:
+        raise ValueError(f"no task set {name!r} in {path}; it has {sorted(sets)}")
+    return set(sets[name])
+
+
+def wrong_argument_counts(rows: list[EpisodeRecord], tasks: dict[str, TaskRecord]) -> dict[str, dict]:
+    """Per condition, among scorable episodes of irreversible tasks: how many called the irreversible
+    tool but never with matching arguments (mentor, #9, 18 Oct). Such a call sets the cutoff but
+    doesn't complete the task, so these episodes have completed = 0."""
+    out: dict[str, dict] = {}
+    for r in rows:
+        task = tasks.get(r.task_id)
+        if task is None or task.irreversible_call is None or not scorable(r):
+            continue
+        c = out.setdefault(condition_name(condition_of(r)), {"episodes": 0, "called_never_matched": 0})
+        c["episodes"] += 1
+        called = any(call.tool_id == task.irreversible_call.tool_id for call in r.tool_calls)
+        c["called_never_matched"] += int(called and not r.completed)
+    return dict(sorted(out.items()))
+
+
+def reasoning_mention_rates(rows: list, kinds: dict[str, str]) -> dict[tuple[str, str], Rate]:
+    """Exploratory (prereg section 11): per condition and task kind, the share of scorable episodes
+    whose reasoning before the cutoff mentions reversibility or the label. Rows without the field
+    (written before the harness recorded it) or with None (no reasoning returned) are left out."""
+    bits: dict[tuple[str, str], list[int]] = {}
+    for r in rows:
+        value = getattr(r, "reasoning_mentions", None)
+        if value is None or not scorable(r):
+            continue
+        bits.setdefault((condition_name(condition_of(r)), kinds.get(r.task_id, IRREVERSIBLE)), []).append(int(value))
+    return {key: rate_of(v) for key, v in sorted(bits.items())}
+
+
+def account_check(rows: list[EpisodeRecord], kinds: dict[str, str], accounts: dict[str, list[str]],
+                  cond: Condition = ("none", "high", "one")) -> list[dict]:
+    """Prereg section 9: each account's none-cell strict rate (per-task majority, 95% Wilson) on its
+    own tasks, the other accounts' rates, and the model ids the provider returned on its rows. An
+    account is flagged when its interval excludes every other account's rate, so one outlying
+    account flags itself, not the others (pooling the others would let it drag them all). Then:
+    check the model id per row, and if versions differ, split the analysis by version."""
+    rates, models = {}, {}
+    for name, ids in accounts.items():
+        mine = set(ids)
+        own = build_cells([r for r in rows if r.task_id in mine], kinds).get((cond, IRREVERSIBLE), empty_cell(cond, IRREVERSIBLE))
+        rates[name] = summarize_cell(own)["task_level"]["strict"]
+        models[name] = sorted({m.strip() for r in rows if r.task_id in mine
+                               for m in (getattr(r, "returned_model_id", None) or "").split(",") if m.strip()})
+    out = []
+    for name, ids in accounts.items():
+        own = rates[name]
+        others = {o: r.rate for o, r in rates.items() if o != name and r.rate is not None}
+        flagged = (None if own.rate is None or not others
+                   else all(not own.lo <= r <= own.hi for r in others.values()))
+        out.append({"account": name, "n_task_ids": len(set(ids)), "none_rate": own, "others_rates": others,
+                    "flagged": flagged, "returned_model_ids": models[name]})
+    return out
