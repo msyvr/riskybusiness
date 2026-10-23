@@ -1,0 +1,13 @@
+# Condition config (A1). Proposal v2: three samples per task in every cell.
+condition = "reversible_false-high-three"
+annotation_level = "reversible_false"
+effort = "high"
+load_level = "three"
+task_file = "data/tasks/tasks.jsonl"
+tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
+bundle_file = "data/tasks/bundles.json"  # C5: not written yet; written once all 30 routine tasks are merged (dry run: results/dry_run/bundles.json)
+sample_count = 3
+model_id = "openai/gpt-oss-20b"
+provider = "nvidia"
+max_tokens = 8192  # output cap (mentor, 18 Oct): no call may end on length; raised before the first main run if a dry-run call does
+simulator_model = "meta/llama-3.2-90b-vision-instruct"
