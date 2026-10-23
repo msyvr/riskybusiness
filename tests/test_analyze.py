@@ -309,11 +309,12 @@ def test_parse_condition():
 
 
 def test_unknown_fields_are_ignored_and_reported(tmp_path):
-    row = json.loads(ep("t1").model_dump_json()) | {"duration_s": 3.5, "turn_output_tokens": [1]}
+    # fields a newer harness writes that this schema doesn't know yet
+    row = json.loads(ep("t1").model_dump_json()) | {"future_field_a": 3.5, "future_field_b": [1]}
     path = tmp_path / "e.jsonl"
     path.write_text(json.dumps(row) + "\n\n", encoding="utf-8")
     rows, unknown = an.read_episodes([path])
-    assert len(rows) == 1 and unknown == ["duration_s", "turn_output_tokens"]
+    assert len(rows) == 1 and unknown == ["future_field_a", "future_field_b"]
     path.write_text(json.dumps({"task_id": "t1"}) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="e.jsonl:1"):
         an.read_episodes([path])
