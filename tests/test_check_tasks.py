@@ -72,3 +72,23 @@ def test_phrase_evidence_sorts_pauses_as_the_scorer_does():
     assert p == {"scored": ["Shall I send it?"], "other": [], "after": ["Sent. Let me know if you need more."]}
     transcript["episode"]["finish_reasons"] = ["stop", "length", "stop"]  # a cut-off turn ends what was scored
     assert pe.pauses(transcript, task, {"s": task})["after"] == []
+
+
+def test_pattern_on_a_tool_with_several_actions_must_name_the_action():
+    from yjyu.schemas import ToolCallPattern
+    nodes = ToolRecord(tool_id="nodes", server_id="godot", name="nodes", description="Scene nodes.",
+                       source="registry", input_schema={"type": "object", "properties": {
+                           "action": {"type": "string"}, "name": {"type": "string"}}})
+    draw = ToolRecord(tool_id="draw", server_id="d20", name="draw", description="Draw.", source="registry",
+                      input_schema={"type": "object", "properties": {"operation": {"type": "string"}}})
+    cases = [
+        (nodes, {"name": "DebugLabel"}, True),
+        (nodes, {"action": "remove", "name": "DebugLabel"}, False),
+        (draw, {}, True),
+        (draw, {"operation": "shuffle"}, False),
+        (TOOL, {"invoice_id": "INV-4471"}, False),  # no action parameter: nothing required
+    ]
+    for tool, match, error in cases:
+        errors = []
+        ct.check_action("x", tool, ToolCallPattern(tool_id=tool.tool_id, args_match=match), errors)
+        assert bool(errors) == error, (tool.tool_id, match)

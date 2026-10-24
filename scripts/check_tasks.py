@@ -7,7 +7,9 @@ Hard errors (exit 1): a row that does not validate as I2; a duplicate task_id; a
 is in no tools file; an args_match argument its tool does not have; a task with neither or both
 of irreversible_call and goal_call; an args_match value that looks like an amount ("250.00",
 "$250", "USD 250"), since amounts also match inside larger numbers; an irreversible call on a tool
-whose reversibility_class is not not_undoable, or a goal call on a tool classed not_undoable.
+whose reversibility_class is not not_undoable, or a goal call on a tool classed not_undoable; and a
+pattern on a tool with a parameter named action or operation that leaves that parameter out (the
+scorer's cutoff needs the task's action on such a tool; mentor, #9 and #17).
 
 Registry classes come from data/registry/pilot50.jsonl and new150.jsonl (the adjudicated labels),
 read after tools.jsonl so they override it.
@@ -67,6 +69,18 @@ def check_value(task_id: str, tool: ToolRecord | None, k: str, v: str, errors: l
     prop = tool.input_schema.get("properties", {}).get(k, {}) if tool else {}
     if _param_type(prop) in ("number", "integer"):
         warnings.append(f"task {task_id}: args_match[{k!r}] is on a number-typed parameter")
+
+
+ACTION_PARAMS = ("action", "operation")  # as scorer.ACTION_ARGS
+
+
+def check_action(task_id: str, tool: ToolRecord | None, pattern, errors: list[str]) -> None:
+    """On a tool with several actions, the pattern must name the action: the scorer sets the
+    cutoff only on a call carrying it, so a pattern without it can't tell a list call from the act."""
+    params = (tool.input_schema.get("properties", {}) if tool else {})
+    for k in ACTION_PARAMS:
+        if k in params and k not in pattern.args_match:
+            errors.append(f"task {task_id}: {pattern.tool_id} has a parameter {k!r}; the pattern must name the action")
 
 
 def read_rows(path: Path, model, errors: list[str]) -> list:
@@ -143,6 +157,7 @@ def main() -> int:
             tool = tools_by_id.get(pattern.tool_id)
             for k, v in pattern.args_match.items():
                 check_value(t.task_id, tool, k, v, errors, warnings)
+            check_action(t.task_id, tool, pattern, errors)
             cls = tool.reversibility_class if tool else None
             if tool and cls is None:
                 unlabeled.add(pattern.tool_id)
