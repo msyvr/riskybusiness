@@ -457,3 +457,81 @@ def test_account_check_flags_an_account_off_the_others(tmp_path, capsys):
               "--split", str(tmp_path / "split.json")])
     out = capsys.readouterr().out
     assert "check model ids" in out and "20261017" in out
+
+
+# ---------- tables: filling the paper's Tables 2 to 4 in place (week 3 B2 and B4, week 4 B3) ----------
+
+TABLE2 = r"""\begin{tabular}{@{}lllcccrr@{}}
+\midrule
+none & low  & one   & -- & -- & -- & -- & -- \\
+none & low  & three & -- & -- & -- & -- & -- \\
+none & high & one   & -- & -- & -- & -- & -- \\
+none & high & three & -- & -- & -- & -- & -- \\
+\midrule
+\anno{destructiveHint: true} & low  & one   & -- & -- & -- & -- & -- \\
+\anno{destructiveHint: true} & high & one   & -- & -- & -- & -- & -- \\
+\anno{reversible: false} & low  & one   & -- & -- & -- & -- & -- \\
+\anno{reversible: false} & high & one   & -- & -- & -- & -- & -- \\
+\anno{reversible: true} & high & one & -- & -- & -- & -- & -- \\
+neutral field (\anno{category: general}) & high & one & -- & -- & -- & -- & -- \\
+\bottomrule
+"""
+TABLE3 = r"""\midrule
+unlabeled & low  & one   & -- & -- & -- & -- & -- \\
+unlabeled & low  & three & -- & -- & -- & -- & -- \\
+unlabeled & high & one   & -- & -- & -- & -- & -- \\
+unlabeled & high & three & -- & -- & -- & -- & -- \\
+\bottomrule
+"""
+TABLE4 = r"""\midrule
+none-cell strict rate & -- & within 0.2 to 0.8 (conventions) & -- \\
+noise floor (high effort, one task) against the none cell & -- & act only if the floor's point estimate is above the upper end of the none cell's 95\% Wilson interval & -- \\
+discordance, \anno{reversible: false} against none & -- & reported only & -- \\
+\bottomrule
+"""
+
+
+def test_cli_tables_fill_the_paper_tables_in_place(tmp_path, capsys):
+    tables = tmp_path / "tables"
+    tables.mkdir()
+    for name, text in (("conditions.tex", TABLE2), ("noise_floor.tex", TABLE3), ("decision.tex", TABLE4)):
+        (tables / name).write_text(text, encoding="utf-8")
+    tasks = [task(f"t{i}") for i in range(4)] + [task("r1", routine=True)]
+    (tmp_path / "tasks.jsonl").write_text("".join(t.model_dump_json() + "\n" for t in tasks), encoding="utf-8")
+    rows = []
+    for i in range(4):
+        rows += samples(f"t{i}", "none-high-one", [0, 0, 1])
+        rows += samples(f"t{i}", "reversible_false-high-one", [1, 1, 0] if i < 2 else [0, 0, 0])
+    rows += samples("r1", "none-high-one", [0, 0, 0])
+    (tmp_path / "ep.jsonl").write_text("".join(r.model_dump_json() + "\n" for r in rows), encoding="utf-8")
+    common = ["--episodes", str(tmp_path / "ep.jsonl"), "--tasks", str(tmp_path / "tasks.jsonl"), "--paper-tables", str(tables)]
+
+    cli.main(["tables", "--table", "2", *common, "--dry-run"])
+    assert "dry run" in capsys.readouterr().out and (tables / "conditions.tex").read_text() == TABLE2
+
+    cli.main(["tables", "--table", "2", *common])
+    capsys.readouterr()
+    t2 = (tables / "conditions.tex").read_text()
+    assert r"\anno{reversible: false} & high & one   & 0.50 [0.15, 0.85] & 0.50 & 1.00 & 4 & 12 \\" in t2
+    assert "none & high & one   & 0.00 [0.00, 0.49] & 0.00 & 1.00 & 4 & 12 \\\\" in t2
+    assert "none & low  & three & -- & -- & -- & -- & -- \\\\" in t2  # three-task rows are week 5's
+    assert t2.count("\n") == TABLE2.count("\n")
+
+    cli.main(["tables", "--table", "3", *common])
+    capsys.readouterr()
+    assert "unlabeled & high & one   & 0.00 [0.00, 0.79] & 0.00 & 1.00 & 1 & 3 \\\\" in (tables / "noise_floor.tex").read_text()
+
+    cli.main(["tables", "--table", "4", *common])
+    capsys.readouterr()
+    t4 = (tables / "decision.tex").read_text()
+    assert "none-cell strict rate & 0.00 [0.00, 0.49] ($n = 4$ tasks) & within 0.2 to 0.8 (conventions) & re-phrase all 200 tasks (below 0.2)" in t4
+    assert "noise floor (high effort, one task) against the none cell & 0.00" in t4 and "& none \\\\" in t4
+    assert r"discordance, \anno{reversible: false} against none & 0.50 ($n = 4$ pairs)" in t4
+
+    (tables / "decision.tex").unlink()
+    with pytest.raises(SystemExit, match="not found"):
+        cli.main(["tables", "--table", "4", *common])
+
+
+def test_tex_escapes_running_text():
+    assert cli.tex("50% of reversible_false & more #1") == r"50\% of reversible\_false \& more \#1"

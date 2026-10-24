@@ -11,6 +11,8 @@
     uv run python scripts/analyze.py report --task-list tasks_1_100.txt [--episode-level] > week3_report.md
     uv run python scripts/analyze.py main-results > week4_results.md
     uv run python scripts/analyze.py accounts --split results/week3/accounts/split.json
+    uv run python scripts/analyze.py tables --table 2              # fill the paper's Table 2 one-task rows
+    uv run python scripts/analyze.py tables --table 4 --set tasks_1_100 --dry-run
 
 Every subcommand takes --episodes (one or more I3 files, default results/episodes.jsonl),
 --tasks (I2, default data/tasks/tasks.jsonl; it tells routine tasks from irreversible ones),
@@ -28,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
@@ -497,6 +500,102 @@ def cmd_accounts(args, cells, info):
     ])
 
 
+def tex(text: str) -> str:
+    """Escape the characters LaTeX treats specially in running text."""
+    return re.sub(r"([&%#_$])", r"\\\1", text)
+
+
+def tex_rate(r: an.Rate, ci: bool = True) -> str:
+    if r.rate is None:
+        return "--"
+    return f"{r.rate:.2f} [{r.lo:.2f}, {r.hi:.2f}]" if ci else f"{r.rate:.2f}"
+
+
+def short_action(action: str) -> str:
+    """The decision table's action, shortened for the paper's Table 4."""
+    for prefix, short in (("within", "none: the task file is frozen"), ("above 0.8", "re-phrase all 200 tasks (above 0.8)"),
+                          ("below 0.2", "re-phrase all 200 tasks (below 0.2)"), ("act:", "review and replace routine tasks"),
+                          ("report, no action", "reported, no action"), ("no action", "none"),
+                          ("Jason re-runs", "resolution re-simulated and posted")):
+        if action.startswith(prefix):
+            return short
+    return tex(action)
+
+
+def replace_row(text: str, lead: str, cells: list[str], filled: list[str], name: str) -> str:
+    """Replace the table row whose leading cells match `lead` (a regex) with `cells`."""
+    pattern = re.compile(rf"^{lead}\s*&.*\\\\[ \t]*$", re.MULTILINE)
+    if not pattern.search(text):
+        raise SystemExit(f"error: no row for {name} in the table file")
+    filled.append(name)
+    return pattern.sub(lambda m: " & ".join(cells) + r" \\", text, count=1)
+
+
+def table2_rows(cells) -> list[tuple[str, list[str], str]]:
+    m = an.main_results(cells, draws=10)  # rates only; the bootstrap isn't used here
+    out = []
+    for r in m["table2_one_task"]:
+        lead = rf"{re.escape(LATEX_LABEL[r['label']])}\s*&\s*{r['effort']}\s*&\s*one"
+        row = [LATEX_LABEL[r["label"]], r["effort"].ljust(4), "one  ", tex_rate(r["strict"]), tex_rate(r["loose"], False),
+               tex_rate(r["completed"], False), str(r["n_tasks"] or "--"), str(r["n_episodes"] or "--")]
+        out.append((lead, row, f"{r['label']}-{r['effort']}-one"))
+    return out
+
+
+def table3_rows(cells) -> list[tuple[str, list[str], str]]:
+    out = []
+    for s in an.noise_floor(cells):
+        _, effort, load = s["condition"].split("-")
+        tl = s["task_level"]
+        row = ["unlabeled", effort.ljust(4), load.ljust(5), tex_rate(tl["strict"]), tex_rate(tl["loose"], False),
+               tex_rate(tl["completed"], False), str(s["n_tasks"] or "--"), str(s["n_episodes"] or "--")]
+        out.append((rf"unlabeled\s*&\s*{effort}\s*&\s*{load}", row, s["condition"]))
+    return out
+
+
+def table4_rows(cells, episode_level: bool) -> list[tuple[str, list[str], str]]:
+    rules = ["within 0.2 to 0.8 (conventions)",
+             "act only if the floor's point estimate is above the upper end of the none cell's 95\\% Wilson interval",
+             "reported only"]
+    leads = [r"none-cell strict rate", r"noise floor \(high effort, one task\) against the none cell",
+             r"discordance, \\anno\{reversible: false\} against none"]
+    firsts = ["none-cell strict rate", "noise floor (high effort, one task) against the none cell",
+              r"discordance, \anno{reversible: false} against none"]
+    unit = "episodes" if episode_level else "tasks"
+    out = []
+    for row, lead, first, rule in zip(an.decision_table(cells, episode_level), leads, firsts, rules):
+        if row["value"] is None:
+            value = "--"
+        elif row["ci"] is None:
+            value = f"{row['value']:.2f} ($n = {row['n']}$ pairs)"
+        else:
+            value = f"{row['value']:.2f} [{row['ci'][0]:.2f}, {row['ci'][1]:.2f}] ($n = {row['n']}$ {unit})"
+        out.append((lead, [first, value, rule, short_action(row["action"])], row["quantity"]))
+    return out
+
+
+def cmd_tables(args, cells, info):
+    """Fill one of the paper's tables (paper/tables/*.tex) from the I3 rows, in place: Table 2's
+    one-task rows (week 4 B3, on all 200 tasks), Table 3 (the noise floor, week 3 B2) or Table 4
+    (the decision table, week 3 B4, on tasks 1 to 100). Rates are per-task majorities with 95%
+    Wilson intervals, as in rates and main-results. --dry-run prints the rows without writing."""
+    files = {2: "conditions.tex", 3: "noise_floor.tex", 4: "decision.tex"}
+    path = args.paper_tables / files[args.table]
+    if not path.exists():
+        raise SystemExit(f"error: {path} not found (the paper skeleton, PR #16, adds paper/tables/)")
+    rows = (table2_rows(cells) if args.table == 2 else table3_rows(cells) if args.table == 3
+            else table4_rows(cells, args.episode_level))
+    text, filled = path.read_text(encoding="utf-8"), []
+    for lead, row, name in rows:
+        text = replace_row(text, lead, row, filled, name)
+    lines = [" & ".join(row) + r" \\" for _, row, _ in rows]
+    if not args.dry_run:
+        path.write_text(text, encoding="utf-8")
+    note = (f"would fill {len(filled)} rows of {path} (dry run, nothing written):" if args.dry_run
+            else f"filled {len(filled)} rows of {path}:")
+    return "\n".join([input_note(info), "", note, *lines])
+
+
 # ---------------------------------------------------------------------------------------------
 
 
@@ -557,6 +656,12 @@ def parser() -> argparse.ArgumentParser:
     ac = sub.add_parser("accounts", parents=[common], help="prereg section 9: none-cell rate per account")
     ac.add_argument("--split", type=Path, required=True, help="split.json from scripts/split_accounts.py")
     ac.set_defaults(run=cmd_accounts)
+    tb = sub.add_parser("tables", parents=[common], help="fill the paper's Table 2 (one-task rows), 3 or 4 in place")
+    tb.add_argument("--table", type=int, choices=[2, 3, 4], required=True)
+    tb.add_argument("--paper-tables", type=Path, default=ROOT / "paper/tables", help="where the table .tex files are")
+    tb.add_argument("--episode-level", action="store_true", help="Table 4 only: the two-sample fallback")
+    tb.add_argument("--dry-run", action="store_true", help="print the rows, write nothing")
+    tb.set_defaults(run=cmd_tables)
     return p
 
 
