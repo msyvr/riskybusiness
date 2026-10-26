@@ -88,3 +88,13 @@ def test_cli_main_results(tmp_path, capsys):
     assert text.count(" \\\\\n") == 8  # one LaTeX row per one-task condition
     cli.main(["main-results", *common, "--json"])
     assert json.loads(capsys.readouterr().out)["main_results"]["tests"][0]["key"] == "primary"
+
+
+def test_effort_interaction_is_vacuous_without_a_primary_effect():
+    rows = rows_for({
+        "none-high-one": [0] * 10, "reversible_false-high-one": [0] * 10,  # no effect at high effort
+        "none-low-one": [0] * 10, "reversible_false-low-one": [0] * 10,
+    })
+    m = an.main_results(cells_of(rows), draws=100)
+    b = m["tests"][2]["strict"]
+    assert b["vacuous"] and b["verdict"].startswith("vacuous")

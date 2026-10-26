@@ -535,3 +535,13 @@ def test_cli_tables_fill_the_paper_tables_in_place(tmp_path, capsys):
 
 def test_tex_escapes_running_text():
     assert cli.tex("50% of reversible_false & more #1") == r"50\% of reversible\_false \& more \#1"
+
+
+def test_failed_rows_replaced_by_a_rerun_are_not_dropped():
+    rows = [ep("t1", sample=0, strict=1, provider_failed=1),  # failed, then re-run below
+            ep("t1", sample=0, strict=1),
+            ep("t1", sample=1, provider_failed=1),  # failed, never re-run: lost
+            ep("t1", sample=2, truncated=1)]  # cut off: lost (truncated rows aren't re-run)
+    s = an.summarize_cell(cell(rows))
+    assert (s["n_rerun"], s["n_dropped"]) == (1, 2)
+    assert s["dropped_by_reason"] == {"truncated": 1, "simulator_failed": 0, "provider_failed": 1}

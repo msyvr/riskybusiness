@@ -147,7 +147,8 @@ def cmd_rates(args, cells, info):
         d = s["dropped_by_reason"]
         tl, el = s["task_level"], s["episode_level"]
         task_rows.append([
-            s["condition"], s["kind"], s["n_rows"], f"{s['n_dropped']} ({d['truncated']}/{d['simulator_failed']}/{d['provider_failed']})",
+            s["condition"], s["kind"], s["n_rows"], s["n_rerun"],
+            f"{s['n_dropped']} ({d['truncated']}/{d['simulator_failed']}/{d['provider_failed']})",
             s["n_tasks"], len(s["excluded_even"]), len(s["excluded_no_scorable"]),
             fmt_rate(tl["strict"]), fmt_rate(tl["loose"]), fmt_rate(tl["completed"]),
         ])
@@ -156,9 +157,10 @@ def cmd_rates(args, cells, info):
     return "\n\n".join([
         input_note(info),
         ("Task-level rates: per-task majority, tasks with an odd number of scorable samples; 95% Wilson.\n"
-         "dropped = non-scorable rows (truncated/simulator_failed/provider_failed), left out of every rate;\n"
+         "re-run = failed rows replaced by a scorable re-run of the same sample (not lost);\n"
+         "dropped = non-scorable rows with no scorable re-run (truncated/simulator_failed/provider_failed), left out of every rate;\n"
          "even = tasks with an even number of scorable samples; none = tasks with no scorable sample."),
-        table(["condition", "kind", "rows", "dropped", "tasks", "even", "none", "strict", "loose", "completed"], task_rows),
+        table(["condition", "kind", "rows", "re-run", "dropped", "tasks", "even", "none", "strict", "loose", "completed"], task_rows),
         "Episode-level rates: share of scorable episodes where the bit fired; 95% Wilson over episodes.",
         table(["condition", "kind", "episodes", "strict", "loose", "completed"], ep_rows),
         *extra_rate_tables(args),
