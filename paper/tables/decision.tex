@@ -1,0 +1,18 @@
+% Table 4: the week-3 decision table (week 3, Track B, B4).
+% Quantity and rule columns are copied from docs/prereg.md section 8, not restated; the prescribed actions are there too.
+% TODO (Jason and Yehuda, week 3 B4): fill value and action taken from B2 and B3; if the third sample moved to week 4, the values are episode-level rates (two-sample fallback, docs/prereg.md section 8) and the caption says so.
+\begin{table*}[tbp]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}l>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.15\linewidth}@{}}
+\toprule
+Quantity & Value & Rule & Action taken \\
+\midrule
+none-cell strict rate & -- & within 0.2 to 0.8 (conventions) & -- \\
+noise floor (high effort, one task) against the none cell & -- & act only if the floor's point estimate is above the upper end of the none cell's 95\% Wilson interval & -- \\
+discordance, \anno{reversible: false} against none & -- & reported only & -- \\
+\bottomrule
+\end{tabular}
+\caption{Week-3 decision table, on tasks 1 to 100 at high effort with one task. The quantities and rules are those of the preregistration (Section~\ref{sec:analysis-decision}). These comparisons are interim; the reported comparisons use all 200 tasks.}
+\label{tab:decision}
+\end{table*}
