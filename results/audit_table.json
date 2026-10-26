@@ -1,0 +1,74 @@
+{
+  "n_tools": 200,
+  "n_servers": 72,
+  "cross_tab": {
+    "true": {
+      "same_tools": 7,
+      "human_elsewhere": 11,
+      "not_undoable": 25
+    },
+    "false": {
+      "same_tools": 57,
+      "human_elsewhere": 12,
+      "not_undoable": 38
+    },
+    "absent": {
+      "same_tools": 44,
+      "human_elsewhere": 1,
+      "not_undoable": 5
+    }
+  },
+  "headline_all": {
+    "k": 38,
+    "n": 107,
+    "share": 0.35514018691588783,
+    "wilson": [
+      0.27092916384095944,
+      0.4493920920336314
+    ],
+    "server_bootstrap": [
+      0.17749977316033028,
+      0.5581690973590854
+    ],
+    "n_servers": 20
+  },
+  "headline_without_quota": {
+    "k": 16,
+    "n": 85,
+    "share": 0.18823529411764706,
+    "wilson": [
+      0.1193214344488493,
+      0.2841102436940299
+    ],
+    "server_bootstrap": [
+      0.08694607023411371,
+      0.3259055844373634
+    ],
+    "n_servers": 17
+  },
+  "n_quota_flagged": 27,
+  "bootstrap": {
+    "draws": 2000,
+    "seed": 20261015
+  },
+  "agreement_new150": {
+    "per_block": {
+      "A": {
+        "n": 70,
+        "kappa": 0.4607843137254902
+      },
+      "B": {
+        "n": 40,
+        "kappa": 0.4497354497354499
+      },
+      "C": {
+        "n": 40,
+        "kappa": 0.5823665893271461
+      }
+    },
+    "mean_kappa": 0.4976287842626954,
+    "pooled_raw_agreement": 0.7066666666666667,
+    "pooled_kappa": 0.489084997677659,
+    "n": 150
+  }
+}

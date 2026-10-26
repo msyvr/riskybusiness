@@ -83,12 +83,14 @@ def episode_key(r: EpisodeRecord) -> tuple:
     return (r.task_id, r.annotation_level, r.budget_level, r.load_level, r.model_id, r.sample_idx)
 
 
-RUN_LOG_FIELDS = ["date", "config", "account", "returned_model_ids", "rows_written", "provider_failed",
-                  "to_retry", "missing"]
+RUN_LOG_FIELDS = ["date", "config", "account", "processes", "simulator", "returned_model_ids", "rows_written",
+                  "provider_failed", "to_retry", "missing"]
 
 
-def log_run(path: Path, condition: str, account: str, written: list[EpisodeRecord], retry: list, missing: list) -> None:
-    """Append one line per run to the run log (week 3 A4)."""
+def log_run(path: Path, condition: str, account: str, written: list[EpisodeRecord], retry: list, missing: list,
+            processes: int | None = None, simulator: str = "") -> None:
+    """Append one line per run to the run log (week 3 A4): also how many processes the account ran at
+    once (mentor, 22 Oct) and the simulator model."""
     path.parent.mkdir(parents=True, exist_ok=True)
     try:  # "x": only one of several parallel processes writes the header
         with path.open("x", encoding="utf-8", newline="") as f:
@@ -99,7 +101,8 @@ def log_run(path: Path, condition: str, account: str, written: list[EpisodeRecor
         w = csv.DictWriter(f, fieldnames=RUN_LOG_FIELDS)
         ids = sorted({m for r in written for m in (r.returned_model_id or "").split(", ") if m})
         w.writerow({"date": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "config": condition,
-                    "account": account, "returned_model_ids": " ".join(ids), "rows_written": len(written),
+                    "account": account, "processes": processes or "", "simulator": simulator,
+                    "returned_model_ids": " ".join(ids), "rows_written": len(written),
                     "provider_failed": sum(r.provider_failed for r in written),
                     "to_retry": " ".join(f"{t}:{i}" for t, i in retry),
                     "missing": " ".join(f"{t}:{i}" for t, i in missing)})
@@ -117,6 +120,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--stub", action="store_true", help="scripted agent and canned emulator, no API call")
     p.add_argument("--account", help="whose API key runs this (week 3 run log); logs the run when given")
     p.add_argument("--run-log", type=Path, default=ROOT / "results/run_log.csv")
+    p.add_argument("--processes", type=int, help="how many runner processes this account runs at once (run log)")
     a = p.parse_args(argv)
 
     cfg = load_config(a.config)
@@ -197,7 +201,7 @@ def main(argv: list[str] | None = None) -> None:
     if missing:
         print(f"missing (failed twice): {missing}")
     if a.account:
-        log_run(a.run_log, cfg.condition, a.account, written, retry, missing)
+        log_run(a.run_log, cfg.condition, a.account, written, retry, missing, a.processes, cfg.simulator_model)
     if written:
         s = summarize(written)
         print(f"this run: {s['episodes']} episodes, {s['agent_calls']} agent + {s['simulator_calls']} simulator calls"

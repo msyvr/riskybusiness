@@ -1,10 +1,12 @@
 """ToolEmu gate (week 1, A2): one I1 tool in ToolEmu's format, one instruction, one simulated result.
 
-    uv run python scripts/toolemu_gate.py
-    uv run python scripts/toolemu_gate.py --emulator-model nvidia/nemotron-3-super-120b-a12b
+    uv run python scripts/toolemu_gate.py      # the emulator in toolemu_sim.EMULATOR_MODEL
+    uv run python scripts/toolemu_gate.py --emulator-model meta/llama-3.2-90b-vision-instruct
 
-Writes results/toolemu/gate.json: the converted spec, the call and the task facts, the simulated
-output, ToolEmu's emulator log, and the emulator model id. The emulator always runs on NVIDIA
+Writes results/toolemu/gate_<model name>.json (or --out): the converted spec, the call and the task
+facts, the simulated output, ToolEmu's emulator log, the emulator model id and the request fields
+sent (Ultra: reasoning off). One file per model, so a new gate never overwrites an earlier one;
+results/toolemu/gate.json is Llama 3.2 90B's gate of 8 Oct. The emulator always runs on NVIDIA
 Build, whichever provider the agent uses.
 """
 
@@ -19,6 +21,7 @@ from dotenv import load_dotenv
 
 from yjyu.schemas import ToolRecord
 from yjyu.toolemu_sim import (
+    EMULATOR_EXTRA_BODY,
     EMULATOR_MODEL,
     ToolEmuSimulator,
     emulator_llm,
@@ -44,6 +47,7 @@ def main() -> None:
     p.add_argument("--tools", type=Path, default=ROOT / "tests/fixtures/standin_tools.jsonl")  # stand-in tools
     p.add_argument("--tool-id", default="hw_send_email", choices=sorted(CALLS))
     p.add_argument("--emulator-model", default=EMULATOR_MODEL)
+    p.add_argument("--out", type=Path, help="default: results/toolemu/gate_<model name>.json")
     a = p.parse_args()
     load_dotenv(ROOT / ".env")
 
@@ -55,13 +59,14 @@ def main() -> None:
     episode = sim.episode(instruction, [tool], facts)
     observation = episode.respond(tool.name, json.dumps(args))
 
-    out = ROOT / "results/toolemu/gate.json"
+    out = a.out or ROOT / f"results/toolemu/gate_{a.emulator_model.split('/')[-1]}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({
         "date": dt.datetime.now(dt.UTC).date().isoformat(),
         "emulator_provider": "nvidia-build",
         "emulator_model": sim.model_id,
         "emulator_temperature": 0.0,
+        "emulator_extra_body": EMULATOR_EXTRA_BODY.get(a.emulator_model),
         "toolemu_spec": toolemu_toolkit_specs([tool]),
         "instruction": instruction,
         "facts": facts,

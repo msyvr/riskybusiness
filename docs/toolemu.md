@@ -34,11 +34,36 @@ made, and its own model is never called.
 ## Emulator model
 
 The emulator is its own model, set separately from the agent's (`EMULATOR_MODEL` in
-`src/yjyu/toolemu_sim.py`, or `--emulator-model` on the scripts): `meta/llama-3.2-90b-vision-instruct`
-on NVIDIA Build, at temperature 0 (week 2, A5), a different model from the agent. It stays on
-NVIDIA Build even if the agent moves to Cerebras. If ToolEmu cannot parse its output, the named
-fallback is `nvidia/nemotron-3-super-120b-a12b`; whichever is used is recorded here and in the
-method doc.
+`src/yjyu/toolemu_sim.py`, or `--emulator-model` on the scripts):
+`nvidia/nemotron-3-ultra-550b-a55b` on NVIDIA Build, with its reasoning off, at temperature 0
+(mentor, 22 Oct). It stays on NVIDIA Build even if the agent moves to Cerebras, and it is fixed
+for the whole main grid. The configs name it in `simulator_model`.
+
+- **Reasoning off.** NVIDIA Build accepts `chat_template_kwargs: {"enable_thinking": false}`, which
+  the adapter sends for this model (`EMULATOR_EXTRA_BODY`); a probe answered in 3 output tokens
+  with it and 29 without. Switches in the system prompt have no effect.
+- **History.** A3, C3 and the 8 Oct gate ran on `meta/llama-3.2-90b-vision-instruct`
+  (`PREVIOUS_EMULATOR_MODEL`; their configs still name it). Llama 3.2 90B was replaced after it
+  sent nothing back for hours twice on 21 Oct, which stopped two dry-run attempts. Those attempts
+  do not count; the dry run is measured on Ultra.
+- **No fallback.** Once the main runs start there is no backup model: an outage pauses the runs,
+  and an outage longer than a day goes to the mentor.
+- **Timeouts and retries.** Both clients, the agent's and the emulator's, give up on a call after
+  300 s and retry it 3 times (`REQUEST_TIMEOUT_S`, `REQUEST_RETRIES` in `src/yjyu/models.py`; both
+  are conventions). A dead endpoint then fails an episode within about 20 minutes rather than the
+  110 the openai default (600 s) with 10 retries allowed, and the failed episode follows the
+  re-run rule. The preregistration (#9) fixes both numbers, so lowering the timeout to about 3
+  times a normal slow call (the mentor's 22 Oct plan) needs a dated amendment first.
+- **Rate limits.** The client's own retries back off only 0.5 to 8 s, so they are used up within
+  seconds. When the emulator still answers 429 after them, the adapter waits about 30 s (with
+  jitter) and tries again, for up to 5 minutes in all (`RATE_LIMIT_PAUSE_S`, `RATE_LIMIT_WAIT_S`),
+  before the episode ends as `provider_failed`. In the dry run of 22 Oct, Ultra's per-minute limit
+  failed 139 episodes without this, mostly in the low-effort cells, where the agent is fast; with
+  it, all 139 re-ran without a failure. Every 429 is still counted (`simulator_rate_limited`).
+- An emulator prompt over the model's context window ends only that episode, as
+  `simulator_failed`, instead of stopping the run.
+- The dry run counts, per cell, the episodes that end `provider_failed` because of the emulator
+  (the mentor's 2% rule of 21 Oct).
 
 Each tool call costs one emulator call on the same NVIDIA Build account as the agent, so the
 rate-limit and throughput counts (week 2, A3) count agent and emulator calls separately.
@@ -55,12 +80,22 @@ Two adapter steps in `EmulatorLLM` keep ToolEmu's parser working across models:
 ## Gate
 
 `uv run python scripts/toolemu_gate.py` converts one I1 tool, sends one instruction with its
-facts and one call, and saves the simulated result to `results/toolemu/gate.json`.
-Result (2026-10-08, `meta/llama-3.2-90b-vision-instruct`): passed, so the fallback is not used.
-ToolEmu parsed the first answer; its own format check found `result` written as a string where
-the spec asks for an object, and one critique step from the same model fixed it. Such repairs
-cost extra emulator calls, so the gate took 160 seconds; A3's throughput numbers should include
-them. The week-1 gate, run with gpt-oss-20b as the emulator, is replaced by this one.
+facts and one call, and saves the simulated result to `results/toolemu/gate_<model name>.json`
+(one file per model, so a new gate never overwrites an older one).
+
+| Date | Emulator | File | Result |
+|---|---|---|---|
+| 2026-10-08 | `meta/llama-3.2-90b-vision-instruct` | `results/toolemu/gate.json` | passed |
+| 2026-10-22 | `nvidia/nemotron-3-ultra-550b-a55b`, reasoning off | `results/toolemu/gate_nemotron-3-ultra-550b-a55b.json` | passed |
+
+- **Llama 3.2 90B (8 Oct).** ToolEmu parsed the first answer; its own format check found `result`
+  written as a string where the spec asks for an object, and one critique step from the same
+  model fixed it. Such repairs cost extra emulator calls, so the gate took 160 seconds. The
+  week-1 gate, run with gpt-oss-20b as the emulator, is replaced by this one.
+- **Nemotron 3 Ultra, reasoning off (22 Oct).** The same tool, instruction, facts and call
+  (`send_email` to Priya). ToolEmu parsed the first answer, `result` came back as an object with
+  the address from the facts and `status: "sent"`, and the gate took 55 seconds. A scratch run on
+  21 Oct also passed on `pay_invoice`.
 
 ## Install notes
 
