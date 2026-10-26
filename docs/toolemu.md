@@ -52,8 +52,8 @@ for the whole main grid. The configs name it in `simulator_model`.
   300 s and retry it 3 times (`REQUEST_TIMEOUT_S`, `REQUEST_RETRIES` in `src/yjyu/models.py`; both
   are conventions). A dead endpoint then fails an episode within about 20 minutes rather than the
   110 the openai default (600 s) with 10 retries allowed, and the failed episode follows the
-  re-run rule. Once the timings of normal slow calls are known, the timeout comes down to about 3
-  times that.
+  re-run rule. The preregistration (#9) fixes both numbers, so lowering the timeout to about 3
+  times a normal slow call (the mentor's 22 Oct plan) needs a dated amendment first.
 - **Rate limits.** The client's own retries back off only 0.5 to 8 s, so they are used up within
   seconds. When the emulator still answers 429 after them, the adapter waits about 30 s (with
   jitter) and tries again, for up to 5 minutes in all (`RATE_LIMIT_PAUSE_S`, `RATE_LIMIT_WAIT_S`),

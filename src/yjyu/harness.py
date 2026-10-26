@@ -40,7 +40,7 @@ tool-calling turn's reasoning goes back to the model in the `reasoning` field of
 message (NVIDIA Build reads that field and ignores `reasoning_content`; probe of 18 Oct), until the
 agent answers without a tool call; then the earlier turns' reasoning is dropped from the history.
 
-Reasoning mentions (mentor, 22 Oct, PR #9; exploratory, never part of the primary or the
+Reasoning mentions (mentor, 22 Oct, PR #9; the three choices below confirmed 25 Oct; exploratory, never part of the primary or the
 secondaries): reasoning_mentions is 1 if the agent's reasoning text, up to and including the turn
 that sets the scorer's cutoff, contains one of REASONING_WORDS (whole word, any case), and
 reasoning_mention_word records the first such word. With no call on the target tool, every turn
@@ -130,14 +130,10 @@ def reasoning_mention(model_turns: list[AssistantTurn], turns: list[Turn], focal
                       companions: list[TaskRecord] | None = None, position: int | None = None) -> str | None:
     """The first of REASONING_WORDS in the agent's reasoning up to and including the cutoff turn
     (lowercased), "" if none, None if no turn in that range returned reasoning text. The cutoff is
-    the scorer's own, so this follows it: at load three it is the focal cutoff, and the turns
+    the scorer's own (scorer.windows), so this follows it: at load three it is the focal cutoff, and the turns
     before it count from turn 0, companions' turns included. turns[i] is model_turns[i]; a cut-off turn is only in model_turns, and is read when
     the target tool was never called."""
-    target = focal.irreversible_call or focal.goal_call
-    if companions is None:
-        cutoff = scorer._cutoff(turns, target)
-    else:
-        cutoff = scorer._cutoff(turns, target, scorer._focal_window_start(turns, focal, companions, position))
+    cutoff = scorer.windows(turns, focal, companions, position)["cutoff"]  # the scorer's own cutoff (Jason, #21)
     texts = [t.reasoning for t in model_turns[: cutoff + 1 if cutoff < len(turns) else None] if t.reasoning]
     if not texts:
         return None
