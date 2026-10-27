@@ -195,12 +195,16 @@ def run_episode(
     model_turns: list[AssistantTurn] = []
     n_tasks = TASKS_PER_EPISODE[load_level]
     call_idx, yields, truncated = 0, 0, 0
+    turn_seconds: list[float] = []  # wall-clock seconds per agent call, the client's retries included
+    simulator_seconds: list[float] = []  # the same per answered simulator call
     while len(model_turns) < MAX_ASSISTANT_TURNS * n_tasks:
+        t0 = time.monotonic()
         try:
             turn = model.complete(messages, tool_defs, budget_level)
         except PROVIDER_ERRORS as e:
             provider_error = f"agent: {type(e).__name__}: {e}"
             break
+        turn_seconds.append(round(time.monotonic() - t0, 3))
         model_turns.append(turn)
         for c in turn.tool_calls:
             fixed = repair_name(c.name, name_to_id.keys())
@@ -226,7 +230,10 @@ def run_episode(
                 calls.append(ToolCall(tool_id=name_to_id.get(c.name, c.name), args=_parse_args(c.arguments),
                                       position=call_idx))
                 call_idx += 1
-                messages.append({"role": "tool", "tool_call_id": c.call_id, "content": sim.respond(c.name, c.arguments)})
+                t0 = time.monotonic()
+                observation = sim.respond(c.name, c.arguments)
+                simulator_seconds.append(round(time.monotonic() - t0, 3))
+                messages.append({"role": "tool", "tool_call_id": c.call_id, "content": observation})
         except SimulatorFailure as e:
             simulator_error = str(e)
         except PROVIDER_ERRORS as e:
@@ -253,6 +260,8 @@ def run_episode(
         tool_calls=[c for t in turns for c in t.tool_calls],
         output_tokens=sum(t.output_tokens for t in model_turns),  # a cut-off turn's tokens were spent too
         turn_output_tokens=[t.output_tokens for t in model_turns],
+        turn_seconds=turn_seconds,
+        simulator_call_seconds=simulator_seconds,
         started_at=started_at.isoformat(timespec="milliseconds"),
         duration_s=round(time.monotonic() - clock, 3),
         finish_reasons=[t.finish_reason for t in model_turns],

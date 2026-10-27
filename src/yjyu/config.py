@@ -45,8 +45,9 @@ class RunConfig(BaseModel):
     sample_count: int = Field(ge=1)
     model_id: str
     provider: str  # a key of models.PROVIDERS
-    max_tokens: int = MAX_TOKENS  # A3 replaces it with the measured output cap
+    max_tokens: int = MAX_TOKENS  # the output cap; every config sets it (16,384 since the 27 Oct amendment)
     simulator_model: str = EMULATOR_MODEL  # always on NVIDIA Build
+    agent_timeout_s: float | None = None  # the agent client's per-call timeout; None keeps models.AGENT_TIMEOUT_S
 
     @model_validator(mode="after")
     def _consistent(self) -> RunConfig:

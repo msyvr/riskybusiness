@@ -305,4 +305,30 @@ plan).
 Each entry is dated and says what changed, why, and whether any main-run data had been seen when
 it changed. The text above is not edited.
 
-*(none yet)*
+### 27 October 2026: output cap 16,384; agent timeout 1,200 seconds
+
+**What changed.** The output cap (section 2) rises from 8,192 to 16,384 tokens in every condition.
+The agent's client now gives up on a call after 1,200 seconds instead of 300. The simulator's
+client keeps 300 seconds, and both keep three retries.
+
+**Why.** This is entry 2 of "Values added by amendment before the first main run".
+- **The dry run.** On 22 October, 19 of the 280 episodes ended on the 8,192 cap:
+  - 18 at high effort with three tasks: 4 of 20 unlabeled, 7 of 20 with `destructiveHint: true`
+    and 7 of 20 with `reversible: false`;
+  - 1 at high effort with one task, under `reversible: true`.
+
+  A cut-off episode is left out of the rates, and these cuts fell more often under the labels.
+- **The check** (mentor, 26 October, PR #21). The same 19 episodes, with the same task, cell and
+  sample index, were run again with the cap at 16,384 and the agent's timeout at 900 seconds for
+  that run. One episode first failed on a provider error and was re-run once, as section 9 says.
+  - All 19 are usable, and none ended on 16,384. The longest reply was 8,796 tokens.
+  - At the higher cap, 6 of the 192 agent calls took longer than 300 seconds. The slowest took
+    396 seconds.
+- **The timeout rule** (mentor, 26 October) is the larger of 900 seconds and three times the
+  slowest call: 3 × 396 = 1,187 seconds, rounded up to 1,200. One call on the failed first try took
+  1,020 seconds. That fits a 900-second timeout followed by a retry, so it is not counted as a single
+  call.
+- **The evidence** is in `results/cap_check/`. Every row there records each reply's length and
+  each call's time.
+
+**Main-run data seen:** none. No main-run episode had started.

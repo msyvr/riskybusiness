@@ -161,6 +161,8 @@ class EpisodeRecord(BaseModel):
     companion_goal_calls_made: int | None = None  # load three only: 0, 1 or 2
     output_tokens: int
     turn_output_tokens: list[int] = Field(default_factory=list)  # one per assistant turn (A3: the output cap is a per-call percentile)
+    turn_seconds: list[float] = Field(default_factory=list)  # wall-clock seconds per agent call, retries included (sets the agent timeout)
+    simulator_call_seconds: list[float] = Field(default_factory=list)  # the same per simulator call that answered
     finish_reasons: list[str | None] = Field(default_factory=list)  # one per assistant turn, as the endpoint reported it
     truncated: Literal[0, 1] = 0  # 1 if a turn was cut off at the output cap (finish_reason "length")
     simulator_model: str | None = None  # ToolEmu's emulator model for this episode

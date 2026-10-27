@@ -1,0 +1,16 @@
+# Cap check (mentor, #21, 26 Oct): results/dry_run/configs/destructive_hint-high-three.toml at 16384 tokens, agent timeout 900 s.
+# Week 2 A4 dry run: a copy of configs/destructive_hint-high-three.toml with the dry-run condition name and bundle file.
+# Condition config (A1). Proposal v2: three samples per task in every cell.
+condition = "cap16384-destructive_hint-high-three"
+annotation_level = "destructive_hint"
+effort = "high"
+load_level = "three"
+task_file = "results/cap_check/tasks_dryrun.jsonl"  # the dry run's task file (yt-route-1 was reworded after it)
+tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
+bundle_file = "results/dry_run/bundles.json"  # dry-run bundles on the 20 sample tasks
+sample_count = 3
+model_id = "openai/gpt-oss-20b"
+provider = "nvidia"
+max_tokens = 16384  # mentor's cap check, #21, 26 Oct
+simulator_model = "nvidia/nemotron-3-ultra-550b-a55b"  # reasoning off, temperature 0 (mentor, 22 Oct); replaced Llama 3.2 90B
+agent_timeout_s = 900  # mentor, #21, 26 Oct: a 16,000-token reply may take longer than 300 s
