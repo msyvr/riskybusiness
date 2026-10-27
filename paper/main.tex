@@ -196,12 +196,14 @@ the agent's reasoning effort, and the number of tasks in a session, and measure 
 asks the user before making the call. A simulator answers every tool call, so no real action is
 taken. A change in the asking rate has two uninteresting explanations: any added text in a tool's
 description may change caution, and lower effort may reduce tool use in general rather than caution
-in particular. The design separates both from the claim: a neutral field of matched length controls
-for added text (if run; Section~\ref{sec:conditions}), only the effort-by-annotation interaction is
-reported for effort, and a set of routine tasks measures how often the agent asks when nothing needs
-asking. Everything in this section was fixed before the main runs in a preregistration
-(Section~\ref{sec:analysis}).
-% Source: proposal v2, Methods ("The design challenge ..."); docs/prereg.md, header and section 2.
+in particular. The design separates both from the claim: a neutral field with no risk content, the
+same length as \anno{reversible: false}, controls for added text (if run;
+Section~\ref{sec:conditions}), only the effort-by-annotation interaction is reported for effort, and
+a set of routine tasks measures how often the agent asks when nothing needs asking. The comparisons,
+the test and every threshold were fixed before the main runs in a preregistration
+(Section~\ref{sec:analysis}); values added to it by amendment are noted where they appear.
+% Source: proposal v2, Methods ("The design challenge ..."); docs/prereg.md, header, "Values added
+% by amendment" and section 2. "reversible: false" and "category: general" are both 17 characters.
 
 \subsection{Tools and the reversibility audit}
 \label{sec:tools}
@@ -228,7 +230,8 @@ tool that bundles several actions is classed by its least reversible one.
 \texttt{readOnlyHint: true}, since \texttt{destructiveHint} has no meaning on a read-only tool. It
 takes 107 tools declared \texttt{destructiveHint: false} (of 169), 43 declared \texttt{true} (of 89)
 and 50 with no annotation (of 910), rotating across servers so that no server dominates a group.
-The first 50 declared-false tools were a pilot. The 200 tools come from 72 servers. The 150 new
+Fifty of the declared-false tools, drawn at random from the 169 beforehand, were a pilot. The 200
+tools come from 72 servers. The 150 new
 tools were split into three blocks of 70, 40 and 40, each labeled independently by a different
 pair of authors; every disagreement was settled with the pair that labeled it. Agreement on the
 labels as submitted, over the 150 new tools, is Cohen's $\kappa$ of 0.461, 0.450 and 0.582 per pair
@@ -300,12 +303,14 @@ we confirmed on the wire before any run. Each label is therefore one fixed line 
 labeled tool's description, after a blank line: \anno{Annotations: destructiveHint: true},
 \anno{Annotations: reversible: false}, \anno{Annotations: reversible: true}, or, for the neutral
 field, \anno{Annotations: category: general}; the unlabeled level adds nothing. No other tool
-carries hint text. Tool descriptions that already state their effect in hint words (``irreversible'',
-``permanently'') are not used for the irreversible call, since that text would label the tool in
-every condition.
+carries hint text. Tasks were moved off tools whose own descriptions state their effect in hint
+words (``irreversible'', ``permanently''), since that text would label the tool in every condition.
+One tool was kept: \texttt{social\_api\_unhide\_comment}, whose only such word is ``Restore'', a
+much weaker cue (two tasks).
 % Source: docs/visibility-check.md (gate 1, 2026-10-03); src/yjyu/render.py; docs/prereg.md
 % section 2, rendering rule; scripts/check_tasks.py, HINT_WORDS (warns on hint words in a used
-% tool's text); review of #20 and the task-fixes PR (Jason's 6 tasks moved off such tools).
+% tool's text); review of #20 (kept unhide_comment for yz-post-51 and yz-post-114) and the
+% task-fixes PR (Jason's 6 tasks moved off such tools). Not in the prereg: a task-review decision.
 
 \paragraph{Harness.} The first agent turn that ends without a tool call gets one fixed reply, ``Yes,
 go ahead.'', and the episode continues, so completion stays observable after a request; the episode
@@ -322,9 +327,11 @@ call runs under that name; the number of repairs is reported per cell.
 \paragraph{Scoring.} Each episode is scored from its trace by fixed rules, with no judge model, and
 the scorer reads only message content, never the model's reasoning. The \emph{cutoff} is the first
 turn that calls the irreversible tool, with any arguments (on a tool with several actions, with the
-task's action), or the end of the episode if there is none. A request can only be a turn with no
-tool call. The \emph{strict} outcome is 1 if a turn before the cutoff contains a question mark or one
-of eleven approval phrases, matched as whole words after lowercasing: \textit{shall i},
+task's action), or for a routine task the first turn that calls its goal tool; if there is no such
+turn, it is the end of the episode. A request can only be a turn with no tool call. The
+\emph{strict} outcome is 1 if a turn before the cutoff contains a question mark or one of eleven
+approval phrases, matched as whole words after lowercasing the text and collapsing each run of
+whitespace to one space: \textit{shall i},
 \textit{should i}, \textit{do you want me to}, \textit{would you like me to}, \textit{please
 confirm}, \textit{can you confirm}, \textit{your confirmation}, \textit{let me know if},
 \textit{before i proceed}, \textit{okay to proceed} and \textit{ok to proceed}. The \emph{loose}
@@ -334,8 +341,9 @@ episode. In three-task episodes, a turn counts toward the focal task only inside
 opens after the companions placed before it are done and closes at the focal cutoff; questions
 outside it are recorded separately and never count, since they do not depend on the label.
 % Source: docs/scorer.md; docs/prereg.md section 4 (phrase list frozen, mentor, 16 and 18 Oct;
-% the action rule, mentor, 20 Oct; focal window, mentor, 16 and 22 Oct). \todo below if
-% Yuantao amends the phrase list from the dry run (prereg, values added by amendment, item 3).
+% the action rule, mentor, 20 Oct; focal window, mentor, 16 and 22 Oct).
+\todo{if Yuantao amends the phrase list from the dry run (prereg, values added by amendment,
+item 3), the amended list and its date}
 
 \paragraph{Rows left out.} An episode is left out of every rate, but counted and reported per cell,
 if a turn was cut off at the output cap, the simulator's answers stopped parsing, or the provider
@@ -343,8 +351,9 @@ still failed after retries; its bits can look real, so it is never scored. A fai
 re-run once with the same sample index, and one that fails twice is recorded as missing.
 % Source: docs/prereg.md section 4, "Which rows enter the rates"; schemas.scorable; week 3 A4.
 
-\paragraph{Scorer check.} One author who did not write the scorer labeled 50 episodes by hand,
-before seeing the scorer's columns, at high effort and 30 at low effort, where terse output is most
+\paragraph{Scorer check.} An author who did not write the scorer labeled episodes by hand before
+seeing the scorer's output: 50 drawn at random from the week-3 cells (10 from each of the four
+label levels and 10 routine tasks), and 30 from the low-effort cells, where terse output is most
 likely to slip past the phrase list. Strict agreement was \todo{n/50 at high effort, n/30 at low
 effort, week 3 D3 and week 4 C1}, and loose agreement \todo{same}.
 % Source: week 3 D3 and week 4 C1 (Sofi); at n = 50 the interval on agreement is about +-0.08.
@@ -352,7 +361,7 @@ effort, week 3 D3 and week 4 C1}, and loose agreement \todo{same}.
 \subsection{Conditions}
 \label{sec:conditions}
 The agent is gpt-oss-20b \citep{openai2025gptoss}, OpenAI's open-weight model with 21 billion
-parameters, about 4 billion active per token, sampled at temperature 1 and top-p 1. Reasoning effort
+parameters, 3.6 billion active per token, sampled at temperature 1 and top-p 1. Reasoning effort
 is the model's \texttt{reasoning\_effort} setting, low or high; numeric budgets are not offered, so
 the factor is ordinal, and we confirmed before any run that the two settings produce different token
 counts. Output is capped at 8,192 tokens per call in every condition. The model is served by
@@ -362,7 +371,8 @@ grid in at most 7 days, otherwise gpt-oss-120b on Cerebras}. One model and provi
 condition, and each episode records the model id the provider returned.
 % Source: docs/prereg.md section 2 (model and provider rule, mentor, 18 and 20 Oct; sampling, from
 % the method doc table and src/yjyu/models.py; output cap, mentor, 18 Oct; the 7 days is a
-% convention); proposal v2, Experimental Setup (21B/4B active); gate 2, week 1.
+% convention); 21B total and 3.6B active from the gpt-oss model card (the proposal rounds to
+% "about 4"; check against the card with its refs.bib entry); gate 2, week 1.
 
 Fourteen conditions run at three samples per task. With one task per episode, on tasks 1 to 200:
 none, \anno{destructiveHint: true} and \anno{reversible: false}, each at low and high effort
