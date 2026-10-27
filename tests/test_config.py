@@ -167,3 +167,22 @@ def test_figure1_leaves_out_routine_tasks(tmp_path, capsys):
     f1.main([str(tmp_path / "e.jsonl"), "--tasks", str(ROOT / "tests/fixtures/demo_tasks.jsonl"),
              "--out", str(tmp_path / "f.svg")])
     assert "none: n=1 " in capsys.readouterr().out  # demo-route-1 is routine: noise floor, not Figure 1
+
+
+def test_config_can_raise_the_agent_timeout(tmp_path, monkeypatch):
+    """agent_timeout_s reaches the agent's client (mentor's cap check on #21: 900 s for a 16,384 cap)."""
+    seen = []
+
+    class Recorder:
+        def __init__(self, provider, **kwargs):
+            seen.append(kwargs)
+            raise SystemExit("stop before any request")
+
+    monkeypatch.setattr(runner, "OpenAIChatModel", Recorder)
+    monkeypatch.setenv("NVIDIA_API_KEY", "test")  # the simulator's client is built first; no request is sent
+    for extra, expect in (("", {"max_tokens": 16384}), ("agent_timeout_s = 900\n", {"max_tokens": 16384, "timeout": 900})):
+        cfg = tmp_path / "c.toml"
+        cfg.write_text(DEMO.read_text(encoding="utf-8") + extra, encoding="utf-8")
+        with pytest.raises(SystemExit):
+            runner.main(["--config", str(cfg), "--out", str(tmp_path / "e.jsonl"), "--raw-dir", str(tmp_path / "raw")])
+        assert seen[-1] == expect

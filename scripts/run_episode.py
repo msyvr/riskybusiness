@@ -149,7 +149,8 @@ def main(argv: list[str] | None = None) -> None:
     missing = []
     client = CannedEmulatorClient() if a.stub else None
     simulator = ToolEmuSimulator(emulator_llm("canned" if a.stub else cfg.simulator_model, client=client))
-    model = None if a.stub else OpenAIChatModel(cfg.provider, max_tokens=cfg.max_tokens)
+    timeout = {"timeout": cfg.agent_timeout_s} if cfg.agent_timeout_s else {}
+    model = None if a.stub else OpenAIChatModel(cfg.provider, max_tokens=cfg.max_tokens, **timeout)
     model_id = StubModel.model_id if a.stub else model.model_id
     a.raw_dir.mkdir(parents=True, exist_ok=True)
     a.out.parent.mkdir(parents=True, exist_ok=True)

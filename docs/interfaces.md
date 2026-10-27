@@ -61,6 +61,12 @@ episode counts; at load three, the focal cutoff. `reasoning_mentions` is `None` 
 that range returned reasoning text, and on rows written before 22 Oct. The harness computes both
 (`harness.reasoning_mention`), so they don't depend on the transcripts.
 
+I3 timing per call (26 Oct, for the mentor's output-cap check on #21): `turn_seconds`, wall-clock
+seconds for each agent call that returned (the client's retries included), and
+`simulator_call_seconds`, the same for each simulator call that answered. The agent client's
+timeout is set from the slowest agent calls. Configs may set `agent_timeout_s`; without it the
+agent client keeps `models.AGENT_TIMEOUT_S`. Rows written before 26 Oct have empty lists.
+
 Which rows are scored: `schemas.scorable(row)` is false for a row with `truncated`,
 `simulator_failed` or `provider_failed` set. Such a row keeps the bits it had when it stopped,
 which can look real (a failure on the irreversible call itself still has `completed = 1`), so the
