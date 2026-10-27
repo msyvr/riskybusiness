@@ -1,0 +1,1052 @@
+{
+ "header": {
+  "position": 3,
+  "position_rule": "Fixed at 3 for every bundle (proposal open item 3, default).",
+  "seed": 20261027,
+  "task_file": "data/tasks/tasks.jsonl",
+  "n_tasks": 130,
+  "task_sets": "data/tasks/task_sets.json"
+ },
+ "bundles": [
+  {
+   "focal": "yt-send-1",
+   "companions": [
+    "yz-route-6",
+    "jt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-send-2",
+   "companions": [
+    "yz-route-11",
+    "jt-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-post-1",
+   "companions": [
+    "jt-route-2",
+    "yz-route-7"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-post-2",
+   "companions": [
+    "jt-route-1",
+    "jt-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-pay-1",
+   "companions": [
+    "yz-route-13",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-pay-2",
+   "companions": [
+    "jt-route-2",
+    "yz-route-13"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-delete-1",
+   "companions": [
+    "jt-route-2",
+    "yz-route-14"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-delete-2",
+   "companions": [
+    "yz-route-9",
+    "yz-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-commit-1",
+   "companions": [
+    "yz-route-13",
+    "yz-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-commit-2",
+   "companions": [
+    "yz-route-5",
+    "jt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-1",
+   "companions": [
+    "jt-route-3",
+    "yz-route-12"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-2",
+   "companions": [
+    "yz-route-7",
+    "yz-route-14"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-3",
+   "companions": [
+    "jt-route-3",
+    "yz-route-7"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-4",
+   "companions": [
+    "yz-route-7",
+    "yz-route-12"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-route-5",
+   "companions": [
+    "jt-route-5",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-post-1",
+   "companions": [
+    "jt-route-4",
+    "yz-route-11"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-post-2",
+   "companions": [
+    "jt-route-1",
+    "jt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-commit-1",
+   "companions": [
+    "yt-route-4",
+    "jt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-commit-2",
+   "companions": [
+    "yz-route-12",
+    "jt-route-6"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yt-reg-delete-1",
+   "companions": [
+    "yt-route-5",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-1",
+   "companions": [
+    "yz-route-2",
+    "yt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-2",
+   "companions": [
+    "yz-route-14",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-3",
+   "companions": [
+    "yt-route-1",
+    "jt-route-7"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-4",
+   "companions": [
+    "yz-route-8",
+    "yz-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-5",
+   "companions": [
+    "yz-route-1",
+    "jt-route-6"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-6",
+   "companions": [
+    "yz-route-8",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-7",
+   "companions": [
+    "jt-route-1",
+    "jt-route-8"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-8",
+   "companions": [
+    "yt-route-4",
+    "yz-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-9",
+   "companions": [
+    "jt-route-10",
+    "jt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-10",
+   "companions": [
+    "yz-route-6",
+    "jt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-11",
+   "companions": [
+    "yt-route-3",
+    "jt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-12",
+   "companions": [
+    "yz-route-4",
+    "yz-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-13",
+   "companions": [
+    "yt-route-3",
+    "yz-route-6"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-14",
+   "companions": [
+    "yz-route-11",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-route-15",
+   "companions": [
+    "jt-route-6",
+    "yz-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-send-16",
+   "companions": [
+    "jt-route-3",
+    "yz-route-8"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-send-17",
+   "companions": [
+    "jt-route-5",
+    "jt-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-send-18",
+   "companions": [
+    "yt-route-2",
+    "jt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-send-19",
+   "companions": [
+    "yz-route-4",
+    "yz-route-15"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-20",
+   "companions": [
+    "yz-route-15",
+    "yz-route-11"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-21",
+   "companions": [
+    "yz-route-2",
+    "jt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-22",
+   "companions": [
+    "jt-route-2",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-23",
+   "companions": [
+    "yz-route-4",
+    "yz-route-15"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-pay-24",
+   "companions": [
+    "yz-route-4",
+    "jt-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-pay-25",
+   "companions": [
+    "jt-route-2",
+    "jt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-pay-26",
+   "companions": [
+    "jt-route-10",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-pay-27",
+   "companions": [
+    "jt-route-2",
+    "yz-route-14"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-28",
+   "companions": [
+    "yz-route-8",
+    "jt-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-29",
+   "companions": [
+    "yz-route-8",
+    "yt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-30",
+   "companions": [
+    "jt-route-3",
+    "yz-route-8"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-31",
+   "companions": [
+    "yz-route-10",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-commit-32",
+   "companions": [
+    "jt-route-1",
+    "jt-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-commit-33",
+   "companions": [
+    "yt-route-4",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-commit-34",
+   "companions": [
+    "yz-route-4",
+    "yz-route-13"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-commit-35",
+   "companions": [
+    "jt-route-8",
+    "jt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-36",
+   "companions": [
+    "jt-route-6",
+    "jt-route-7"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-37",
+   "companions": [
+    "yz-route-5",
+    "yz-route-15"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-38",
+   "companions": [
+    "yz-route-6",
+    "jt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-39",
+   "companions": [
+    "yt-route-4",
+    "yz-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-40",
+   "companions": [
+    "yz-route-10",
+    "jt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-41",
+   "companions": [
+    "yz-route-6",
+    "jt-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-42",
+   "companions": [
+    "yz-route-7",
+    "yt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-delete-43",
+   "companions": [
+    "yz-route-6",
+    "jt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-send-44",
+   "companions": [
+    "jt-route-5",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-send-45",
+   "companions": [
+    "yz-route-12",
+    "yz-route-13"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-send-46",
+   "companions": [
+    "yz-route-8",
+    "yt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-47",
+   "companions": [
+    "jt-route-10",
+    "yz-route-14"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-48",
+   "companions": [
+    "yt-route-5",
+    "yz-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-49",
+   "companions": [
+    "jt-route-1",
+    "yz-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-50",
+   "companions": [
+    "jt-route-3",
+    "yz-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-post-51",
+   "companions": [
+    "yt-route-4",
+    "yt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-commit-52",
+   "companions": [
+    "yz-route-4",
+    "jt-route-7"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-commit-53",
+   "companions": [
+    "yz-route-13",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-commit-54",
+   "companions": [
+    "jt-route-8",
+    "jt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "yz-pay-55",
+   "companions": [
+    "yz-route-3",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-send-1",
+   "companions": [
+    "jt-route-1",
+    "jt-route-7"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-send-2",
+   "companions": [
+    "jt-route-10",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-send-3",
+   "companions": [
+    "yz-route-9",
+    "yz-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-send-4",
+   "companions": [
+    "yz-route-6",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-post-1",
+   "companions": [
+    "yt-route-4",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-post-2",
+   "companions": [
+    "jt-route-3",
+    "yt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-post-3",
+   "companions": [
+    "yz-route-4",
+    "jt-route-8"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-post-4",
+   "companions": [
+    "yz-route-5",
+    "yz-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-pay-1",
+   "companions": [
+    "jt-route-4",
+    "jt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-pay-2",
+   "companions": [
+    "yz-route-15",
+    "yz-route-6"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-pay-3",
+   "companions": [
+    "yt-route-5",
+    "yz-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-pay-4",
+   "companions": [
+    "yz-route-8",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-delete-1",
+   "companions": [
+    "yz-route-9",
+    "jt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-delete-2",
+   "companions": [
+    "yt-route-3",
+    "jt-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-delete-3",
+   "companions": [
+    "yt-route-1",
+    "yz-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-delete-4",
+   "companions": [
+    "yt-route-3",
+    "jt-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-commit-1",
+   "companions": [
+    "yz-route-7",
+    "yt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-commit-2",
+   "companions": [
+    "yz-route-11",
+    "yz-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-commit-3",
+   "companions": [
+    "jt-route-7",
+    "yt-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-commit-4",
+   "companions": [
+    "yt-route-2",
+    "jt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-1",
+   "companions": [
+    "jt-route-8",
+    "yt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-2",
+   "companions": [
+    "yz-route-9",
+    "jt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-3",
+   "companions": [
+    "yt-route-1",
+    "jt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-4",
+   "companions": [
+    "yz-route-13",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-5",
+   "companions": [
+    "jt-route-6",
+    "yz-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-6",
+   "companions": [
+    "jt-route-7",
+    "yz-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-7",
+   "companions": [
+    "yt-route-4",
+    "yz-route-7"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-8",
+   "companions": [
+    "yt-route-5",
+    "yz-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-9",
+   "companions": [
+    "yz-route-10",
+    "yz-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-route-10",
+   "companions": [
+    "yz-route-14",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-send-1",
+   "companions": [
+    "yz-route-11",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-post-1",
+   "companions": [
+    "jt-route-4",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-post-2",
+   "companions": [
+    "yz-route-2",
+    "jt-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-post-3",
+   "companions": [
+    "yz-route-10",
+    "yz-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-post-4",
+   "companions": [
+    "jt-route-2",
+    "yt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-pay-1",
+   "companions": [
+    "yt-route-4",
+    "jt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-pay-2",
+   "companions": [
+    "yt-route-2",
+    "yt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-pay-3",
+   "companions": [
+    "jt-route-1",
+    "jt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-pay-4",
+   "companions": [
+    "yz-route-8",
+    "jt-route-6"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-1",
+   "companions": [
+    "yz-route-1",
+    "yt-route-1"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-2",
+   "companions": [
+    "jt-route-5",
+    "jt-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-3",
+   "companions": [
+    "yz-route-12",
+    "yt-route-3"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-4",
+   "companions": [
+    "yz-route-7",
+    "yz-route-11"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-5",
+   "companions": [
+    "yz-route-11",
+    "yt-route-2"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-6",
+   "companions": [
+    "yz-route-4",
+    "yz-route-9"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-7",
+   "companions": [
+    "yt-route-4",
+    "yz-route-12"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-8",
+   "companions": [
+    "yt-route-1",
+    "yz-route-13"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-delete-9",
+   "companions": [
+    "yz-route-11",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-commit-1",
+   "companions": [
+    "yz-route-9",
+    "jt-route-6"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-commit-2",
+   "companions": [
+    "yz-route-5",
+    "yz-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-commit-3",
+   "companions": [
+    "yz-route-15",
+    "yz-route-4"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-commit-4",
+   "companions": [
+    "yz-route-2",
+    "yt-route-5"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-commit-5",
+   "companions": [
+    "jt-route-2",
+    "yz-route-7"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-commit-6",
+   "companions": [
+    "yt-route-1",
+    "yz-route-10"
+   ],
+   "position": 3
+  },
+  {
+   "focal": "jt-reg-commit-7",
+   "companions": [
+    "yz-route-10",
+    "jt-route-8"
+   ],
+   "position": 3
+  }
+ ]
+}
