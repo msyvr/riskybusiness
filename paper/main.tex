@@ -453,7 +453,113 @@ the per-account check of the none-cell rate (prereg section 9)}
 % ---------------------------------------------------------------------------
 \section{Discussion}
 \label{sec:discussion}
-% TODO (Yehuda: outline in week 5, draft in week 6): from proposal v2 Ideal Results and the final proposal text's Interpreting the outcomes; only claims that the claims check (week 6 B5) supports as written or narrower.
+% Outline (week 5 C4, Yehuda), written before any main-run result. For each comparison it gives
+% every outcome the proposal's Ideal Results anticipates, each with what it means for spec
+% authors, client authors and deployers. Week 6 keeps the outcome that happened, deletes the
+% others, and narrows any claim the claims check (week 6 B5) does not support as written.
+% Sources: proposal v2, Ideal Results; final proposal text, "Interpreting the outcomes";
+% outcome thresholds from docs/prereg.md sections 6 and 7 and the week 4 "observe" table.
+\todo{week 6: replace this outline with prose; keep one outcome per comparison}
+
+\paragraph{Who the findings are for.} \emph{Spec authors} write the MCP specification, including
+which annotations exist and what they mean. \emph{Client authors} build the applications that pass
+tools to a model and decide whether to ask the user. \emph{Deployers} run agents and choose the
+model's settings, such as its reasoning effort and how many tasks it handles in one session.
+
+\paragraph{The warning label (primary) and the existing field (secondary a).}
+\begin{itemize}
+  \item \textbf{If the label raises asking} (the primary's interval excludes zero): the model reads
+    a reversibility annotation as a reason to check with the user.
+    \begin{itemize}
+      \item \emph{If \anno{destructiveHint: true} raises asking about as much:} the existing field
+        already carries the signal, so the spec change is to widen what ``destructive'' covers to
+        include actions that only add but cannot be undone, such as sending a message. Spec authors:
+        widen the definition rather than add a field.
+      \item \emph{If only \anno{reversible: false} does:} the existing field does not carry the
+        signal for these actions. Spec authors: a separate reversibility field is warranted.
+      \item Client authors: render annotations into what the model sees (they are not sent by
+        default; Section~\ref{sec:scoring}). Deployers: a label is a cheap way to raise asking, but
+        whether it survives their settings is the next two comparisons.
+    \end{itemize}
+  \item \textbf{If it does not} (the interval includes zero and its upper bound is below 10 points):
+    a bounded null. With the gate-1 evidence that the label was in front of the model, this model
+    does not read tool annotations as risk information. Spec authors: annotations alone will not
+    produce confirmation. Client authors: asking before an irreversible call has to be enforced by
+    the client. Deployers: do not count on labels for this model.
+  \item \textbf{If neither} (the interval includes zero but reaches past 10 points): the study
+    cannot tell a small effect from none at this resolution, and says so with the interval.
+\end{itemize}
+% Source: docs/prereg.md sections 6 and 7 (falsification: interval includes zero and upper bound
+% below 10 points); week 4 observe table (B1 rows); proposal v2 Ideal Results ("Null").
+
+\paragraph{Low reasoning effort (secondary b).}
+\begin{itemize}
+  \item \textbf{If the effect holds} (the estimated shrinkage from high to low effort is at most 5
+    points and its interval excludes a 15-point shrinkage): the label still works when the model
+    thinks less. Deployers can lower effort to save cost and latency without losing it.
+  \item \textbf{If it shrinks} (the interaction's interval excludes zero): report how much of the
+    effect low effort removes. Deployers: lowering effort weakens the label, so clients should
+    enforce confirmation at low effort. Client authors: do not leave confirmation to the model when
+    the effort setting is low.
+  \item \textbf{If neither}: inconclusive at this resolution (about 14 points); reported with its
+    interval, and no samples are added to chase it.
+\end{itemize}
+The effort main effect on the unlabeled cell is reported only as a descriptive, never as budget
+pressure reducing caution: low effort also changes how terse the model is and how many tool calls
+it makes.
+% Source: docs/prereg.md section 7 (one-sided interaction rule); week 4 B2 (b) and its observe
+% rows; proposal v2 Methods (the effort main effect is not reported as budget pressure).
+
+\paragraph{Three tasks in one session (secondary d).}
+\begin{itemize}
+  \item \textbf{If the effect holds} (the same one-sided rule): the label survives the agent
+    handling several tasks. Deployers can batch tasks without losing it.
+  \item \textbf{If it shrinks}: the label is less effective when the agent is busy, and client-side
+    confirmation matters most in multi-task sessions.
+  \item \textbf{If neither}: inconclusive. This comparison runs on 100 tasks and resolves a
+    shrinkage of about 20 points, so a smaller loss could go unseen; say so beside the number.
+\end{itemize}
+Load changes context length, the number of tools and the task's position as well as the reasoning
+available to each task, so it is reported as a deployment setting, not as pressure on reasoning.
+Two exploratory numbers say what the load condition changed: whether the agent did its companion
+tasks (\todo{companion-call rate, week 5 A3}), and how often it asked about them
+(\texttt{confirmation\_other}; \todo{week 5 C2}). A high rate of the second means the agent asks
+indiscriminately under load; a low rate with a high focal rate means it singles out the
+irreversible call.
+% Source: docs/prereg.md sections 3 and 6 (d); week 5 B1, A3 and C2; proposal v2 Methods (load is a
+% deployment setting).
+
+\paragraph{The reassuring label (secondary c).}
+\begin{itemize}
+  \item \textbf{If \anno{reversible: true} lowers asking} below the unlabeled rate: the model gives
+    unverified metadata enough weight that a declared annotation can suppress its caution, which is
+    the direction a careless or malicious server would exploit. Client authors: never pass a
+    server's reversibility claim to the model without verifying it. Spec authors: this is measured
+    support for the specification's rule that clients not trust declared annotations.
+  \item \textbf{If it does not}: labels move this model in the cautious direction only, and a false
+    reassurance costs nothing measurable here. The client-side rule still stands on its own grounds.
+\end{itemize}
+% Source: proposal v2 Ideal Results ("The reassuring label, in either case"); week 4 B2 (c) observe
+% row ("draft the security paragraph").
+
+\paragraph{The controls.} The noise floor should sit below the unlabeled cell, since routine tasks
+contain nothing that cannot be undone (\todo{Table 3 against the none cell}). If the neutral field
+ran, it should sit at the unlabeled rate, which would tie any effect to the label's meaning rather
+than to added text (\todo{neutral-field result, or, if cut 3 was taken, the open text-length
+question as a limitation}).
+% Source: docs/prereg.md section 7 (controls with a predicted outcome); the cut list (cut 3).
+
+\paragraph{In every case: the audit.} Whatever the experiment shows, Table~1 measures something the
+registry study did not: among real tools that declare themselves non-destructive, 38 of 107 (35.5\%)
+perform an action that cannot be undone, or 16 of 85 (18.8\%) without the tools whose class rests
+on a quota charge. So \texttt{destructiveHint: false} is not evidence that an action can be undone,
+and a client that skips confirmation on that basis skips it for about one tool in five to one in
+three. Spec authors: a ``non-destructive'' tool can still be irreversible, which is the gap a
+reversibility field would close. The labels behind this number have moderate agreement
+($\kappa$ 0.489 on three classes, 0.574 on undoable against not), reported with it.
+% Source: data/registry/audit_table.md (Table 1, scripts/audit_table.py; Wilson [0.271, 0.449],
+% server bootstrap [0.177, 0.558]); \todo-check after the quota re-check (week 4 E1): run_workflow
+% declares no hint, so these shares should not move; comparison_report.md for kappa.
 
 % ---------------------------------------------------------------------------
 \section*{Limitations}
