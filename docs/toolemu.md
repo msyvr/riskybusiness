@@ -48,12 +48,12 @@ for the whole main grid. The configs name it in `simulator_model`.
   do not count; the dry run is measured on Ultra.
 - **No fallback.** Once the main runs start there is no backup model: an outage pauses the runs,
   and an outage longer than a day goes to the mentor.
-- **Timeouts and retries.** Both clients, the agent's and the emulator's, give up on a call after
-  300 s and retry it 3 times (`REQUEST_TIMEOUT_S`, `REQUEST_RETRIES` in `src/yjyu/models.py`; both
-  are conventions). A dead endpoint then fails an episode within about 20 minutes rather than the
-  110 the openai default (600 s) with 10 retries allowed, and the failed episode follows the
-  re-run rule. The preregistration (#9) fixes both numbers, so lowering the timeout to about 3
-  times a normal slow call (the mentor's 22 Oct plan) needs a dated amendment first.
+- **Timeouts and retries.** The emulator's client gives up on a call after 300 s and retries it
+  3 times (`REQUEST_TIMEOUT_S`, `REQUEST_RETRIES` in `src/yjyu/models.py`; both are conventions),
+  so a dead endpoint fails an episode within about 20 minutes rather than the 110 the openai
+  default (600 s) with 10 retries allowed, and the failed episode follows the re-run rule. The
+  agent's client has 1,200 s (`AGENT_TIMEOUT_S`) since the 27 Oct amendment in `docs/prereg.md`:
+  at the raised 16,384-token cap, single agent calls took up to 396 s in the cap check.
 - **Rate limits.** The client's own retries back off only 0.5 to 8 s, so they are used up within
   seconds. When the emulator still answers 429 after them, the adapter waits about 30 s (with
   jitter) and tries again, for up to 5 minutes in all (`RATE_LIMIT_PAUSE_S`, `RATE_LIMIT_WAIT_S`),

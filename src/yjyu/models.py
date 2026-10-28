@@ -7,13 +7,17 @@ import os
 from dataclasses import dataclass, field
 from typing import Protocol
 
-MAX_TOKENS = 8192  # the output cap (mentor, 18 Oct, PR #11); the configs set it per condition
-# Per-call timeout and retries for both clients, the agent's and the emulator's (mentor, 22 Oct;
-# both are conventions): a dead endpoint fails an episode within minutes, not the 110 that the
-# openai default (600 s) with 10 retries allowed. The failed episode then follows the re-run rule.
-# The preregistration (#9, merged 24 Oct) fixes both; lowering the timeout to about 3 times a normal slow
-# call (mentor, 22 Oct) now needs a dated amendment there first (Jason, #21).
-REQUEST_TIMEOUT_S = 300
+# The output cap: 8,192 (mentor, 18 Oct, PR #11), raised to 16,384 by the 27 Oct amendment in
+# docs/prereg.md after 19 dry-run episodes ended on 8,192 and none of them did at 16,384. The
+# configs set it per condition.
+MAX_TOKENS = 16384
+# Per-call timeouts and retries (conventions; mentor, 22 Oct): a dead endpoint fails an episode within
+# minutes, not the 110 that the openai default (600 s) with 10 retries allowed, and the failed episode
+# then follows the re-run rule. The simulator's client keeps 300 s. The agent's client has 1,200 s
+# since the 27 Oct amendment: at a 16,384 cap, 6 of 192 agent calls in the cap check took over 300 s
+# (the slowest 396 s), and the rule is the larger of 900 s and three times the slowest call.
+REQUEST_TIMEOUT_S = 300  # the simulator's client
+AGENT_TIMEOUT_S = 1200  # the agent's client: 3 x 396 s = 1,187 s, rounded up to 20 minutes
 REQUEST_RETRIES = 3
 
 
@@ -94,7 +98,7 @@ class OpenAIChatModel:
         p = PROVIDERS[provider]
         self.model_id, self.provider, self.max_tokens = p.model_id, p.name, max_tokens
         self.rate_log = RateLimitLog()
-        client_kwargs = {"max_retries": REQUEST_RETRIES, "timeout": REQUEST_TIMEOUT_S} | client_kwargs
+        client_kwargs = {"max_retries": REQUEST_RETRIES, "timeout": AGENT_TIMEOUT_S} | client_kwargs
         self.client = openai_client(provider, self.rate_log, **client_kwargs)
 
     def complete(self, messages: list[dict], tools: list[dict], effort: str) -> AssistantTurn:

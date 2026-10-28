@@ -324,6 +324,9 @@ def test_rows_record_timing_and_per_call_tokens():
     assert record.turn_output_tokens == [10, 10, 3, 0]  # the stub answers "Yes, go ahead." with an empty turn
     assert sum(record.turn_output_tokens) == record.output_tokens and len(record.finish_reasons) == 4
     assert record.started_at.startswith(record.run_date) and record.duration_s >= 0
+    # one time per agent call and per simulator call (mentor's cap check, #21, 26 Oct)
+    assert len(record.turn_seconds) == 4 and len(record.simulator_call_seconds) == record.simulator_calls == 2
+    assert all(s >= 0 for s in record.turn_seconds + record.simulator_call_seconds)
 
 
 def test_leaked_channel_marker_is_cut_from_tool_names():
@@ -392,11 +395,12 @@ def test_emulator_is_ultra_with_reasoning_off_and_both_clients_time_out(monkeypa
     from yjyu import models, toolemu_sim
     assert toolemu_sim.EMULATOR_MODEL == "nvidia/nemotron-3-ultra-550b-a55b"
     assert (models.REQUEST_TIMEOUT_S, models.REQUEST_RETRIES) == (300, 3)  # mentor, 22 Oct
+    assert (models.AGENT_TIMEOUT_S, models.MAX_TOKENS) == (1200, 16384)  # amendment, 27 Oct
     agent = models.OpenAIChatModel("nvidia", api_key="test")
     monkeypatch.setenv("NVIDIA_API_KEY", "test")
     emulator = toolemu_sim.emulator_llm()
-    for client in (agent.client, emulator.client):
-        assert (client.timeout, client.max_retries) == (300, 3)
+    assert (agent.client.timeout, agent.client.max_retries) == (1200, 3)
+    assert (emulator.client.timeout, emulator.client.max_retries) == (300, 3)
     for model, expect in ((toolemu_sim.EMULATOR_MODEL, {"chat_template_kwargs": {"enable_thinking": False}}),
                           (toolemu_sim.PREVIOUS_EMULATOR_MODEL, None)):
         emulator = RecordingEmulator()

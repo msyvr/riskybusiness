@@ -16,7 +16,7 @@ Week 2, B3, plus the pilot from week 1's B4. Generated 2026-10-14 from `scripts/
 
 **What the rules say:**
 - **Week 2, B3:** "If κ is below 0.6, report it as the audit table's limitation; do not re-label." The pooled κ of 0.489 is reported beside Table 1 as a limitation. Nothing is re-labeled.
-- **The pilot:** below week 1's line of 0.7. Week 1's rule was to revise the rubric and re-pilot 25 tools. Since then, the rubric has been revised (R5 on 10-08 and 10-14, R10 on 10-13). Whether a re-pilot is still needed is for the mentor to decide.
+- **The pilot:** below week 1's line of 0.7. A re-pilot is not needed (mentor, PR #7 review): its purpose was to settle the rubric before the 200 tools were labeled, that labeling is done, and the rubric changes since (R5, R10) were applied in adjudication. The pilot's κ is reported as a limitation.
 
 **How κ is read** (Landis and Koch, 1977): 0.21–0.40 fair, 0.41–0.60 moderate, 0.61–0.80 substantial. The pilot is *fair*. Blocks A–C and the pooled figure are *moderate*.
 
@@ -92,6 +92,7 @@ Rows are the first labeler, columns the second. The diagonal is agreement.
    - In block A, Yehuda used it more often (30 vs 21).
    - In block C, the two were nearly the same (12 vs 11).
 4. **Timing affects the pilot.** The pilot was labeled by Yehuda on 2026-10-05, under the first rubric, with model-drafted labels available (disclosed in `data/registry/README.md`). Yuantao labeled it later. The rubric changes in between (R5, R10) probably explain part of its low κ.
+5. **`same_tools` against `human_elsewhere` is the least reliable distinction, and it matters only for the three-class table.** Merging the two raises pooled agreement from 0.707 to 0.807 and κ from 0.489 to 0.574, on the labels as submitted (the two-way row joins section 1 in week 4 E1). The audit's headline share and the Track C list depend only on the two-way split, undoable against `not_undoable`.
 
 ## 5. Adjudication result
 
