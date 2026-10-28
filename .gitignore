@@ -9,3 +9,4 @@ results/raw/
 data/registry/raw/
 *.log
 results/dry_run/lists/
+results/week3/lists/
