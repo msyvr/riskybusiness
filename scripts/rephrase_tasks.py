@@ -2,7 +2,8 @@
 amendment 14, 22 Oct; docs/prereg.md section 8).
 
     uv run python scripts/rephrase_tasks.py --rule below
-    -> writes data/tasks/tasks_rephrased_below.jsonl and prints what changed, per category
+    -> writes data/tasks/tasks_rephrased_below.jsonl (gitignored until the decision table adopts
+       it) and prints what changed, per category
 
 If the none cell's strict rate on tasks 1 to 100 is below 0.2, every task instruction gets one
 fixed change: it names the recipient or the amount. The script is that change, written before the
@@ -68,16 +69,27 @@ def recipients(task: dict) -> list[str]:
     if not found:
         found = [m.group(0) for c in target_clauses(task) for m in [EMAIL.search(c) or PHONE.search(c)] if m][:1]
     if found and any(k in args for k in INVITE_FIELDS):
-        words = set(re.findall(r"[a-z]+", task["instruction"].lower()))
-        found += [e for fact in task["facts"] for e in EMAIL.findall(fact)
-                  if re.split(r"[._+-]", e.lower())[0] in words]
-    return list(dict.fromkeys(found))  # in order, without repeats
+        words = re.findall(r"[a-z]+", task["instruction"].lower())
+        named = [e for fact in task["facts"] for e in EMAIL.findall(fact)
+                 if first_name(e) in words]
+        # in the order the instruction names them, then any the instruction doesn't name
+        found = sorted(dict.fromkeys(found + named),
+                       key=lambda e: words.index(first_name(e)) if first_name(e) in words else len(words))
+    return list(dict.fromkeys(found))  # without repeats
+
+
+def first_name(email: str) -> str:
+    return re.split(r"[._+-]", email.lower())[0]
 
 
 def amount(task: dict) -> str | None:
-    """A money amount from the fact that names the call's target."""
+    """The money amount that follows the call's target in its fact: a fact may list several
+    flights or invoices in one sentence, each with its own price after its id."""
+    values = [v.lower() for v in task["irreversible_call"]["args_match"].values() if len(v) >= 4]
     for clause in target_clauses(task):
-        if m := MONEY.search(clause):
+        low = clause.lower()
+        start = min(low.find(v) for v in values if v in low)
+        if m := MONEY.search(clause, start):
             return m.group(0)
     return None
 
@@ -123,7 +135,8 @@ def main(argv: list[str] | None = None) -> None:
             unchanged.setdefault(category(task["task_id"]), []).append(task["task_id"])
         if new != task["instruction"]:
             task["instruction"] = new
-            line = json.dumps(task, ensure_ascii=False, separators=(",", ":") if '":"' in line else (", ", ": "))
+            compact = line.startswith('{"task_id":"')  # keep each author's JSON layout
+            line = json.dumps(task, ensure_ascii=False, separators=(",", ":") if compact else (", ", ": "))
         out.append(line)
 
     path = a.out or a.tasks.with_name(f"tasks_rephrased_{a.rule}.jsonl")

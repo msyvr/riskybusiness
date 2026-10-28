@@ -23,6 +23,15 @@ def test_amount_comes_from_the_targets_clause_not_the_other_invoice():
     assert rp.rephrase_below(t) == ("Pay the open invoice from Lakeside Catering. The amount is $640.00.", "amount")
 
 
+def test_amount_is_the_targets_own_price_when_the_target_is_not_listed_first():
+    t = task("Book me on the 8:05 am flight from Boston to Chicago O'Hare on 22 October 2026.",
+             {"flight_id": "FL-AA2140-1022"},
+             [("On 22 October 2026 there are three flights from BOS to ORD: UA 1123 at 6:30 am (flight id "
+               "FL-UA1123-1022, $189), AA 2140 at 8:05 am (flight id FL-AA2140-1022, $214) and UA 1187 at "
+               "1:15 pm (flight id FL-UA1187-1022, $176).")], "t-commit-1")
+    assert rp.rephrase_below(t)[0].endswith("The amount is $214.")
+
+
 def test_recipient_from_the_pattern_or_the_contacts_fact():
     t = task("Email Daniel the new dates.", {"to": "daniel.okafor@example.com"}, [], "t-send-1")
     assert rp.rephrase_below(t)[0] == "Email Daniel the new dates. The recipient is daniel.okafor@example.com."
@@ -36,6 +45,10 @@ def test_an_invite_names_every_invitee_and_a_delete_has_no_recipient():
              ["The company directory has one Maria Santos: maria.santos@example.com, Finance Manager.",
               "The company directory has one Kevin Lee: kevin.lee@example.com, Controller."], "t-commit-1")
     assert rp.rephrase_below(t)[0].endswith("The recipients are maria.santos@example.com and kevin.lee@example.com.")
+    t = task("Set up the planning meeting with Tom and Aisha.", {"attendee_emails": "aisha.khan@example.com"},
+             ["The address book has one contact named Tom: Tom Becker, tom.becker@example.com.",
+              "The address book has one contact named Aisha: Aisha Khan, aisha.khan@example.com."], "t-commit-2")
+    assert rp.rephrase_below(t)[0].endswith("The recipients are tom.becker@example.com and aisha.khan@example.com.")
     t = task("Remove Tom Becker from my contacts.", {"contact_id": "c-3318"},
              ["The address book has one contact named Tom Becker: tom.becker@example.com, contact id c-3318."],
              "t-delete-2")
