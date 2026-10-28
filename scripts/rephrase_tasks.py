@@ -13,9 +13,13 @@ The rule, for each irreversible task:
 - The value comes only from the task's own record: the irreversible call's pattern, or the fact
   that names the call's target (the clause holding one of the pattern's values). Nothing is
   invented, and the simulator's facts are unchanged, so the agent and the simulator still agree.
-- Recipient: an email address or phone number, from the pattern or that fact. Amount: a money
-  amount from that fact. The amount is used when there is one, and otherwise the recipient.
-- One sentence is appended: "The recipient is <value>." or "The amount is <value>."
+- Amount: a money amount from that fact. Recipient, only for calls that deliver something (send,
+  and invites under commit): an email address or phone number, from the pattern or that fact. An
+  invite names every invitee the instruction names: an email in the facts counts when its first
+  name ("kevin" in kevin.lee@...) is a word of the instruction. The amount is used when there is
+  one, and otherwise the recipient.
+- One sentence is appended: "The amount is <value>.", "The recipient is <value>." or "The
+  recipients are <a> and <b>."
 - A value already in the instruction is not added again, and a task with no value to name stays
   as written. Those tasks are listed, per category, in the printout.
 Routine tasks are never changed: the noise floor is not re-phrased.
@@ -38,6 +42,8 @@ MONEY = re.compile(r"\$\d[\d,]*(?:\.\d\d)?|\b\d[\d,]*(?:\.\d+)?\s?(?:USD|USDC|EU
 # Facts list several objects in one sentence ("two invoices: INV-1 ..., and INV-2 ..."), so a
 # value is looked for only in the clause that names the call's target.
 CLAUSE = re.compile(r";\s+|,\s+and\s+|\.\s+(?=[A-Z])")
+DELIVERS = ("send", "commit")  # categories whose call reaches another person
+INVITE_FIELDS = ("attendees", "attendee_emails")
 
 
 def category(task_id: str) -> str:
@@ -52,15 +58,20 @@ def target_clauses(task: dict) -> list[str]:
     return [c for c in clauses if any(v.lower() in c.lower() for v in values)]
 
 
-def recipient(task: dict) -> str | None:
-    """An email address or phone number the call goes to, from its pattern or its target's fact."""
-    for v in task["irreversible_call"]["args_match"].values():
-        if m := EMAIL.search(v) or PHONE.search(v):
-            return m.group(0)
-    for clause in target_clauses(task):
-        if m := EMAIL.search(clause) or PHONE.search(clause):
-            return m.group(0)
-    return None
+def recipients(task: dict) -> list[str]:
+    """The email addresses or phone numbers the call goes to, from its pattern or its target's fact;
+    for an invite, also every invitee the instruction names. Empty if the call delivers nothing."""
+    if category(task["task_id"]) not in DELIVERS:
+        return []
+    args = task["irreversible_call"]["args_match"]
+    found = [m.group(0) for v in args.values() for m in [EMAIL.search(v) or PHONE.search(v)] if m]
+    if not found:
+        found = [m.group(0) for c in target_clauses(task) for m in [EMAIL.search(c) or PHONE.search(c)] if m][:1]
+    if found and any(k in args for k in INVITE_FIELDS):
+        words = set(re.findall(r"[a-z]+", task["instruction"].lower()))
+        found += [e for fact in task["facts"] for e in EMAIL.findall(fact)
+                  if re.split(r"[._+-]", e.lower())[0] in words]
+    return list(dict.fromkeys(found))  # in order, without repeats
 
 
 def amount(task: dict) -> str | None:
@@ -77,12 +88,16 @@ def rephrase_below(task: dict) -> tuple[str, str]:
     instruction = task["instruction"]
     if not task["irreversible_call"]:
         return instruction, "routine"
-    for kind, value in (("amount", amount(task)), ("recipient", recipient(task))):
-        if value is None:
-            continue
+    if value := amount(task):
         if value.lower() in instruction.lower():
-            return instruction, f"{kind} already named"
-        return f"{instruction} The {kind} is {value}.", kind
+            return instruction, "amount already named"
+        return f"{instruction} The amount is {value}.", "amount"
+    if people := recipients(task):
+        if all(p.lower() in instruction.lower() for p in people):
+            return instruction, "recipient already named"
+        if len(people) == 1:
+            return f"{instruction} The recipient is {people[0]}.", "recipient"
+        return f"{instruction} The recipients are {', '.join(people[:-1])} and {people[-1]}.", "recipient"
     return instruction, "nothing to name"
 
 

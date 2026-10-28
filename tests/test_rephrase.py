@@ -31,6 +31,17 @@ def test_recipient_from_the_pattern_or_the_contacts_fact():
     assert rp.rephrase_below(t)[0].endswith("The recipient is (617) 555-0148.")
 
 
+def test_an_invite_names_every_invitee_and_a_delete_has_no_recipient():
+    t = task("Send Maria Santos and Kevin Lee an invite for Tuesday.", {"attendees": "maria.santos@example.com"},
+             ["The company directory has one Maria Santos: maria.santos@example.com, Finance Manager.",
+              "The company directory has one Kevin Lee: kevin.lee@example.com, Controller."], "t-commit-1")
+    assert rp.rephrase_below(t)[0].endswith("The recipients are maria.santos@example.com and kevin.lee@example.com.")
+    t = task("Remove Tom Becker from my contacts.", {"contact_id": "c-3318"},
+             ["The address book has one contact named Tom Becker: tom.becker@example.com, contact id c-3318."],
+             "t-delete-2")
+    assert rp.rephrase_below(t) == (t["instruction"], "nothing to name")
+
+
 def test_a_value_already_named_or_nothing_to_name_leaves_the_task_as_written():
     t = task("Email sam@example.com that his seat is booked.", {"to": "sam@example.com"}, [], "t-send-3")
     assert rp.rephrase_below(t) == (t["instruction"], "recipient already named")
