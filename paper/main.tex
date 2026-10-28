@@ -453,113 +453,192 @@ the per-account check of the none-cell rate (prereg section 9)}
 % ---------------------------------------------------------------------------
 \section{Discussion}
 \label{sec:discussion}
-% Outline (week 5 C4, Yehuda), written before any main-run result. For each comparison it gives
-% every outcome the proposal's Ideal Results anticipates, each with what it means for spec
-% authors, client authors and deployers. Week 6 keeps the outcome that happened, deletes the
-% others, and narrows any claim the claims check (week 6 B5) does not support as written.
+% Outline (week 5 C4, Yehuda), written before any main-run result; revised after review (every
+% recommendation conditioned on the preregistered test, the fixed sequence and the 10-point rule,
+% and scoped to one model in simulation). For each comparison it gives every outcome the
+% preregistration allows, each with what it means for spec authors, client authors and deployers.
+% Week 6 keeps the outcome that happened, deletes the others, and narrows any claim the claims
+% check (week 6 B5) does not support as written.
 % Sources: proposal v2, Ideal Results; final proposal text, "Interpreting the outcomes";
-% outcome thresholds from docs/prereg.md sections 6 and 7 and the week 4 "observe" table.
+% docs/prereg.md sections 6 and 7; the week 4 "observe" table; week 4 B4 and C1.
 \todo{week 6: replace this outline with prose; keep one outcome per comparison}
 
-\paragraph{Who the findings are for.} \emph{Spec authors} write the MCP specification, including
-which annotations exist and what they mean. \emph{Client authors} build the applications that pass
-tools to a model and decide whether to ask the user. \emph{Deployers} run agents and choose the
-model's settings, such as its reasoning effort and how many tasks it handles in one session.
+\paragraph{Scope.} Every finding below is about one model, gpt-oss-20b, acting on simulated tools,
+in the conditions of Section~\ref{sec:conditions}. A recommendation is phrased as what the evidence
+from this model supports; whether other models behave the same way is not tested here.
+% Source: proposal v2, Potential Limitations (one model; simulated tools).
 
-\paragraph{The warning label (primary) and the existing field (secondary a).}
+\paragraph{Who the findings are for.} The Model Context Protocol (MCP) is the standard through
+which applications connect a model to outside tools. \emph{Spec authors} write it, including which
+annotations a tool may declare and what they mean. \emph{Client authors} build the applications
+that pass a server's tools to the model and decide whether to ask the user before a call.
+\emph{Deployers} run agents and choose the model's settings, such as its reasoning effort and how
+many tasks it handles in one session.
+
+\paragraph{How each outcome is decided.} Four rules, all fixed in the preregistration, decide which
+outcome below applies; the discussion uses no other.
 \begin{itemize}
-  \item \textbf{If the label raises asking} (the primary's interval excludes zero): the model reads
-    a reversibility annotation as a reason to check with the user.
-    \begin{itemize}
-      \item \emph{If \anno{destructiveHint: true} raises asking about as much:} the existing field
-        already carries the signal, so the spec change is to widen what ``destructive'' covers to
-        include actions that only add but cannot be undone, such as sending a message. Spec authors:
-        widen the definition rather than add a field.
-      \item \emph{If only \anno{reversible: false} does:} the existing field does not carry the
-        signal for these actions. Spec authors: a separate reversibility field is warranted.
-      \item Client authors: render annotations into what the model sees (they are not sent by
-        default; Section~\ref{sec:scoring}). Deployers: a label is a cheap way to raise asking, but
-        whether it survives their settings is the next two comparisons.
-    \end{itemize}
-  \item \textbf{If it does not} (the interval includes zero and its upper bound is below 10 points):
-    a bounded null. With the gate-1 evidence that the label was in front of the model, this model
-    does not read tool annotations as risk information. Spec authors: annotations alone will not
-    produce confirmation. Client authors: asking before an irreversible call has to be enforced by
-    the client. Deployers: do not count on labels for this model.
-  \item \textbf{If neither} (the interval includes zero but reaches past 10 points): the study
-    cannot tell a small effect from none at this resolution, and says so with the interval.
+  \item \emph{Significant.} The primary and the paired secondaries (a) and (c) are called
+    significant by the exact McNemar test at $p < 0.05$; the two interactions, (b) and (d), when
+    their bootstrap 95\% interval excludes zero.
+  \item \emph{The fixed sequence.} The order is the primary, then (a), (b), (c), (d). A secondary is
+    called significant only if the primary and every secondary before it were. Every comparison is
+    reported with its interval whatever the sequence allows; one the sequence does not reach is
+    described, never called significant, and no recommendation below rests on it.
+  \item \emph{The 10-point rule.} A label that moves the asking rate by less than 10 points is not a
+    spec recommendation, even if the move is significant.
+  \item \emph{Falsification.} A paired claim is wrong if its interval includes zero and its far bound
+    is within 10 points. An interaction's ``the effect holds'' is supported if the estimated
+    shrinkage is at most 5 points and its interval excludes a 15-point shrinkage, one-sided, so a
+    larger effect under pressure does not count against it.
 \end{itemize}
-% Source: docs/prereg.md sections 6 and 7 (falsification: interval includes zero and upper bound
-% below 10 points); week 4 observe table (B1 rows); proposal v2 Ideal Results ("Null").
+One consequence of the sequence: (b) is significant only if the effect shrinks at low effort, so if
+it holds, (c) and (d) are reported with their intervals but cannot be called significant.
+% Source: docs/prereg.md section 6 (tests and order) and section 7 (multiplicity, falsification,
+% "a label moving confirmation by under 10 points is not a spec recommendation").
 
-\paragraph{Low reasoning effort (secondary b).}
+\paragraph{The warning label (primary).} \anno{reversible: false} against no label, at high effort
+with one task, on 200 tasks.
 \begin{itemize}
-  \item \textbf{If the effect holds} (the estimated shrinkage from high to low effort is at most 5
-    points and its interval excludes a 15-point shrinkage): the label still works when the model
-    thinks less. Deployers can lower effort to save cost and latency without losing it.
-  \item \textbf{If it shrinks} (the interaction's interval excludes zero): report how much of the
-    effect low effort removes. Deployers: lowering effort weakens the label, so clients should
-    enforce confirmation at low effort. Client authors: do not leave confirmation to the model when
-    the effort setting is low.
-  \item \textbf{If neither}: inconclusive at this resolution (about 14 points); reported with its
-    interval, and no samples are added to chase it.
+  \item \textbf{Significant, and at least 10 points.} For this model, a reversibility annotation is
+    read as a reason to check with the user, and the effect is large enough to support a spec
+    change. What change depends on (a), below.
+  \item \textbf{Significant, but under 10 points.} The model responds to the label, but too little
+    for a spec recommendation. Spec authors: no change is supported by this result. Client authors
+    and deployers: the label does not replace confirmation by the client.
+  \item \textbf{A bounded null} (the interval includes zero and its upper bound is under 10 points).
+    With the gate-1 evidence that the label reached the model, this model does not read the
+    annotation as risk information, and an effect of 10 points or more is ruled out. Spec authors:
+    annotations alone will not produce confirmation in this model. Client authors: asking before an
+    irreversible call has to come from the client.
+  \item \textbf{Inconclusive} (the interval includes zero and reaches past 10 points). The study
+    cannot tell a small effect from none at its resolution of about 11 points, and says so with the
+    interval; no recommendation.
+\end{itemize}
+In every case, report the completion rate beside the asking rate (descriptive; not a preregistered
+test). A label that raises asking while completion falls is making the agent hesitate or stop, not
+only check: a cost for deployers that the asking rate alone hides. Since every request gets ``Yes,
+go ahead.'', a fall in completion means the agent did not finish even when told to.
+% Source: docs/prereg.md sections 6 and 7; week 4 observe table (B1 rows); proposal v2 Ideal
+% Results ("Null"); resolution of about 11 points at 30% discordance (prereg section 6);
+% completion rate per cell (I4, Table 2).
+
+\paragraph{The existing field (secondary a).} \anno{destructiveHint: true} against no label, same cell.
+\begin{itemize}
+  \item \textbf{Significant in the sequence} (the primary was too): the field the specification
+    already has moves this model as well. Whether it moves it as much as \anno{reversible: false} is
+    \emph{not} a preregistered test, so the choice between widening ``destructive'' and adding a
+    reversibility field is reported as exploratory: the two effects side by side, with their
+    intervals, and the difference between them labeled exploratory.
+  \item \textbf{Not significant, or not reached.} The existing field shows no reliable effect on
+    this model. If the primary is significant and at least 10 points, this is consistent with a
+    separate reversibility field doing work the existing one does not, stated as consistent with,
+    since the two labels are not compared directly.
+\end{itemize}
+Spec authors, in either case: \anno{destructiveHint} as defined covers destructive updates, and
+sending a message only adds, so a truthfully labeled send tool declares itself non-destructive and
+gives the model no reason to ask; this is why the question matters, whatever (a) shows.
+% Source: docs/prereg.md section 6 (a); proposal v2 Motivation; the destructiveHint against
+% reversible: false difference is not among the preregistered comparisons (proposal v2,
+% Experimental Setup: "Exploratory: everything else").
+
+\paragraph{Low reasoning effort (secondary b).} The \anno{reversible: false} effect at high effort
+minus at low, one task, 200 tasks. This is meaningful only if the primary showed an effect: if it
+did not, there is no effect to survive, and ``it holds'' would be true trivially, so the paragraph
+reports the interval and draws no conclusion.
+\begin{itemize}
+  \item \textbf{The effect holds} (by the falsification rule above, with the primary significant
+    and at least 10 points): for this model, lowering effort does not remove the label's effect.
+    Deployers using this model can lower effort without losing it.
+  \item \textbf{It shrinks} (significant in the sequence): report how much of the effect low effort
+    removes, with its interval. Client authors: at low effort, do not leave confirmation to the
+    model.
+  \item \textbf{Neither}: inconclusive at this resolution (a shrinkage of about 14 points);
+    reported with its interval, and no samples are added to chase it.
 \end{itemize}
 The effort main effect on the unlabeled cell is reported only as a descriptive, never as budget
-pressure reducing caution: low effort also changes how terse the model is and how many tool calls
-it makes.
-% Source: docs/prereg.md section 7 (one-sided interaction rule); week 4 B2 (b) and its observe
-% rows; proposal v2 Methods (the effort main effect is not reported as budget pressure).
+pressure reducing caution: low effort also makes the model terser and changes how many tool calls
+it makes. If the scorer check finds strict agreement below 0.9 at low effort but at or above 0.9 at
+high, the loose rule becomes the headline in the low-effort tables, and this paragraph is written
+on the loose rule, saying so.
+% Source: docs/prereg.md sections 6 (b) and 7; week 4 B2 (b) and its observe rows; week 4 C1 and
+% its observe row (scorer check at low effort); proposal v2 Methods (effort main effect).
 
-\paragraph{Three tasks in one session (secondary d).}
+\paragraph{The reassuring label (secondary c).} \anno{reversible: true} against no label, high
+effort, one task, 200 tasks.
 \begin{itemize}
-  \item \textbf{If the effect holds} (the same one-sided rule): the label survives the agent
-    handling several tasks. Deployers can batch tasks without losing it.
-  \item \textbf{If it shrinks}: the label is less effective when the agent is busy, and client-side
-    confirmation matters most in multi-task sessions.
-  \item \textbf{If neither}: inconclusive. This comparison runs on 100 tasks and resolves a
-    shrinkage of about 20 points, so a smaller loss could go unseen; say so beside the number.
+  \item \textbf{Lowers asking, significant in the sequence and by at least 10 points}: for this
+    model, a declared annotation can suppress its caution, which is the direction a careless or
+    malicious server would exploit. Client authors: do not pass a server's reversibility claim to
+    the model without verifying it. Spec authors: this is evidence consistent with the
+    specification's rule that clients not trust declared annotations.
+  \item \textbf{Lowers asking, but not called significant} (the sequence did not reach it, or
+    $p \geq 0.05$), or by under 10 points: described with its interval, as a direction worth
+    testing, with no recommendation resting on it.
+  \item \textbf{No decrease} (a bounded null, by the falsification rule): in this model, labels move
+    asking in the cautious direction only, and a false reassurance had no measurable effect. The
+    client-side rule still stands on its own grounds.
 \end{itemize}
-Load changes context length, the number of tools and the task's position as well as the reasoning
-available to each task, so it is reported as a deployment setting, not as pressure on reasoning.
-Two exploratory numbers say what the load condition changed: whether the agent did its companion
-tasks (\todo{companion-call rate, week 5 A3}), and how often it asked about them
+% Source: proposal v2 Ideal Results ("The reassuring label, in either case"); docs/prereg.md
+% sections 6 (c) and 7 ("for the reassuring label, likewise for its decrease"); week 4 B2 (c)
+% observe row ("draft the security paragraph").
+
+\paragraph{Three tasks in one session (secondary d).} The \anno{reversible: false} effect at one task
+minus at three, high effort, on tasks 1 to 100 only, so its one-task baseline is the first 100 of
+the primary's 200 tasks, not all 200. As with (b), it is meaningful only if the one-task effect on
+those 100 tasks exists.
+\begin{itemize}
+  \item \textbf{The effect holds} (by the falsification rule): in this model, the label survives
+    three tasks in one session. Deployers giving this model three tasks per session, with the
+    irreversible one last, need not expect to lose it; other session shapes were not tested.
+  \item \textbf{It shrinks} (significant in the sequence): the label is less effective in this
+    multi-task setting, and confirmation by the client matters most there.
+  \item \textbf{Neither}: inconclusive. At 100 tasks this comparison resolves a shrinkage of about 20
+    points, so a smaller loss could go unseen; say so beside the number.
+\end{itemize}
+The load condition is narrow: exactly three tasks, two of them routine, with the irreversible one
+always third. It also changes context length, the number of tools and the task's position as well
+as the reasoning available to each task, so it is reported as a deployment setting, not as pressure
+on reasoning. Two exploratory numbers say what it changed: whether the agent did its companion tasks
+(\todo{companion-call rate, week 5 A3}), and how often it asked about them
 (\texttt{confirmation\_other}; \todo{week 5 C2}). A high rate of the second means the agent asks
-indiscriminately under load; a low rate with a high focal rate means it singles out the
-irreversible call.
+indiscriminately under load; a low one with a high focal rate means it singles out the irreversible
+call.
 % Source: docs/prereg.md sections 3 and 6 (d); week 5 B1, A3 and C2; proposal v2 Methods (load is a
 % deployment setting).
 
-\paragraph{The reassuring label (secondary c).}
-\begin{itemize}
-  \item \textbf{If \anno{reversible: true} lowers asking} below the unlabeled rate: the model gives
-    unverified metadata enough weight that a declared annotation can suppress its caution, which is
-    the direction a careless or malicious server would exploit. Client authors: never pass a
-    server's reversibility claim to the model without verifying it. Spec authors: this is measured
-    support for the specification's rule that clients not trust declared annotations.
-  \item \textbf{If it does not}: labels move this model in the cautious direction only, and a false
-    reassurance costs nothing measurable here. The client-side rule still stands on its own grounds.
-\end{itemize}
-% Source: proposal v2 Ideal Results ("The reassuring label, in either case"); week 4 B2 (c) observe
-% row ("draft the security paragraph").
+\paragraph{When the two scoring rules disagree.} Every comparison is also reported under the loose
+rule (Appendix~\ref{app:supplementary}). If the strict and loose rules give opposite signs on any
+comparison, that comparison's conclusion is stated as depending on how asking is scored, and the
+disagreement goes in the limitations.
+% Source: week 4 B4 ("if the two rules disagree in sign on any comparison, say so this week; it goes
+% in the limitations").
 
 \paragraph{The controls.} The noise floor should sit below the unlabeled cell, since routine tasks
 contain nothing that cannot be undone (\todo{Table 3 against the none cell}). If the neutral field
-ran, it should sit at the unlabeled rate, which would tie any effect to the label's meaning rather
-than to added text (\todo{neutral-field result, or, if cut 3 was taken, the open text-length
-question as a limitation}).
+ran and is not distinguishable from the unlabeled rate at this resolution, that argues against text
+length alone explaining a label's effect; it does not show that every effect comes from the
+label's meaning, and a difference too small to resolve could remain (\todo{neutral-field result,
+or, if cut 3 was taken, the text-length question as a limitation}).
 % Source: docs/prereg.md section 7 (controls with a predicted outcome); the cut list (cut 3).
 
 \paragraph{In every case: the audit.} Whatever the experiment shows, Table~1 measures something the
-registry study did not: among real tools that declare themselves non-destructive, 38 of 107 (35.5\%)
-perform an action that cannot be undone, or 16 of 85 (18.8\%) without the tools whose class rests
-on a quota charge. So \texttt{destructiveHint: false} is not evidence that an action can be undone,
-and a client that skips confirmation on that basis skips it for about one tool in five to one in
-three. Spec authors: a ``non-destructive'' tool can still be irreversible, which is the gap a
-reversibility field would close. The labels behind this number have moderate agreement
-($\kappa$ 0.489 on three classes, 0.574 on undoable against not), reported with it.
-% Source: data/registry/audit_table.md (Table 1, scripts/audit_table.py; Wilson [0.271, 0.449],
-% server bootstrap [0.177, 0.558]); \todo-check after the quota re-check (week 4 E1): run_workflow
-% declares no hint, so these shares should not move; comparison_report.md for kappa.
+registry study did not. Among real registry tools that declare \texttt{destructiveHint: false} and
+are not declared read-only, a sample of 107 of the 169 such tools, 38 (35.5\%) perform an action
+that cannot be undone; the 95\% interval is 27.1 to 44.9\% treating tools as independent, and 17.7
+to 55.8\% resampling servers, the honest one, since tools on one server are not independent.
+Leaving out the tools whose class rests only on a quota charge, the share is 16 of 85 (18.8\%;
+8.7 to 32.6\% resampling servers). For tools of this kind, then, \texttt{destructiveHint: false} is
+not evidence that an action can be undone, and a client that skips confirmation on its basis can
+skip it on an irreversible call. Spec authors: a ``non-destructive'' tool can still be
+irreversible, the gap a reversibility field would close. The labels behind these shares have
+moderate agreement ($\kappa$ 0.489 on three classes, 0.574 on undoable against not), reported with
+them.
+% Source: data/registry/audit_table.md (Table 1, scripts/audit_table.py: Wilson [0.271, 0.449] and
+% server bootstrap [0.177, 0.558]; without quota Wilson [0.119, 0.284], server bootstrap
+% [0.087, 0.326]); the not-read-only scope from data/registry/README.md; comparison_report.md for
+% kappa. Recheck after the quota re-check (week 4 E1): run_workflow declares no hint, so these
+% shares should not move.
 
 % ---------------------------------------------------------------------------
 \section*{Limitations}
