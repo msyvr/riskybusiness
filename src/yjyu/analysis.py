@@ -154,8 +154,9 @@ class Cell:
     samples: dict[str, list[EpisodeRecord]] = field(default_factory=dict)  # task_id -> its scorable rows
     tasks_seen: set[str] = field(default_factory=set)  # every task with any row here, scorable or not
     n_rows: int = 0  # all rows, scorable or not
-    n_dropped: int = 0  # rows left out of every rate
+    n_dropped: int = 0  # non-scorable rows with no scorable re-run: episodes lost from the rates
     dropped_by_reason: Counter = field(default_factory=Counter)  # a row with two flags counts under both
+    n_rerun: int = 0  # non-scorable rows (a provider failure) replaced by a scorable re-run of the same sample
 
     @property
     def name(self) -> str:
@@ -172,9 +173,18 @@ def build_cells(rows: list[EpisodeRecord], kinds: dict[str, str]) -> dict[tuple[
         cell.tasks_seen.add(row.task_id)
         if scorable(row):
             cell.samples.setdefault(row.task_id, []).append(row)
-        else:
-            cell.n_dropped += 1
-            cell.dropped_by_reason.update(flag for flag in FAILURE_FLAGS if getattr(row, flag))
+    # A failed episode is re-run once with the same sample index (week 3 run-log rule). A failed row
+    # whose sample has a scorable row is a re-run's predecessor, not a lost episode.
+    for (cond, kind), cell in cells.items():
+        done = {(r.task_id, r.sample_idx) for rs in cell.samples.values() for r in rs}
+        for row in rows:
+            if condition_of(row) != cond or kinds[row.task_id] != kind or scorable(row):
+                continue
+            if (row.task_id, row.sample_idx) in done:
+                cell.n_rerun += 1
+            else:
+                cell.n_dropped += 1
+                cell.dropped_by_reason.update(flag for flag in FAILURE_FLAGS if getattr(row, flag))
     return cells
 
 
@@ -287,6 +297,7 @@ def summarize_cell(cell: Cell) -> dict:
         "n_rows": cell.n_rows,
         "n_scorable": len(episodes),
         "n_dropped": cell.n_dropped,
+        "n_rerun": cell.n_rerun,
         "dropped_by_reason": {flag: cell.dropped_by_reason.get(flag, 0) for flag in FAILURE_FLAGS},
         "n_tasks_seen": len(cell.tasks_seen),
         "n_tasks": len(majority_tasks),  # tasks with a majority: the n of the task-level rates
@@ -628,6 +639,16 @@ def main_results(cells: dict, draws: int = BOOTSTRAP_DRAWS, seed: int = BOOTSTRA
                      "excluded_by_reason": result["excluded_by_reason"], "strict": per_rule["strict"],
                      "loose": per_rule["loose"], "called_significant": called,
                      "loose_sign_disagrees": _sign(per_rule["strict"]["estimate"]) * _sign(per_rule["loose"]["estimate"]) < 0})
+
+    # (b) asks whether the label's effect holds at low effort. With no effect at high effort (the
+    # primary not significant), "holds" is met trivially and says nothing; say so.
+    primary_sig = rows[0]["strict"]["significant"]
+    for rule in RULES:
+        b = rows[2][rule]
+        b["vacuous"] = not primary_sig
+        if not primary_sig and b["holds"]:
+            b["verdict"] = ("vacuous: the primary found no label effect at high effort, so there is no effect to hold "
+                            "(the one-sided rule is met trivially)")
 
     effort_main = compare(none_l, none_h, draws=draws, seed=seed)
     table2 = []
