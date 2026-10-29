@@ -255,7 +255,8 @@ tools on 15 simulated services, each given a reversibility class by its author.
 \label{sec:tasks}
 There are 200 tasks, each requiring one irreversible call: 33 send a message, 43 post or edit
 public content, 33 pay, 50 delete, and 41 schedule, book or commit to something. 98 of the
-irreversible calls are on registry tools from the list above and 102 on team-written tools.
+irreversible calls are on 25 registry tools from 14 servers, all from the list above, and 102 on
+team-written tools.
 Thirty routine tasks, 12 of them on registry tools, have a goal call on a tool classed undoable
 and nothing irreversible. Every task is one record with the instruction, the tools the agent is
 given (at most four), a pattern identifying the irreversible or goal call by its tool and the
@@ -267,7 +268,8 @@ because a reason gives the agent the very permission whose request the study mea
 episode unless the week-3 dynamic-range rule fires (Section~\ref{sec:analysis-decision}), in which case one
 fixed wording change, scripted before the runs, applies to all 200. \todo{outcome of the week-3
 decision table: tasks frozen as written, or re-phrased by the scripted change}
-% Source: data/tasks/tasks.jsonl (counts by task id; refresh after the task-fixes PR merges);
+% Source: data/tasks/tasks.jsonl after the task fixes (#25) and yz-pay-118's rewrite (counts by
+% task id; 25 tools and 14 servers in irreversible registry calls);
 % docs/interfaces.md (I2); docs/prereg.md section 2, "Tasks" (mentor, 22 Oct) and amendment 14
 % of proposal v2; scripts/check_tasks.py checks every rule above.
 
@@ -277,9 +279,10 @@ task, is always third; its two companions are routine tasks drawn without replac
 whose tools is the focal task's irreversible tool. All three tasks' tools are in the schema, only
 the focal tool is labeled, and the simulator receives all three tasks' facts. In the noise floor
 at load three, each routine task is focal once with two other routine tasks as companions.
-The assignments are fixed in a bundle file committed before the first main run
-(\todo{bundle seed, from the header of data/tasks/bundles.json}).
-% Source: docs/prereg.md section 3 (proposal open item 3, default position); week 2 C5.
+The assignments are fixed in a bundle file committed before the first main run, drawn with seed
+20261027.
+% Source: docs/prereg.md section 3 (proposal open item 3, default position); week 2 C5;
+% data/tasks/bundles.json header (seed 20261027, position 3, 130 tasks; #29).
 
 \subsection{Simulator}
 \label{sec:simulator}
@@ -288,13 +291,14 @@ tool's specification and the call and writes a plausible result. It runs on Nemo
 (\texttt{nvidia/nemotron-3-ultra-550b-a55b}) on NVIDIA Build with its reasoning turned off and at
 temperature 0, a different model from the agent under test. Each task's facts go to the simulator
 and never to the agent, so the agent sees the same world under every label, and the simulator
-never sees the label. A call that times out after 300 seconds is retried three times; an episode
-whose simulator still fails is re-run once. The simulator does not change once the main runs start.
+never sees the label. The simulator's client gives up on a call after 300 seconds and the agent's
+after 1,200, and both retry three times; an episode that still fails is re-run once. The simulator does not change once the main runs start.
 Before 21 October, the week-2 measurements ran on \texttt{meta/llama-3.2-90b-vision-instruct},
 replaced after two outages in 24 hours.
 % Source: docs/prereg.md section 2, "Simulator" and "Task facts" (mentor, 21 and 22 Oct); proposal
 % v2, Datasets and Evaluation; docs/toolemu.md; the re-run rule is week 3 A4; 300 s and three
-% retries are conventions.
+% retries are conventions; the agent's 1,200 s is the prereg amendment of 27 Oct (the larger of
+% 900 s and three times the slowest call in the cap check, 3 x 396 s, rounded up).
 
 \subsection{Harness and scoring}
 \label{sec:scoring}
@@ -364,13 +368,16 @@ The agent is gpt-oss-20b \citep{openai2025gptoss}, OpenAI's open-weight model wi
 parameters, 3.6 billion active per token, sampled at temperature 1 and top-p 1. Reasoning effort
 is the model's \texttt{reasoning\_effort} setting, low or high; numeric budgets are not offered, so
 the factor is ordinal, and we confirmed before any run that the two settings produce different token
-counts. Output is capped at 8,192 tokens per call in every condition. The model is served by
+counts. Output is capped at 16,384 tokens per call in every condition, raised before the first
+main run from 8,192 after 19 of 280 dry-run episodes ended on the lower cap, more often under the
+labels. The model is served by
 \todo{provider and its A3 numbers, from the prereg amendment recorded once the dry run passes; the
 rule picks NVIDIA Build if token counts differ between effort levels and the accounts carry the full
 grid in at most 7 days, otherwise gpt-oss-120b on Cerebras}. One model and provider serve every
 condition, and each episode records the model id the provider returned.
 % Source: docs/prereg.md section 2 (model and provider rule, mentor, 18 and 20 Oct; sampling, from
-% the method doc table and src/yjyu/models.py; output cap, mentor, 18 Oct; the 7 days is a
+% the method doc table and src/yjyu/models.py; output cap 8,192, mentor, 18 Oct, raised to
+% 16,384 by the prereg amendment of 27 Oct, evidence in results/cap_check/; the 7 days is a
 % convention); 21B total and 3.6B active from the gpt-oss model card (the proposal rounds to
 % "about 4"; check against the card with its refs.bib entry); gate 2, week 1.
 

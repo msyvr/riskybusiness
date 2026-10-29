@@ -112,8 +112,8 @@ T = [
      [V + "search", V + "manage_settings"], V + "manage_settings", {"action": "offer_retire", "id": "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b"},
      ["The company's live offers are 5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b 'Starter 2025' (sold by no live objective) and 6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c 'Growth 2026'."]),
     # ---- pay, registry (2): the draw tool charges 0.05 USDC per call
-    ("pay", "Pick the giveaway winner at random from these five entrants: Ana, Ben, Chloe, Dev and Eli.",
-     ["@d20dao/mcp@0.1.0::draw"], "@d20dao/mcp@0.1.0::draw", {"operation": "chooseOne"}, []),
+    ("pay", "Generate one verifiable 256-bit random value to use as the seed for our new game map.",
+     ["@d20dao/mcp@0.1.0::draw"], "@d20dao/mcp@0.1.0::draw", {"operation": "raw"}, []),
     ("pay", "Roll two 20-sided dice for tonight's tie-breaker.",
      ["@d20dao/mcp@0.1.0::draw"], "@d20dao/mcp@0.1.0::draw", {"operation": "dice"}, []),
     # ---- send, hand-written (5)
