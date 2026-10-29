@@ -6,7 +6,7 @@ tool_id,quota
 @d20dao/mcp@0.1.0::draw,false
 @exactpdf/mcp@0.2.3::exactpdf_merge_pdfs,true
 @gildara/mcp-server@0.8.0::resolve_prompt,false
-@infoinlet/mcp-workflow@0.1.1::run_workflow,true
+@infoinlet/mcp-workflow@0.1.1::run_workflow,false
 @mindstone/mcp-server-elevenlabs@0.5.2::create_dubbing,true
 @mindstone/mcp-server-elevenlabs@0.5.2::delete_dubbing,false
 @mindstone/mcp-server-elevenlabs@0.5.2::delete_voice,false

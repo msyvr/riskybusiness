@@ -13,6 +13,7 @@ Week 2, B3, plus the pilot from week 1's B4. Generated 2026-10-14 from `scripts/
 | Block B | Jason vs Yuantao | 40 | 27/40 = **0.675** | 0.409 | **0.450** | 0.6 | below |
 | Block C | Yehuda vs Yuantao | 40 | 31/40 = **0.775** | 0.461 | **0.582** | 0.6 | below |
 | **Pooled (A+B+C)** | all pairs | **150** | 106/150 = **0.707** | 0.426 | **0.489** | 0.6 | **below** |
+| **Pooled two-way (A+B+C)** | all pairs; undoable vs not_undoable | **150** | 121/150 = **0.807** | 0.546 | **0.574** | 0.6 | **below** |
 
 **What the rules say:**
 - **Week 2, B3:** "If κ is below 0.6, report it as the audit table's limitation; do not re-label." The pooled κ of 0.489 is reported beside Table 1 as a limitation. Nothing is re-labeled.
