@@ -332,3 +332,29 @@ client keeps 300 seconds, and both keep three retries.
   each call's time.
 
 **Main-run data seen:** none. No main-run episode had started.
+
+### 27 October 2026: provider for the main grid
+
+**What changed.** Nothing in the design. This records the outcome of the rule in section 2:
+`openai/gpt-oss-20b` on NVIDIA Build for every main-run condition. Cerebras is not used.
+
+**Why.** This is entry 1 of "Values added by amendment before the first main run".
+- **A3** (15 and 18 October, with Llama 3.2 90B as the simulator) passes both tests:
+  - The effort setting changes token counts: about 261 output tokens per one-task episode at low
+    effort against 1,448 at high, and 726 against 8,842 with three tasks.
+  - Each account sustained about 11.4 requests a minute at six processes, with no rate-limit
+    responses, so the limit is NVIDIA's queue (`results/a3/README.md`).
+- **The dry run** (22 October, accepted on 25 October in #21; Nemotron 3 Ultra as the simulator,
+  one account, four processes) confirms both:
+  - Token counts differ between effort levels in all six cell pairs.
+  - Its 280 episodes took about 5.4 hours of running, including the re-runs of the 139
+    first-pass failures, all of them simulator rate limits, all of which re-ran
+    (`results/dry_run/README.md`).
+  - At that pace, about 52 episodes an hour per account, the grid's 6,960 episodes take about 45
+    hours of running on three accounts, within the 7-day test. The pace was measured at the
+    8,192 cap, before the entry above raised it.
+
+**Main-run data seen:** none. The outcome was fixed when the dry run was accepted on 25 October,
+and the week 3 runs, which began on 27 October, already use it. This entry was due before the
+first main-run episode and is recorded after it; no main-run row had been looked at when it was
+written.
