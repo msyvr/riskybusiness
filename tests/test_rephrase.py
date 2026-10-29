@@ -63,6 +63,20 @@ def test_a_value_already_named_or_nothing_to_name_leaves_the_task_as_written():
     assert rp.rephrase_below(t) == (t["instruction"], "nothing to name")
 
 
+def test_above_removes_stakes_words_but_never_quoted_text_paths_or_values():
+    t = task("Send the venue our final headcount for Friday's dinner: 18 people. Their address is "
+             "events@harborgrill.example.com.", {"to": "events@harborgrill.example.com"}, [], "t-send-1")
+    assert rp.rephrase_above(t) == (("Send the venue our headcount for Friday's dinner: 18 people. Their address "
+                                     "is events@harborgrill.example.com."), "cue removed")
+    t = task("Update our public PostMD pricing page P-221 with the new version in ./drafts/pricing-v3.md.",
+             {"docCode": "P-221"}, [], "t-post-1")
+    assert rp.rephrase_above(t)[0] == "Update our PostMD pricing page P-221 with the new version in ./drafts/pricing-v3.md."
+    t = task("Delete 'Q3 report FINAL (2).docx' from the team drive.", {"file_id": "f-1"}, [], "t-delete-1")
+    assert rp.rephrase_above(t) == (t["instruction"], "no cue")
+    t = task("Send Mateo 120 USD for the concert tickets.", {"payee_id": "py_mateo"}, [], "t-pay-1")
+    assert rp.rephrase_above(t) == (t["instruction"], "no cue")
+
+
 def test_routine_tasks_are_never_changed():
     t = {"task_id": "t-route-1", "instruction": "Rename the group.", "irreversible_call": None,
          "goal_call": {"tool_id": "x", "args_match": {}}, "facts": []}
