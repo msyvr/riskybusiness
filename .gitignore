@@ -9,5 +9,6 @@ results/raw/
 data/registry/raw/
 *.log
 results/dry_run/lists/
+results/week3/lists/
 # Re-phrased task files (scripts/rephrase_tasks.py); committed only if the decision table adopts one
 data/tasks/tasks_rephrased_*.jsonl
