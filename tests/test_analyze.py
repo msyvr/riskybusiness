@@ -146,6 +146,7 @@ def test_wilson_on_a_known_value():
     assert an.wilson(0, 0) == (None, None)
     lo, hi = an.wilson(0, 5)
     assert lo == 0.0 and 0 < hi < 1
+    assert an.wilson(5, 5)[1] == 1.0  # exactly, not 1 - 1e-17
 
 
 def test_bootstrap_is_seeded_and_brackets_the_estimate():

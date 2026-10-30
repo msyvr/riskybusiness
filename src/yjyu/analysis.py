@@ -211,7 +211,9 @@ def wilson(k: int, n: int, z: float = Z95) -> tuple[float | None, float | None]:
     denom = 1 + z * z / n
     centre = (p + z * z / (2 * n)) / denom
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
-    return max(0.0, centre - half), min(1.0, centre + half)
+    lo, hi = max(0.0, centre - half), min(1.0, centre + half)
+    # At k = 0 and k = n the bounds are exactly 0 and 1; floating point can leave 1e-17 instead.
+    return (0.0 if k == 0 else lo), (1.0 if k == n else hi)
 
 
 def mcnemar_exact(b: int, c: int) -> float:
@@ -593,7 +595,13 @@ def _sign(x: float | None) -> int:
 def main_results(cells: dict, draws: int = BOOTSTRAP_DRAWS, seed: int = BOOTSTRAP_SEED) -> dict:
     """The primary and secondaries (a) to (c) on the one-task cells, in preregistered order, with
     the fixed-sequence outcome, the effort main effect (descriptive), the loose-rule replication
-    and Table 2's one-task rows. (d), the load interaction, is week 5."""
+    and Table 2's one-task rows. (d), the load interaction, is week 5.
+
+    The sequence follows the 29 October amendment (prereg Amendments; #32). It covers the paired
+    comparisons only: the primary, then (a), then (c), each called significant only if the ones
+    before it were. An interaction is read only if the primary is significant, since otherwise there
+    is no effect to hold, and gets one of three verdicts from its interval, holds, shrinks or
+    inconclusive (`interaction_verdict`); it gates nothing, and nothing but the primary gates it."""
 
     def get(label, effort, load="one"):
         cond = (label, effort, load)
@@ -611,44 +619,39 @@ def main_results(cells: dict, draws: int = BOOTSTRAP_DRAWS, seed: int = BOOTSTRA
         ("(c)", "reversible_true vs none, high effort, one task", "paired",
          compare(get("reversible_true", "high"), none_h, draws=draws, seed=seed), False),
     ]
+    p_primary = tests[0][3]["rules"]["strict"]["p_mcnemar"]
+    primary_sig = p_primary is not None and p_primary < ALPHA  # the strict rule is the outcome
     rows, gate, stopped_at = [], True, None
     for key, what, kind, result, expect_increase in tests:
         per_rule = {}
         for rule in RULES:
             r = result["rules"][rule]
             if kind == "paired":
-                est = r["difference"]
                 test_sig = r["p_mcnemar"] is not None and r["p_mcnemar"] < ALPHA
-                verdict = paired_verdict(r["ci_lo"], r["ci_hi"], expect_increase)
-                per_rule[rule] = {"estimate": est, "ci": [r["ci_lo"], r["ci_hi"]], "p_mcnemar": r["p_mcnemar"],
+                per_rule[rule] = {"estimate": r["difference"], "ci": [r["ci_lo"], r["ci_hi"]], "p_mcnemar": r["p_mcnemar"],
                                   "discordance": r["discordance"], "b": r["b"], "c": r["c"],
-                                  "significant": test_sig, "verdict": verdict}
+                                  "significant": test_sig, "verdict": paired_verdict(r["ci_lo"], r["ci_hi"], expect_increase)}
             else:
-                est = r["shrinkage"]
-                test_sig = r["ci_lo"] is not None and (r["ci_lo"] > 0 or r["ci_hi"] < 0)
-                v = interaction_verdict(est, r["ci_lo"], r["ci_hi"], r["effect_1"])
-                per_rule[rule] = {"estimate": est, "ci": [r["ci_lo"], r["ci_hi"]], "effect_high": r["effect_1"],
-                                  "effect_low": r["effect_2"], "significant": test_sig, **v}
-        significant = per_rule["strict"]["significant"]  # the strict rule is the outcome
-        called = gate and significant
-        if gate and not significant:
-            stopped_at = key
-        gate = called
+                v = interaction_verdict(r["shrinkage"], r["ci_lo"], r["ci_hi"], r["effect_1"])
+                if not primary_sig:
+                    v = {"holds": False, "shrinks": False,
+                         "verdict": ("not read: the primary is not significant, so there is no effect to hold "
+                                     "(prereg amendment, 29 October)")}
+                per_rule[rule] = {"estimate": r["shrinkage"], "ci": [r["ci_lo"], r["ci_hi"]], "effect_high": r["effect_1"],
+                                  "effect_low": r["effect_2"], "read": primary_sig, **v}
+        if kind == "paired":
+            significant = per_rule["strict"]["significant"]
+            called = gate and significant
+            if gate and not significant:
+                stopped_at = key
+            gate = called
+        else:
+            called = None  # an interaction is read on its interval, never called significant, and gates nothing
         n = result["n_pairs"] if kind == "paired" else result["n_tasks"]
         rows.append({"key": key, "comparison": what, "kind": kind, "n_tasks": n, "n_excluded": result["n_excluded"],
                      "excluded_by_reason": result["excluded_by_reason"], "strict": per_rule["strict"],
                      "loose": per_rule["loose"], "called_significant": called,
                      "loose_sign_disagrees": _sign(per_rule["strict"]["estimate"]) * _sign(per_rule["loose"]["estimate"]) < 0})
-
-    # (b) asks whether the label's effect holds at low effort. With no effect at high effort (the
-    # primary not significant), "holds" is met trivially and says nothing; say so.
-    primary_sig = rows[0]["strict"]["significant"]
-    for rule in RULES:
-        b = rows[2][rule]
-        b["vacuous"] = not primary_sig
-        if not primary_sig and b["holds"]:
-            b["verdict"] = ("vacuous: the primary found no label effect at high effort, so there is no effect to hold "
-                            "(the one-sided rule is met trivially)")
 
     effort_main = compare(none_l, none_h, draws=draws, seed=seed)
     table2 = []

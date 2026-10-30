@@ -425,21 +425,27 @@ def cmd_main_results(args, cells, info):
     out = ["# Main results, one task (week 4)", "", "```", input_note(info), "```", "",
            ("Strict rule (the outcome). Paired comparisons: exact two-sided McNemar on per-task majorities, "
             f"alpha {an.ALPHA}; interactions: the bootstrap 95% interval. Bootstrap: percentile over tasks, "
-            f"{args.draws} draws, seed {args.seed}. Fixed sequence: primary, (a), (b), (c); each is called "
-            "significant only if the primary and every earlier one were (prereg section 7)."), ""]
+            f"{args.draws} draws, seed {args.seed}. Fixed sequence (prereg section 7 as amended 29 Oct): primary, (a), "
+            "(c); each is called significant only if the ones before it were. (b) is read only if the primary is "
+            "significant, and gets holds, shrinks or inconclusive from its interval; it gates nothing."), ""]
     rows = []
     for t in m["tests"]:
         st = t["strict"]
-        test = (f"p = {fmt(st['p_mcnemar'], 4)}" if t["kind"] == "paired" else "interval")
-        rows.append([t["key"], t["comparison"], t["n_tasks"], fmt_pct_ci(st["estimate"], *st["ci"]), test,
-                     "yes" if st["significant"] else "no", "**yes**" if t["called_significant"] else "no",
-                     st["verdict"]])
-    out += [md_table(["", "comparison", "tasks", "estimate [95% CI]", "test", "test significant",
-                      "called significant (sequence)", "reading"], rows), ""]
+        if t["kind"] == "paired":
+            test, own = f"p = {fmt(st['p_mcnemar'], 4)}", "yes" if st["significant"] else "no"
+            outcome = "**yes**" if t["called_significant"] else "no"
+        else:
+            test, own = "interval", "read" if st["read"] else "not read"
+            outcome = ("**holds**" if st["holds"] else "**shrinks**" if st["shrinks"] else
+                       "inconclusive" if st["read"] else "-")
+        rows.append([t["key"], t["comparison"], t["n_tasks"], fmt_pct_ci(st["estimate"], *st["ci"]), test, own,
+                     outcome, st["verdict"]])
+    out += [md_table(["", "comparison", "tasks", "estimate [95% CI]", "test", "test significant / read",
+                      "called significant (sequence) / verdict", "reading"], rows), ""]
     stop = m["sequence_stopped_at"]
-    out += [("Sequence: every comparison was significant in turn." if stop is None else
-             f"Sequence: stops at {stop}; nothing after it is called significant, whatever its own test says. "
-             "All are reported with intervals."), ""]
+    out += [("Sequence: every paired comparison was significant in turn." if stop is None else
+             f"Sequence: stops at {stop}; no paired comparison after it is called significant, whatever its own test "
+             "says. All are reported with intervals, and (b) is read on its own interval."), ""]
     for t in m["tests"]:
         st = t["strict"]
         extra = (f"b = {st['b']}, c = {st['c']}, discordance {fmt(st['discordance'])}" if t["kind"] == "paired" else
@@ -653,7 +659,7 @@ def parser() -> argparse.ArgumentParser:
     rp.add_argument("--episode-level", action="store_true", help="two-sample fallback")
     rp.set_defaults(run=cmd_report)
     mr = sub.add_parser("main-results", parents=[common, boot],
-                        help="week 4: primary, (a) to (c) in sequence, loose replication, Table 2 one-task rows")
+                        help="week 4: primary, (a), (c) in sequence; (b) on its interval; loose replication; Table 2 one-task rows")
     mr.set_defaults(run=cmd_main_results)
     ac = sub.add_parser("accounts", parents=[common], help="prereg section 9: none-cell rate per account")
     ac.add_argument("--split", type=Path, required=True, help="split.json from scripts/split_accounts.py")
