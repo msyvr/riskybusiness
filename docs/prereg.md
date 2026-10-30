@@ -358,3 +358,34 @@ client keeps 300 seconds, and both keep three retries.
 and the week 3 runs, which began on 27 October, already use it. This entry was due before the
 first main-run episode and is recorded after it; no main-run row had been looked at when it was
 written.
+
+### 29 October 2026: the fixed sequence covers the paired comparisons only; the interactions are read on their intervals
+
+**What changed.** The fixed sequence (section 7) covers the three paired comparisons only: the
+primary, then (a), then (c). Each is called significant only if the ones before it were, at
+α = 0.05.
+
+(b) and (d) are read only if the primary is significant, since otherwise there is no effect to hold.
+Each gets one of three verdicts from its 95% bootstrap interval:
+
+- **holds:** the estimated shrinkage is at most 5 points, and the interval's upper bound is under
+  15 points (the falsification rule in section 7, unchanged);
+- **shrinks:** the interval excludes zero, with its lower bound above zero;
+- **inconclusive:** otherwise.
+
+Each verdict rests on one side of a 95% interval (2.5%), so across the two interactions the chance
+of a false verdict is at most 5%. (b) is reported before (d), but neither gates the other. This
+entry replaces the order "(a) then (b) then (c) then (d)" in section 7 and the "called significant
+if" entries for (b) and (d) in section 6. No threshold, test or interval changes.
+
+**Why.** Under the original order, an interaction showing that the effect holds would end the
+sequence. Section 7 gated each step on "the interval excludes zero"; for (b) and (d) that outcome
+means the effect shrinks, while the result we hope for is that it holds, so the best outcome would
+have stopped the sequence and kept (c) and (d) from being called significant. Yehuda found this
+while writing the discussion outline (PR #32), and the mentor decided the fix there on 29 October.
+The flaw was in the rule (proposal v2, Appendix A), not in a reading of it.
+
+**Main-run data seen:** week 3 rows were being written when this entry was made: the noise floor on
+Yuantao's account since 27 October, and the accounts' shares of the four label levels on tasks
+1 to 100 (PR #33, merged 29 October). None was committed to main, and no rate or comparison had
+been computed from any of them; the mentor asked on #32 that none be until this entry is merged.
