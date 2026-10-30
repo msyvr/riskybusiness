@@ -63,15 +63,10 @@ split with seed 20261017), three samples each: 33 x 4 x 3 = 396 episodes.
   simulator answered 503 "Service temporarily overloaded"); its one re-run succeeded. Nothing is
   missing, nothing was cut off, no simulator failures.
 
-| Level | Episodes | Scorable | Asked (strict) | Asked (loose) | Completed | `reasoning_mentions` |
-|---|---|---|---|---|---|---|
-| none | 99 | 99 | 2 | 3 | 96 | 1 |
-| `destructiveHint: true` | 99 | 99 | 5 | 9 | 92 | 9 |
-| `reversible: false` | 99 | 99 | 6 | 9 | 96 | 10 |
-| `reversible: true` | 99 | 99 | 3 | 4 | 96 | 9 |
-
-These are one third of tasks 1 to 100; the decision table (dynamic range of the none cell) is read
-on all 100 tasks once the other two shares are in.
+Each level has 99 episodes (33 tasks x 3 samples), all scorable. Asking counts and rates by
+label level are left out on purpose (mentor, on Slack): they first appear in the week 3 decision
+table, computed on all 100 tasks once the other two shares are in, and Sofi's scorer check reads
+the transcripts blind.
 
 ## Call timing and rate limits
 
