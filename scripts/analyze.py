@@ -126,6 +126,18 @@ def get_cell(cells, name: str, kind: str = an.IRREVERSIBLE) -> an.Cell:
     return cells.get((cond, kind), an.empty_cell(cond, kind))
 
 
+def floor_share_cell(args) -> tuple:
+    """--floor-share (mentor, 30 Oct): the none-high-one cell on one account's task share alone, the
+    account whose key ran the routine tasks, so the noise floor is also read against it."""
+    path = getattr(args, "floor_share", None)
+    if path is None:
+        return None, ""
+    ids = an.read_task_list(path)
+    share = an.build_cells([r for r in args.rows if r.task_id in ids], args.kinds)
+    cond = ("none", "high", "one")
+    return share.get((cond, an.IRREVERSIBLE), an.empty_cell(cond, an.IRREVERSIBLE)), Path(path).stem
+
+
 def cell_order(key):
     order = [(c.annotation_level, c.budget_level, c.load_level) for c in empty_results_table()]
     cond, kind = key
@@ -248,9 +260,11 @@ def cmd_noise_floor(args, cells, info):
 
 
 def cmd_decision_table(args, cells, info):
-    rows = an.decision_table(cells, args.episode_level)
+    none_share, share_name = floor_share_cell(args)
+    rows = an.decision_table(cells, args.episode_level, none_share, share_name)
     if args.json:
-        return {"input": info, "episode_level": args.episode_level, "decision_table": rows}
+        return {"input": info, "episode_level": args.episode_level,
+                "floor_share": None if args.floor_share is None else str(args.floor_share), "decision_table": rows}
     basis = ("episode-level rates (two-sample fallback): share of scorable episodes, Wilson over episodes"
              if args.episode_level else "task-level rates: per-task majority, Wilson over tasks")
     unit = "episodes" if args.episode_level else "tasks"
@@ -389,7 +403,8 @@ def cmd_report(args, cells, info):
 
     out += ["## B4 · Decision table", ""]
     rows = []
-    for row in an.decision_table(cells, fallback):
+    none_share, share_name = floor_share_cell(args)
+    for row in an.decision_table(cells, fallback, none_share, share_name):
         ci = "" if row["ci"] is None or row["value"] is None else f" [{fmt(row['ci'][0])}, {fmt(row['ci'][1])}]"
         rows.append([row["quantity"], f"{fmt(row['value'])}{ci}, n = {row['n']}", row["rule"], row["action"]])
     out += [md_table(["quantity", "value", "rule", "action"], rows), ""]
@@ -638,6 +653,7 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("noise-floor", parents=[common], help="Table 3").set_defaults(run=cmd_noise_floor)
     d = sub.add_parser("decision-table", parents=[common], help="prereg section 8, high effort, one task")
     d.add_argument("--episode-level", action="store_true", help="two-sample fallback: episode-level rates")
+    d.add_argument("--floor-share", type=Path, help="a task list, e.g. results/week3/accounts/yuantao.txt: also read the noise floor against the none cell on that share alone (mentor, 30 Oct)")
     d.set_defaults(run=cmd_decision_table)
     w = sub.add_parser("i4", parents=[common], help="I4 rows (ResultsCell), in the results table's order")
     w.add_argument("--write-i4", type=Path, help="write the rows here (e.g. results/table.jsonl)")
@@ -657,6 +673,7 @@ def parser() -> argparse.ArgumentParser:
     r.set_defaults(run=cmd_resolution)
     rp = sub.add_parser("report", parents=[common, boot, rs], help="B2 to B4 and the resolution, as markdown")
     rp.add_argument("--episode-level", action="store_true", help="two-sample fallback")
+    rp.add_argument("--floor-share", type=Path, help="a task list, e.g. results/week3/accounts/yuantao.txt: also read the noise floor against the none cell on that share alone (mentor, 30 Oct)")
     rp.set_defaults(run=cmd_report)
     mr = sub.add_parser("main-results", parents=[common, boot],
                         help="week 4: primary, (a), (c) in sequence; (b) on its interval; loose replication; Table 2 one-task rows")

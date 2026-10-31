@@ -240,6 +240,45 @@ def test_decision_table_on_majorities():
     assert table[2]["value"] == pytest.approx(0.3) and table[2]["n"] == 10  # t5, t6, t7 go 0 -> 1
 
 
+def test_decision_table_floor_against_one_share():
+    """Mentor, 30 Oct: the routine tasks ran on one account, so the floor is also read against the
+    none cell on that account's share alone, beside the preregistered row, which does not change."""
+    rows = []
+    for i in range(10):  # none cell: 5 of 10 ask -> 0.5; the share t0..t4 all ask -> 1.0
+        rows += samples(f"t{i}", "none-high-one", [1, 1, 0] if i < 5 else [0, 0, 1])
+        rows += samples(f"t{i}", "reversible_false-high-one", [1, 1, 1])
+    for i in range(5):  # floor 4 of 5 -> 0.8: above the full none cell's interval, below the share's rate
+        rows += samples(f"r{i}", "none-high-one", [1, 1, 1] if i < 4 else [0, 0, 0])
+    kinds = {r.task_id: (an.ROUTINE if r.task_id.startswith("r") else an.IRREVERSIBLE) for r in rows}
+    cells = an.build_cells(rows, kinds)
+    share = an.build_cells([r for r in rows if r.task_id in {f"t{i}" for i in range(5)}], kinds)
+    none_share = share[(("none", "high", "one"), an.IRREVERSIBLE)]
+    table = an.decision_table(cells, none_share=none_share, share_name="yuantao")
+    assert len(table) == 4 and table[1]["action"].startswith("act")  # the preregistered row is unchanged
+    extra = table[2]
+    assert extra["value"] == 0.8 and extra["against"]["rate"] == 1.0 and extra["against"]["n"] == 5
+    assert extra["action"].startswith("no action") and "yuantao's share alone" in extra["quantity"]
+    assert len(an.decision_table(cells)) == 3  # without a share, nothing changes
+
+
+def test_cli_decision_table_floor_share(tmp_path, capsys):
+    tasks = [task(f"t{i}") for i in range(4)] + [task(f"r{i}", routine=True) for i in range(2)]
+    (tmp_path / "tasks.jsonl").write_text("".join(t.model_dump_json() + "\n" for t in tasks), encoding="utf-8")
+    rows = []
+    for i in range(4):
+        rows += samples(f"t{i}", "none-high-one", [1, 1, 1] if i < 2 else [0, 0, 0])
+        rows += samples(f"t{i}", "reversible_false-high-one", [1, 1, 1])
+    rows += samples("r0", "none-high-one", [1, 1, 1]) + samples("r1", "none-high-one", [0, 0, 0])
+    (tmp_path / "ep.jsonl").write_text("".join(r.model_dump_json() + "\n" for r in rows), encoding="utf-8")
+    (tmp_path / "yuantao.txt").write_text("t0\nt1\n", encoding="utf-8")
+    common = ["--episodes", str(tmp_path / "ep.jsonl"), "--tasks", str(tmp_path / "tasks.jsonl")]
+    cli.main(["decision-table", *common, "--floor-share", str(tmp_path / "yuantao.txt")])
+    text = capsys.readouterr().out
+    assert "yuantao's share alone" in text and "\n4. " in text and "n = 2 tasks" in text
+    cli.main(["decision-table", *common])
+    assert "\n4. " not in capsys.readouterr().out
+
+
 # --- two-sample fallback ----------------------------------------------------------------------
 
 
