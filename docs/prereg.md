@@ -373,6 +373,9 @@ Each gets one of three verdicts from its 95% bootstrap interval:
 - **shrinks:** the interval excludes zero, with its lower bound above zero;
 - **inconclusive:** otherwise.
 
+If both apply, the verdict is holds, reported with the note that a shrinkage of under 5 points was
+detected.
+
 Each verdict rests on one side of a 95% interval (2.5%), so across the two interactions the chance
 of a false verdict is at most 5%. (b) is reported before (d), but neither gates the other. This
 entry replaces the order "(a) then (b) then (c) then (d)" in section 7 and the "called significant
@@ -385,7 +388,8 @@ have stopped the sequence and kept (c) and (d) from being called significant. Ye
 while writing the discussion outline (PR #32), and the mentor decided the fix there on 29 October.
 The flaw was in the rule (proposal v2, Appendix A), not in a reading of it.
 
-**Main-run data seen:** week 3 rows were being written when this entry was made: the noise floor on
-Yuantao's account since 27 October, and the accounts' shares of the four label levels on tasks
-1 to 100 (PR #33, merged 29 October). None was committed to main, and no rate or comparison had
-been computed from any of them; the mentor asked on #32 that none be until this entry is merged.
+**Main-run data seen:** the amendment's content was decided on PR #32 on 29 October at 21:04 UTC,
+before any week 3 count existed, and this entry adds only the tie-breaking rule above. Before this
+entry was committed, PR #39 (30 October, 01:18 UTC) reported per-cell asking counts for the noise
+floor and for one third of tasks 1 to 100 at each label level, on Yuantao's account. No comparison
+between label levels and no interval had been computed.
