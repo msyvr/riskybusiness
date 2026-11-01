@@ -59,10 +59,31 @@ def test_fixed_sequence_stops_at_the_first_non_significant():
     by = {t["key"]: t for t in m["tests"]}
     assert by["primary"]["strict"]["p_mcnemar"] == pytest.approx(2 / 64)
     assert by["primary"]["called_significant"] and not by["(a)"]["called_significant"]
-    assert by["(b)"]["strict"]["significant"] and not by["(b)"]["called_significant"]  # its own test passes, but after (a)
-    assert m["sequence_stopped_at"] == "(a)"
+    assert m["sequence_stopped_at"] == "(a)" and not by["(c)"]["called_significant"]
+    # (b) is not in the sequence (amendment, 29 Oct): read because the primary is significant, whatever (a) did
+    assert by["(b)"]["called_significant"] is None and by["(b)"]["strict"]["read"]
     assert by["(b)"]["strict"]["shrinks"] and by["(b)"]["strict"]["estimate"] == pytest.approx(0.6)
     assert [r["label"] for r in m["table2_one_task"]][:2] == ["none", "none"] and len(m["table2_one_task"]) == 8
+
+
+def test_an_interaction_that_holds_does_not_stop_the_sequence():
+    """The 29 Oct amendment (#32): (b) holding, the result we hope for, used to end the sequence and
+    keep (c) from being called significant. Now the sequence is the primary, (a), (c)."""
+    n = 12
+    rows = rows_for({
+        "none-high-one": [1] * 6 + [0] * 6,
+        "reversible_false-high-one": [1] * n,  # b = 6, c = 0: exact p = 2/64
+        "destructive_hint-high-one": [1] * n,  # the same
+        "reversible_true-high-one": [0] * n,  # b = 0, c = 6: lowers asking, p = 2/64
+        "none-low-one": [1] * 6 + [0] * 6,
+        "reversible_false-low-one": [1] * n,  # the same effect at low effort: shrinkage 0, (b) holds
+    }, n=n)
+    m = an.main_results(cells_of(rows), draws=200)
+    by = {t["key"]: t for t in m["tests"]}
+    assert by["(b)"]["strict"]["read"] and by["(b)"]["strict"]["holds"] and not by["(b)"]["strict"]["shrinks"]
+    assert by["(b)"]["strict"]["estimate"] == pytest.approx(0.0) and by["(b)"]["called_significant"] is None
+    assert by["primary"]["called_significant"] and by["(a)"]["called_significant"] and by["(c)"]["called_significant"]
+    assert m["sequence_stopped_at"] is None
 
 
 def test_loose_sign_disagreement_is_flagged():
@@ -90,11 +111,12 @@ def test_cli_main_results(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["main_results"]["tests"][0]["key"] == "primary"
 
 
-def test_effort_interaction_is_vacuous_without_a_primary_effect():
+def test_effort_interaction_is_not_read_without_a_primary_effect():
     rows = rows_for({
         "none-high-one": [0] * 10, "reversible_false-high-one": [0] * 10,  # no effect at high effort
         "none-low-one": [0] * 10, "reversible_false-low-one": [0] * 10,
     })
     m = an.main_results(cells_of(rows), draws=100)
     b = m["tests"][2]["strict"]
-    assert b["vacuous"] and b["verdict"].startswith("vacuous")
+    assert not b["read"] and not b["holds"] and b["verdict"].startswith("not read")
+    assert m["tests"][2]["called_significant"] is None

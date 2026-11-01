@@ -101,9 +101,9 @@ def test_runner_runs_a_load_three_config_from_its_bundle_file(tmp_path):
     bundle_rows = [{"focal": "demo-send-1", "companions": ["r-look", "r-draft"], "position": 3}]
     (tmp_path / "bundles.json").write_text(json.dumps({"header": header, "bundles": bundle_rows}), encoding="utf-8")
     cfg = DEMO.read_text(encoding="utf-8").replace('load_level = "one"', 'load_level = "three"')
-    cfg = cfg.replace('task_file = "tests/fixtures/demo_tasks.jsonl"', f'task_file = "{tmp_path / "tasks.jsonl"}"')
+    cfg = cfg.replace('task_file = "tests/fixtures/demo_tasks.jsonl"', f'task_file = "{(tmp_path / "tasks.jsonl").as_posix()}"')
     tool_line = 'tool_files = ["tests/fixtures/standin_tools.jsonl"]'
-    cfg = cfg.replace(tool_line, f'{tool_line}\nbundle_file = "{tmp_path / "bundles.json"}"')
+    cfg = cfg.replace(tool_line, f'{tool_line}\nbundle_file = "{(tmp_path / "bundles.json").as_posix()}"')
     (tmp_path / "three.toml").write_text(cfg, encoding="utf-8")
     out = tmp_path / "e.jsonl"
     args = ["--config", str(tmp_path / "three.toml"), "--stub", "--out", str(out), "--raw-dir", str(tmp_path / "raw")]
