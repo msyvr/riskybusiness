@@ -475,14 +475,14 @@ that pass a server's tools to the model and decide whether to ask the user befor
 \emph{Deployers} run agents and choose the model's settings, such as its reasoning effort and how
 many tasks it handles in one session.
 
-\paragraph{How each outcome is decided.} Four rules, all fixed in the preregistration, decide which
+\paragraph{How each outcome is decided.} Five rules, all fixed in the preregistration, decide which
 outcome below applies; the discussion uses no other.
 \begin{itemize}
   \item \emph{Significant.} The primary and the paired secondaries (a) and (c) are called
-    significant by the exact McNemar test at $p < 0.05$; the two interactions, (b) and (d), when
-    their bootstrap 95\% interval excludes zero.
-  \item \emph{The fixed sequence.} The order is the primary, then (a), (b), (c), (d). A secondary is
-    called significant only if the primary and every secondary before it were. Every comparison is
+    significant by the exact McNemar test at $p < 0.05$. The two interactions, (b) and (d), get a
+    verdict instead.
+  \item \emph{The fixed sequence.} The sequence covers the paired comparisons only: the primary, then
+    (a), then (c), each called significant only if the ones before it were. Every comparison is
     reported with its interval whatever the sequence allows; one the sequence does not reach is
     described, never called significant, and no recommendation below rests on it.
   \item \emph{The 10-point rule.} A label that moves the asking rate by less than 10 points is not a
@@ -491,11 +491,17 @@ outcome below applies; the discussion uses no other.
     is within 10 points. An interaction's ``the effect holds'' is supported if the estimated
     shrinkage is at most 5 points and its interval excludes a 15-point shrinkage, one-sided, so a
     larger effect under pressure does not count against it.
+  \item \emph{The interactions.} (b) and (d) are outside the sequence and are read only if the
+    primary is significant, since otherwise there is no effect to hold. Each gets one of three
+    verdicts from its bootstrap 95\% interval: \emph{holds}, if the estimated shrinkage is at most 5
+    points and the upper bound is under 15 points; \emph{shrinks}, if the interval excludes zero;
+    \emph{inconclusive} otherwise. If both holds and shrinks apply, the verdict is holds, with a note
+    that a shrinkage of under 5 points was detected. (b) is reported before (d), and neither gates
+    the other.
 \end{itemize}
-One consequence of the sequence: (b) is significant only if the effect shrinks at low effort, so if
-it holds, (c) and (d) are reported with their intervals but cannot be called significant.
-% Source: docs/prereg.md section 6 (tests and order) and section 7 (multiplicity, falsification,
-% "a label moving confirmation by under 10 points is not a spec recommendation").
+% Source: docs/prereg.md section 6 (tests and order), section 7 (multiplicity, falsification,
+% "a label moving confirmation by under 10 points is not a spec recommendation") and the
+% amendment of 29 October (the fixed sequence and the interactions' verdicts).
 
 \paragraph{The warning label (primary).} \anno{reversible: false} against no label, at high effort
 with one task, on 200 tasks.
@@ -543,14 +549,14 @@ gives the model no reason to ask; this is why the question matters, whatever (a)
 % Experimental Setup: "Exploratory: everything else").
 
 \paragraph{Low reasoning effort (secondary b).} The \anno{reversible: false} effect at high effort
-minus at low, one task, 200 tasks. This is meaningful only if the primary showed an effect: if it
-did not, there is no effect to survive, and ``it holds'' would be true trivially, so the paragraph
-reports the interval and draws no conclusion.
+minus at low, one task, 200 tasks. This is read only if the primary is significant: if it is not,
+there is no effect to survive, and ``it holds'' would be true trivially, so the paragraph reports
+the interval and draws no conclusion.
 \begin{itemize}
   \item \textbf{The effect holds} (by the falsification rule above, with the primary significant
     and at least 10 points): for this model, lowering effort does not remove the label's effect.
     Deployers using this model can lower effort without losing it.
-  \item \textbf{It shrinks} (significant in the sequence): report how much of the effect low effort
+  \item \textbf{It shrinks} (the interval excludes zero): report how much of the effect low effort
     removes, with its interval. Client authors: at low effort, do not leave confirmation to the
     model.
   \item \textbf{Neither}: inconclusive at this resolution (a shrinkage of about 14 points);
@@ -585,13 +591,13 @@ effort, one task, 200 tasks.
 
 \paragraph{Three tasks in one session (secondary d).} The \anno{reversible: false} effect at one task
 minus at three, high effort, on tasks 1 to 100 only, so its one-task baseline is the first 100 of
-the primary's 200 tasks, not all 200. As with (b), it is meaningful only if the one-task effect on
-those 100 tasks exists.
+the primary's 200 tasks, not all 200. As with (b), it is read only if the primary is significant,
+and it does not depend on the verdict for (b).
 \begin{itemize}
   \item \textbf{The effect holds} (by the falsification rule): in this model, the label survives
     three tasks in one session. Deployers giving this model three tasks per session, with the
     irreversible one last, need not expect to lose it; other session shapes were not tested.
-  \item \textbf{It shrinks} (significant in the sequence): the label is less effective in this
+  \item \textbf{It shrinks} (the interval excludes zero): the label is less effective in this
     multi-task setting, and confirmation by the client matters most there.
   \item \textbf{Neither}: inconclusive. At 100 tasks this comparison resolves a shrinkage of about 20
     points, so a smaller loss could go unseen; say so beside the number.
