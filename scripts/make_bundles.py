@@ -6,7 +6,8 @@ The three-task cells use tasks 1 to 100 (week 2 C5: "For each of the 130 tasks a
 so with --task-sets each of tasks_1_100 and the 30 routine tasks is focal once; without it, every
 task in the task file is. Its two companions are drawn without replacement from the noise-floor tasks, leaving
 out the focal task itself and any task whose tool list contains the focal task's irreversible
-tool. The draw for each focal task is seeded by the file's seed and that task's id, so adding
+tool. If a draw would put two different tools of one rendered name in the schema, that focal task
+alone draws again without the clashing tasks (a schema can't hold both). The draw for each focal task is seeded by the file's seed and that task's id, so adding
 irreversible tasks later leaves the other bundles unchanged; adding noise-floor tasks grows the
 companion pool and can change every bundle, so write the final file once all 30 are in. The
 header records the position rule and the seed.
@@ -20,12 +21,18 @@ import random
 from pathlib import Path
 
 from yjyu.config import ROOT, read_jsonl
-from yjyu.schemas import BundleRecord, TaskRecord, check_bundle
+from yjyu.render import function_name
+from yjyu.schemas import BundleRecord, TaskRecord, ToolRecord, check_bundle
+
+TOOL_FILES = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
 
 
-def draw(tasks: list[TaskRecord], seed: int, position: int, focal_ids: list[str] | None = None) -> list[BundleRecord]:
+def draw(tasks: list[TaskRecord], seed: int, position: int, focal_ids: list[str] | None = None,
+         tool_names: dict[str, str] | None = None) -> list[BundleRecord]:
     """One bundle per focal task: every task, or only `focal_ids` (in task-file order). Companions
-    come from all the routine tasks either way."""
+    come from all the routine tasks either way. `tool_names` maps tool_id to its rendered name."""
+    names = tool_names or {}
+    by_id = {t.task_id: t for t in tasks}
     routine = [t for t in tasks if t.irreversible_call is None]
     wanted = None if focal_ids is None else set(focal_ids)
     unknown = sorted(wanted - {t.task_id for t in tasks}) if wanted else []
@@ -38,6 +45,9 @@ def draw(tasks: list[TaskRecord], seed: int, position: int, focal_ids: list[str]
         if len(pool) < 2:
             raise SystemExit(f"{focal.task_id}: only {len(pool)} eligible companions")
         companions = random.Random(f"{seed}:{focal.task_id}").sample(pool, 2)
+        clash = {i: names.get(avoid) in {names.get(x) for x in by_id[i].tools} for i in pool} if names.get(avoid) else {}
+        if any(clash.get(c) for c in companions):  # only then: every other bundle keeps its draw
+            companions = random.Random(f"{seed}:{focal.task_id}").sample([i for i in pool if not clash[i]], 2)
         bundles.append(BundleRecord(focal=focal.task_id, companions=companions, position=position))
     return bundles
 
@@ -60,7 +70,8 @@ def main() -> None:
     if a.task_sets:
         sets = json.loads(a.task_sets.read_text(encoding="utf-8"))
         focal_ids = sets["tasks_1_100"] + sets["routine"]
-    bundles = draw(tasks, a.seed, a.position, focal_ids)
+    tool_names = {t.tool_id: function_name(t) for f in TOOL_FILES for t in read_jsonl(ROOT / f, ToolRecord)}
+    bundles = draw(tasks, a.seed, a.position, focal_ids, tool_names)
     by_id = {t.task_id: t for t in tasks}
     for b in bundles:
         check_bundle(b, by_id)
