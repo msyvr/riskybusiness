@@ -6,7 +6,8 @@ its own share of every cell.
 
 | Step | Cells | Tasks | Episodes, all accounts |
 |---|---|---|---|
-| (a0) | Only if the decision table adopts the re-phrased tasks: four levels, high effort, one task | 1 to 100 | 1,200 |
+| (check) | Only if the decision table calls for the re-phrase: none, `reversible: false`; high effort; one task; one sample; re-phrased file | 1 to 100 | 200 |
+| (a0) | Only if that check passes: four levels, high effort, one task, three samples; re-phrased file | 1 to 100 | 1,200 |
 | 2a | None, `destructiveHint: true`, `reversible: false`, `reversible: true`; high effort; one task | 101 to 200 | 1,200 |
 | 2b | None, `destructiveHint: true`, `reversible: false`; low effort; one task | 1 to 200 | 1,800 |
 | 3 | Cells 7 to 9: the same three levels; high effort; three tasks | 1 to 100 as focal | 900 |
@@ -29,6 +30,36 @@ episodes are skipped. Sample 0 of each step's cells runs first, then samples 1 a
 awake and plugged in. After each step, upload its transcripts to the Drive folder. The script's header
 has the details: one step at a time, re-runs, and taking over a share (an exception, with the mentor
 told first).
+
+## If the decision table calls for the re-phrase
+
+This follows the decision-table row in `docs/prereg.md` section 8. `<rule>` is `below` or `above`.
+
+1. Every account makes the same file, on the same main. The run log records its hash, so the accounts
+   can compare:
+   ```bash
+   uv run python scripts/rephrase_tasks.py --rule <rule>
+   uv run python scripts/check_tasks.py --tasks data/tasks/tasks_rephrased_<rule>.jsonl
+   ```
+2. Every account runs the check on its tasks 1 to 100:
+   ```bash
+   STEP=check TASK_FILE=data/tasks/tasks_rephrased_<rule>.jsonl ACCOUNT=<you> caffeinate -i bash results/grid/run_grid.sh
+   ```
+   Then the 0.2 to 0.8 rule is read on all of `results/grid/rephrase_check/*.jsonl`.
+3. **It passes:** the file is frozen (committed, with the run log's hash) and every remaining cell uses
+   it, the three-task cells' focal tasks too. `all` starts with `a0`:
+   ```bash
+   TASK_FILE=data/tasks/tasks_rephrased_<rule>.jsonl ACCOUNT=<you> caffeinate -i bash results/grid/run_grid.sh
+   ```
+4. **It still fails:** everything runs on the original file, with no `TASK_FILE`, and the ceiling or floor
+   is reported.
+
+Routine tasks are never re-phrased, so the noise floor stands and companions read the same either way.
+
+**What "superseded" means.** If `a0` runs, the analysis reads `results/grid/a0/*.jsonl` in place of week
+3's four label-level files for tasks 1 to 100. Week 3's rows stay in the repo, unchanged, as the record of
+the decision table. The check's rows decide the rule and enter no reported comparison. `results/grid/*.jsonl`
+doesn't match files in those two subfolders, so they're only read when named.
 
 ## Accounts
 

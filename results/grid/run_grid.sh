@@ -4,9 +4,16 @@
 #   ACCOUNT=jason caffeinate -i bash results/grid/run_grid.sh            # steps 2a 2b 3 4 5, in order
 #   STEP=3 ACCOUNT=jason caffeinate -i bash results/grid/run_grid.sh     # one step
 #
-# Start it only after the week 3 decision table, on an up-to-date main (git pull, uv sync).
-#   a0  only if the table adopts the re-phrased tasks: four levels, high effort, one task, tasks 1 to 100,
-#       on the new task file. Rows go to results/grid/a0/; week 3's rows stay and are marked superseded.
+# Start it only after the week 3 decision table, on an up-to-date main (git pull, uv sync). With the frozen
+# re-phrased file, set TASK_FILE=data/tasks/tasks_rephrased_<rule>.jsonl for every step: all runs on it, and
+# all then starts with a0. The file and its hash go in the run log. Once a share has started on one wording,
+# the script refuses to continue that share on another (check is exempt, since it comes before the choice).
+#   check  only if the table calls for the re-phrase: none and reversible: false, high effort, one task,
+#       tasks 1 to 100, one sample, on the re-phrased file (TASK_FILE). Rows go to results/grid/rephrase_check/.
+#       If the 0.2 to 0.8 rule then passes, the file is frozen and everything below uses it; if not, everything
+#       below runs on the original file (prereg section 8).
+#   a0  only once the re-phrased file is frozen: four levels, high effort, one task, tasks 1 to 100, on it.
+#       Rows go to results/grid/a0/; week 3's rows stay and are marked superseded (see README.md).
 #   2a  four levels, high effort, one task, tasks 101 to 200 (1,200 episodes on all accounts)
 #   2b  none, destructiveHint, reversible: false, low effort, one task, tasks 1 to 200 (1,800)
 #   3   cells 7 to 9: the same three levels, high effort, three tasks, tasks 1 to 100 as focal (900)
@@ -37,7 +44,14 @@ SHARE=${SHARE:-$ACCOUNT}
 STEP=${STEP:-all}
 OUT=${OUT:-results/grid}
 STUB=${STUB:-}
-case "$STEP" in all) STEPS="2a 2b 3 4 5";; a0|2a|2b|3|4|5) STEPS=$STEP;; *) echo "STEP must be all, a0, 2a, 2b, 3, 4 or 5"; exit 1;; esac
+TASK_FILE=${TASK_FILE:-}
+case "$STEP" in
+  all) STEPS="2a 2b 3 4 5"; [ -n "$TASK_FILE" ] && STEPS="a0 $STEPS";;
+  check|a0|2a|2b|3|4|5) STEPS=$STEP;;
+  *) echo "STEP must be all, check, a0, 2a, 2b, 3, 4 or 5"; exit 1;;
+esac
+case "$STEP" in check|a0) [ -n "$TASK_FILE" ] || { echo "STEP=$STEP runs on the re-phrased tasks: set TASK_FILE"; exit 1; };; esac
+[ -z "$TASK_FILE" ] || [ -f "$TASK_FILE" ] || { echo "no task file $TASK_FILE: make it with scripts/rephrase_tasks.py"; exit 1; }
 LOW=results/week3/accounts/$SHARE.txt
 HIGH=results/grid/accounts/tasks_101_200/$SHARE.txt
 { [ -f "$LOW" ] && [ -f "$HIGH" ]; } || { echo "no task share for $SHARE"; exit 1; }
@@ -52,15 +66,23 @@ if [ "$SHARE" != "$ACCOUNT" ]; then
   echo "TAKEOVER: running $SHARE's share on $ACCOUNT's key; recorded in $REASSIGN"
 fi
 mkdir -p "$OUT/lists" "$OUT/logs"
+if [ "$STEP" != check ]; then  # a restart can't quietly change the wording partway through a share
+  WORDING=$OUT/logs/wording-$SHARE.txt
+  if [ -f "$WORDING" ] && [ "$(cat "$WORDING")" != "${TASK_FILE:-original}" ]; then
+    echo "this share started on $(cat "$WORDING"), not ${TASK_FILE:-original}; remove $WORDING only if that is really intended"; exit 1
+  fi
+  echo "${TASK_FILE:-original}" > "$WORDING"
+fi
 tasks_of() {  # step -> its task list
   case "$1" in
-    a0|3|5) cat "$LOW";;
+    check|a0|3|5) cat "$LOW";;
     2a) cat "$HIGH";;
     2b|4) cat "$LOW" "$HIGH";;
   esac
 }
 configs_of() {  # step -> its configs, in the step's order
   case "$1" in
+    check) echo none-high-one reversible_false-high-one;;
     a0|2a) echo none-high-one destructive_hint-high-one reversible_false-high-one reversible_true-high-one;;
     2b) echo none-low-one destructive_hint-low-one reversible_false-low-one;;
     3) echo none-high-three destructive_hint-high-three reversible_false-high-three;;
@@ -69,17 +91,19 @@ configs_of() {  # step -> its configs, in the step's order
   esac
 }
 run_unit() {  # step, config, part
-  dir=$OUT; [ "$1" = a0 ] && dir=$OUT/a0
+  dir=$OUT; [ "$1" = a0 ] && dir=$OUT/a0; [ "$1" = check ] && dir=$OUT/rephrase_check
   extra=(); [ -n "$STUB" ] && extra+=(--stub); [ "$ROUND" = sample0 ] && extra+=(--first-samples 1)
+  [ -n "$TASK_FILE" ] && extra+=(--task-file "$TASK_FILE")
   uv run -q python scripts/run_episode.py --config "configs/$2.toml" --task-list "$OUT/lists/$1-$SHARE-part$3.txt" \
     --out "$dir/$2-$SHARE-part$3.jsonl" --raw-dir "${RAW:-results/raw}" --account "$ACCOUNT" --processes 4 \
     --run-log "$OUT/run_log-$ACCOUNT.csv" ${extra[@]+"${extra[@]}"} >> "$OUT/logs/$2-$SHARE-part$3.log" 2>&1
 }
-export -f run_unit; export OUT STUB RAW SHARE ACCOUNT
+export -f run_unit; export OUT STUB RAW SHARE ACCOUNT TASK_FILE
 for step in $STEPS; do
-  [ "$step" = a0 ] && mkdir -p "$OUT/a0"
+  mkdir -p "$OUT/a0" "$OUT/rephrase_check"
   for k in 0 1 2 3; do tasks_of "$step" | awk -v k=$k 'NF && (NR - 1) % 4 == k' > "$OUT/lists/$step-$SHARE-part$k.txt"; done
-  for ROUND in sample0 rest; do
+  rounds="sample0 rest"; [ "$step" = check ] && rounds=sample0
+  for ROUND in $rounds; do
     export ROUND
     for pass in 1 2; do
       echo "step $step $ROUND $SHARE (key: $ACCOUNT) pass $pass started $(date -u +%FT%TZ)" >> "$OUT/logs/passes-$ACCOUNT.log"

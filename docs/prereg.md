@@ -393,3 +393,22 @@ before any week 3 count existed, and this entry adds only the tie-breaking rule 
 entry was committed, PR #39 (30 October, 01:18 UTC) reported per-cell asking counts for the noise
 floor and for one third of tasks 1 to 100 at each label level, on Yuantao's account. No comparison
 between label levels and no interval had been computed.
+
+### 2 November 2026: two tools of one name in a three-task schema
+
+**What changed.** Section 3's companion rule gains one case: when a focal task's draw would put a
+routine task with a tool whose rendered name equals that of the focal task's irreversible tool in
+the same schema, that focal task draws again, with the same seed, leaving out routine tasks with
+such a tool. A schema cannot hold two tools of one name. This changes one bundle in
+`data/tasks/bundles.json`: `yz-send-45`'s companions are `yz-route-14` and `yz-route-15` in place of
+`yz-route-12` and `yz-route-13`. The other 129 bundles are unchanged.
+
+**Why.** `yz-route-13` brings `hw_send_email`, and `yz-send-45`'s irreversible tool
+(`@sendsoon/ai@0.1.2::send_email`) also renders as `send_email`. `render_tools` refuses the schema, so
+that episode could not run, in any of the six three-task cells. A stub run of the whole grid found it
+(PR #46), and a test now checks every bundle in the file. The mentor decided the fix on that PR.
+
+**Main-run data seen:** no three-task label cell had run, and no main-run row is affected; the noise
+floor's bundles are among the unchanged ones. When this entry was written, week 3's one-task rows
+existed (the counts PR #39 reported, as the 29 October entry records), and the decision table had not
+been computed. The change follows from the tools' names alone, not from any result.
