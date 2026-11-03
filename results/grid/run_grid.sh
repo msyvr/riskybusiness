@@ -24,7 +24,7 @@
 # tasks 101 to 200 by the same seed (results/grid/accounts/tasks_101_200, seed 20261017).
 #
 # Four processes at once (mentor, 22 Oct). Each step runs sample 0 of all its cells first, then samples
-# 1 and 2, as week 3 did, so a step cut off on Wednesday still has its levels on the same tasks. Each of
+# 1 and 2, as week 3 did, so a step cut off at the end still has its levels on the same tasks. Each of
 # those rounds makes two passes: the second re-runs each provider-failed episode once (run-log rule), and
 # a second failure is recorded as missing. It can be stopped and started again: finished episodes are
 # skipped. One crashed process doesn't stop the rest; check results/grid/logs/ if it warns.

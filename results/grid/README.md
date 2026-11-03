@@ -1,8 +1,8 @@
 # The rest of the grid after week 3
 
-The cells left after week 3, in the order the mentor set on 2 Nov (headline results first, and
-what's unfinished at the end of Wednesday 4 Nov is what the cut list drops first). Each account runs
-its own share of every cell.
+The cells left after week 3, in the order the mentor set on 2 Nov (headline results first). After
+the gpt-oss-20b outage of 3 Nov the runs continue in this order until the grid is done, through the
+end of Friday 6 Nov at the latest (mentor, 3 Nov). Each account runs its own share of every cell.
 
 | Step | Cells | Tasks | Episodes, all accounts |
 |---|---|---|---|
