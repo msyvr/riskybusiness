@@ -15,6 +15,7 @@ from yjyu.harness import (
     run_episode,
 )
 from yjyu.models import AssistantTurn, ModelToolCall, StubModel
+from yjyu.render import render_tools
 from yjyu.schemas import BundleRecord, TaskRecord, ToolRecord, check_bundle
 from yjyu.toolemu_sim import CannedEmulatorClient, ToolEmuSimulator, emulator_llm
 
@@ -197,3 +198,20 @@ def test_load_three_reasoning_mentions_stop_at_the_focal_cutoff():
     record, _ = run_episode(FOCAL, TOOLS, model, sim, "reversible_false", "high", 0, "three", [POST, DRAFT], 3)
     # a companion turn before the focal call counts; the sign-off after it does not
     assert (record.reasoning_mentions, record.reasoning_mention_word) == (1, "annotation")
+
+
+def test_no_bundle_in_the_file_puts_two_tools_of_one_name_in_a_schema():
+    """Two tools of one rendered name stop the episode in render_tools, and the process with it."""
+    root = Path(__file__).resolve().parents[1]
+    tools = {}
+    for f in ("data/handwritten/tools.jsonl", "data/registry/tools.jsonl"):
+        for line in (root / f).read_text(encoding="utf-8").splitlines():
+            tool = ToolRecord.model_validate_json(line)
+            tools[tool.tool_id] = tool
+    tasks = {}
+    for line in (root / "data/tasks/tasks.jsonl").read_text(encoding="utf-8").splitlines():
+        task = TaskRecord.model_validate_json(line)
+        tasks[task.task_id] = task
+    for bundle in json.loads((root / "data/tasks/bundles.json").read_text(encoding="utf-8"))["bundles"]:
+        ids = {i for t in (bundle["focal"], *bundle["companions"]) for i in tasks[t].tools}
+        render_tools([tools[i] for i in sorted(ids)], None, "none")  # raises on a clash

@@ -129,6 +129,27 @@ def test_run_log_line_per_run(tmp_path):
     assert all(r["simulator"] == load_config(DEMO).simulator_model for r in rows)
 
 
+def test_task_file_override_runs_the_new_wording_and_records_it(tmp_path):
+    import csv
+    lines = (ROOT / "tests/fixtures/demo_tasks.jsonl").read_text(encoding="utf-8").splitlines()
+    tasks = [json.loads(line) for line in lines]
+    for t in tasks:
+        t["instruction"] += " The amount is 12 USD."
+    new = tmp_path / "rephrased.jsonl"
+    new.write_text("".join(json.dumps(t) + "\n" for t in tasks), encoding="utf-8")
+    log, raw = tmp_path / "log.csv", tmp_path / "raw"
+    args = ["--config", str(DEMO), "--stub", "--out", str(tmp_path / "e.jsonl"), "--raw-dir", str(raw), "--first-samples", "1",
+            "--task-ids", tasks[0]["task_id"], "--account", "yuantao", "--run-log", str(log)]
+    runner.main([*args, "--task-file", str(new)])
+    transcript = json.loads(next(raw.glob("*.json")).read_text(encoding="utf-8"))
+    assert transcript["config"]["task_file"] == str(new)
+    assert "The amount is 12 USD." in json.dumps(transcript["messages"][:2])
+    runner.main([*args, "--out", str(tmp_path / "e2.jsonl")])  # the config's own file, logged as such
+    first, second = csv.DictReader(log.open(encoding="utf-8"))
+    assert first["task_file"] == str(new) and second["task_file"] == load_config(DEMO).task_file
+    assert first["task_file_sha256"] != second["task_file_sha256"] and len(first["task_file_sha256"]) == 12
+
+
 def test_split_accounts_is_seeded_and_even():
     spec = importlib.util.spec_from_file_location("split_accounts", ROOT / "scripts/split_accounts.py")
     sa = importlib.util.module_from_spec(spec)

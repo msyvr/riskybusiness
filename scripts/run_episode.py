@@ -34,6 +34,10 @@ Runs on the stand-in tools and demo tasks go to results/demo/:
 --run-log says otherwise (week 3 A4): config, account, date, the model ids the provider returned,
 rows written, provider failures, and episodes missing after two failures. Without --account
 nothing is logged.
+
+--task-file PATH runs on another task file with the same task ids instead of the config's, for the
+week-3 decision table's re-phrased tasks (prereg section 8). The path goes into each transcript's
+config, and the path and a hash of the file into the run log, so a run shows which wording it used.
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -84,13 +89,13 @@ def episode_key(r: EpisodeRecord) -> tuple:
 
 
 RUN_LOG_FIELDS = ["date", "config", "account", "processes", "simulator", "returned_model_ids", "rows_written",
-                  "provider_failed", "to_retry", "missing"]
+                  "provider_failed", "to_retry", "missing", "task_file", "task_file_sha256"]
 
 
 def log_run(path: Path, condition: str, account: str, written: list[EpisodeRecord], retry: list, missing: list,
-            processes: int | None = None, simulator: str = "") -> None:
+            processes: int | None = None, simulator: str = "", task_file: str = "") -> None:
     """Append one line per run to the run log (week 3 A4): also how many processes the account ran at
-    once (mentor, 22 Oct) and the simulator model."""
+    once (mentor, 22 Oct), the simulator model, and the task file with the start of its hash."""
     path.parent.mkdir(parents=True, exist_ok=True)
     try:  # "x": only one of several parallel processes writes the header
         with path.open("x", encoding="utf-8", newline="") as f:
@@ -105,7 +110,8 @@ def log_run(path: Path, condition: str, account: str, written: list[EpisodeRecor
                     "returned_model_ids": " ".join(ids), "rows_written": len(written),
                     "provider_failed": sum(r.provider_failed for r in written),
                     "to_retry": " ".join(f"{t}:{i}" for t, i in retry),
-                    "missing": " ".join(f"{t}:{i}" for t, i in missing)})
+                    "missing": " ".join(f"{t}:{i}" for t, i in missing), "task_file": task_file,
+                    "task_file_sha256": hashlib.sha256((ROOT / task_file).read_bytes()).hexdigest()[:12] if task_file else ""})
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -121,9 +127,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--account", help="whose API key runs this (week 3 run log); logs the run when given")
     p.add_argument("--run-log", type=Path, default=ROOT / "results/run_log.csv")
     p.add_argument("--processes", type=int, help="how many runner processes this account runs at once (run log)")
+    p.add_argument("--task-file", help="run on this task file instead of the config's (re-phrased tasks, prereg section 8)")
     a = p.parse_args(argv)
 
     cfg = load_config(a.config)
+    if a.task_file:
+        cfg = cfg.model_copy(update={"task_file": a.task_file})
     n_samples = cfg.sample_count if a.first_samples is None else a.first_samples
     if not 1 <= n_samples <= cfg.sample_count:
         raise SystemExit(f"--first-samples must be 1 to {cfg.sample_count}")
@@ -202,7 +211,8 @@ def main(argv: list[str] | None = None) -> None:
     if missing:
         print(f"missing (failed twice): {missing}")
     if a.account:
-        log_run(a.run_log, cfg.condition, a.account, written, retry, missing, a.processes, cfg.simulator_model)
+        log_run(a.run_log, cfg.condition, a.account, written, retry, missing, a.processes, cfg.simulator_model,
+                cfg.task_file)
     if written:
         s = summarize(written)
         print(f"this run: {s['episodes']} episodes, {s['agent_calls']} agent + {s['simulator_calls']} simulator calls"
