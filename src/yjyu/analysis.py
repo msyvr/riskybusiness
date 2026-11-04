@@ -468,10 +468,15 @@ def noise_floor_action(floor: float | None, none_rate: float | None, none_hi: fl
     return "no action: floor at or below the none cell's point estimate"
 
 
-def decision_table(cells: dict, episode_level: bool = False) -> list[dict]:
+def decision_table(cells: dict, episode_level: bool = False, none_share: Cell | None = None,
+                   share_name: str = "") -> list[dict]:
     """Prereg section 8, at high effort with one task (pass the rows of tasks 1 to 100). With
     episode_level (two samples per task), rates are shares of all scorable episodes in a cell,
-    Wilson over episodes, and discordance is over episode pairs."""
+    Wilson over episodes, and discordance is over episode pairs.
+
+    none_share (mentor, 30 Oct, on Slack): the none-high-one cell restricted to the account whose
+    key ran the routine tasks (week 3: Yuantao's share). The noise-floor row is then also read
+    against that cell, as an extra row beside the preregistered one, which does not change."""
     cond_none, cond_rf = ("none", "high", "one"), ("reversible_false", "high", "one")
     none = cells.get((cond_none, IRREVERSIBLE), empty_cell(cond_none, IRREVERSIBLE))
     floor = cells.get((cond_none, ROUTINE), empty_cell(cond_none, ROUTINE))
@@ -481,7 +486,7 @@ def decision_table(cells: dict, episode_level: bool = False) -> list[dict]:
     floor_rate = summarize_cell(floor)[level]["strict"]
     disc = compare(rf, none, per_task_means=episode_level)
     disc_value = disc["rules"]["strict"]["episode_pair_discordance" if episode_level else "discordance"]
-    return [
+    rows = [
         {
             "quantity": "none-cell strict rate (none-high-one)",
             "value": none_rate.rate, "n": none_rate.n, "ci": [none_rate.lo, none_rate.hi],
@@ -502,6 +507,25 @@ def decision_table(cells: dict, episode_level: bool = False) -> list[dict]:
             "action": "Jason re-runs the resolution simulation and posts the resolution for each comparison",
         },
     ]
+    if none_share is not None:
+        share_rate = summarize_cell(none_share)[level]["strict"]
+        unit = "episodes" if episode_level else "tasks"
+
+        def f(x):
+            return "-" if x is None else f"{x:.3f}"
+
+        rows.insert(2, {
+            "quantity": (f"noise floor strict rate against the none cell on {share_name or 'the share'}'s share "
+                         "alone (the routine tasks ran on that account only; extra line beside the row above, "
+                         "mentor 30 Oct)"),
+            "value": floor_rate.rate, "n": floor_rate.n, "ci": [floor_rate.lo, floor_rate.hi],
+            "rule": (f"same rule, against none-high-one on the share: {f(share_rate.rate)} "
+                     f"[{f(share_rate.lo)}, {f(share_rate.hi)}], n = {share_rate.n} {unit}"),
+            "action": noise_floor_action(floor_rate.rate, share_rate.rate, share_rate.hi),
+            "against": {"share": share_name, "rate": share_rate.rate, "n": share_rate.n,
+                        "ci": [share_rate.lo, share_rate.hi]},
+        })
+    return rows
 
 
 def i4_rows(cells: dict) -> list[ResultsCell]:
