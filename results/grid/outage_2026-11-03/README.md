@@ -1,0 +1,17 @@
+# gpt-oss-20b slow or unreachable, from 3 November 2026
+
+The agent endpoint (`openai/gpt-oss-20b` on NVIDIA Build) stopped answering normally on 3 Nov, as Jason
+reported. No main-run episode ran during this window on Yuantao's account. The simulator kept answering.
+
+- **3 Nov, 16:13 to 16:20 UTC:** 3 of 3 small requests timed out at 120 s (Yuantao's key). Those three aren't
+  in the files here.
+- **3 Nov, 22:51 UTC to 5 Nov, 00:37 UTC:** `probes.csv`: one small request about every 30 minutes, no retries,
+  120 s limit (mentor, 3 Nov). 8 of 51 answered, in 92 to 118 s; the rest timed out. The most in a row was 2.
+  The last answer was on 4 Nov at 18:44 UTC. Gaps longer than 30 minutes (for example 3 Nov 22:51 to 23:41, and
+  4 Nov 22:45 to 23:37) are the laptop asleep, not an endpoint result.
+- **4 Nov, 19:47 UTC:** `long_limit.csv`: one request with a 600 s limit, answered in 146 s, about two
+  minutes after a 120 s request had timed out.
+- **5 Nov, about 01:00 UTC:** the mentor read this as slow, not down, since the runs allow 1,200 s per call. She
+  stopped the 120 s test and restarted the runs; from then on the run log of real episodes is the test.
+
+Week 3's median agent call was 5.1 s on Yuantao's share (`results/week3/README.md`).

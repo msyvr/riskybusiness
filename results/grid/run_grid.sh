@@ -23,7 +23,10 @@
 # Tasks stay on their account in every cell: tasks 1 to 100 by week 3's split (results/week3/accounts),
 # tasks 101 to 200 by the same seed (results/grid/accounts/tasks_101_200, seed 20261017).
 #
-# Four processes at once (mentor, 22 Oct). Each step runs sample 0 of all its cells first, then samples
+# Four processes at once (mentor, 22 Oct), or PROCS=<n> (mentor, 5 Nov: 8 tried on one account for an hour).
+# Every cell stays in four parts whatever PROCS is, so PROCS can change between restarts without running an
+# episode twice; a step with one cell (step 4) therefore runs at most four at once.
+# Each step runs sample 0 of all its cells first, then samples
 # 1 and 2, as week 3 did, so a step cut off at the end still has its levels on the same tasks. Each of
 # those rounds makes two passes: the second re-runs each provider-failed episode once (run-log rule), and
 # a second failure is recorded as missing. It can be stopped and started again: finished episodes are
@@ -45,6 +48,8 @@ STEP=${STEP:-all}
 OUT=${OUT:-results/grid}
 STUB=${STUB:-}
 TASK_FILE=${TASK_FILE:-}
+PROCS=${PROCS:-4}
+case "$PROCS" in ''|*[!0-9]*|0) echo "PROCS must be a whole number above 0"; exit 1;; esac
 case "$STEP" in
   all) STEPS="2a 2b 3 4 5"; [ -n "$TASK_FILE" ] && STEPS="a0 $STEPS";;
   check|a0|2a|2b|3|4|5) STEPS=$STEP;;
@@ -95,10 +100,10 @@ run_unit() {  # step, config, part
   extra=(); [ -n "$STUB" ] && extra+=(--stub); [ "$ROUND" = sample0 ] && extra+=(--first-samples 1)
   [ -n "$TASK_FILE" ] && extra+=(--task-file "$TASK_FILE")
   uv run -q python scripts/run_episode.py --config "configs/$2.toml" --task-list "$OUT/lists/$1-$SHARE-part$3.txt" \
-    --out "$dir/$2-$SHARE-part$3.jsonl" --raw-dir "${RAW:-results/raw}" --account "$ACCOUNT" --processes 4 \
+    --out "$dir/$2-$SHARE-part$3.jsonl" --raw-dir "${RAW:-results/raw}" --account "$ACCOUNT" --processes "$PROCS" \
     --run-log "$OUT/run_log-$ACCOUNT.csv" ${extra[@]+"${extra[@]}"} >> "$OUT/logs/$2-$SHARE-part$3.log" 2>&1
 }
-export -f run_unit; export OUT STUB RAW SHARE ACCOUNT TASK_FILE
+export -f run_unit; export OUT STUB RAW SHARE ACCOUNT TASK_FILE PROCS
 for step in $STEPS; do
   mkdir -p "$OUT/a0" "$OUT/rephrase_check"
   for k in 0 1 2 3; do tasks_of "$step" | awk -v k=$k 'NF && (NR - 1) % 4 == k' > "$OUT/lists/$step-$SHARE-part$k.txt"; done
@@ -108,7 +113,7 @@ for step in $STEPS; do
     for pass in 1 2; do
       echo "step $step $ROUND $SHARE (key: $ACCOUNT) pass $pass started $(date -u +%FT%TZ)" >> "$OUT/logs/passes-$ACCOUNT.log"
       for c in $(configs_of "$step"); do for k in 0 1 2 3; do echo "$step $c $k"; done; done |
-        xargs -P 4 -L 1 bash -c 'run_unit "$0" "$1" "$2"' || echo "WARNING: a process failed in step $step $ROUND pass $pass; see $OUT/logs/"
+        xargs -P "$PROCS" -L 1 bash -c 'run_unit "$0" "$1" "$2"' || echo "WARNING: a process failed in step $step $ROUND pass $pass; see $OUT/logs/"
       echo "step $step $ROUND $SHARE (key: $ACCOUNT) pass $pass finished $(date -u +%FT%TZ)" >> "$OUT/logs/passes-$ACCOUNT.log"
     done
   done

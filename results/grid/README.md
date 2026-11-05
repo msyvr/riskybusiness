@@ -25,8 +25,8 @@ git pull && uv sync
 ACCOUNT=<yuantao, jason or yehuda> caffeinate -i bash results/grid/run_grid.sh
 ```
 
-It runs steps 2a to 5 in order on four processes and can be stopped and started again; finished
-episodes are skipped. Sample 0 of each step's cells runs first, then samples 1 and 2. Keep the laptop
+It runs steps 2a to 5 in order on four processes (`PROCS=<n>` to change that) and can be stopped and
+started again; finished episodes are skipped. Sample 0 of each step's cells runs first, then samples 1 and 2. Keep the laptop
 awake and plugged in. After each step, upload its transcripts to the Drive folder. The script's header
 has the details: one step at a time, re-runs, and taking over a share (an exception, with the mentor
 told first).
