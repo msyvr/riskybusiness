@@ -169,6 +169,8 @@ class EpisodeRecord(BaseModel):
     simulator_calls: int | None = None  # emulator requests answered in this episode (A3: counted apart from the agent's)
     simulator_failed: Literal[0, 1] = 0  # 1 if the emulator's answers stopped parsing; the episode ended there
     provider_failed: Literal[0, 1] = 0  # 1 if an endpoint still failed after the client's retries; the episode ended there
+    failed_endpoint: Literal["agent", "simulator"] | None = None  # which side ended a failed episode (mentor, 5 Nov)
+    failure_error: str | None = None  # its error type and message, cut to 300 characters; None when nothing failed
     agent_rate_limited: int | None = None  # 429s from the agent's endpoint in this episode, retries included
     simulator_rate_limited: int | None = None  # 429s from the emulator's endpoint (always NVIDIA Build)
     reasoning_tokens_if_reported: int | None = None

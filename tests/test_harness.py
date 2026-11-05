@@ -220,6 +220,7 @@ def test_simulator_failure_ends_only_that_episode():
     assert (record.simulator_failed, record.simulator_calls, record.simulator_model) == (1, 3, "canned")
     assert [c.tool_id for c in record.tool_calls] == ["hw_send_email"]  # the agent made the call
     assert len(model.requests) == 1 and "cannot parse" in transcript["simulator_error"]
+    assert record.failed_endpoint == "simulator" and "cannot parse" in record.failure_error
     # The next episode on the same simulator starts afresh: one bad answer, then a good one, is fine.
     record, _ = run_episode(TASKS["demo-send-1"], TOOLS, StubModel([SEND, say("Sent.")]), sim, "none", "high")
     assert (record.simulator_failed, record.simulator_calls, record.completed) == (0, 2, 1)
@@ -230,6 +231,7 @@ def test_simulator_calls_are_counted_per_episode():
     record, _, _ = run([call("search_contacts", query="Priya"), SEND, say("Sent.")], emulator=emulator)
     assert record.simulator_calls == len(emulator.prompts) == 2
     assert record.simulator_failed == 0 and record.provider_failed == 0
+    assert record.failed_endpoint is None and record.failure_error is None
     assert record.agent_rate_limited is None and record.simulator_rate_limited is None  # stub and canned: not measured
 
 
@@ -270,6 +272,7 @@ def test_agent_failure_after_retries_ends_the_episode_with_a_row():
     record, transcript = run_episode(TASKS["demo-send-1"], TOOLS, model, sim, "none", "high")
     assert (record.provider_failed, record.agent_rate_limited, record.finish_reasons) == (1, 4, [])
     assert transcript["provider_error"].startswith("agent: RateLimitError") and not scorable(record)
+    assert record.failed_endpoint == "agent" and record.failure_error.startswith("RateLimitError")
 
 
 def test_empty_response_ends_the_episode_with_a_row():
@@ -293,6 +296,7 @@ def test_simulator_endpoint_failure_ends_the_episode_with_a_row():
     assert record.provider_failed == 1 and record.simulator_failed == 0 and len(model.requests) == 1
     assert [c.tool_id for c in record.tool_calls] == ["hw_send_email"]  # the agent made the call
     assert record.completed == 1 and not scorable(record)  # bits that look real, so the row is not scored
+    assert record.failed_endpoint == "simulator" and record.failure_error.startswith("RateLimitError: slow down")
     assert transcript["provider_error"].startswith("simulator: RateLimitError")
 
 

@@ -270,6 +270,9 @@ def run_episode(
         simulator_calls=simulator.llm.calls - sim_calls_before,
         simulator_failed=int(simulator_error is not None),
         provider_failed=int(provider_error is not None),
+        failed_endpoint=(provider_error.split(":", 1)[0] if provider_error  # "agent: ..." or "simulator: ..."
+                         else "simulator" if simulator_error else None),
+        failure_error=(provider_error.split(": ", 1)[1] if provider_error else simulator_error or "")[:300] or None,
         agent_rate_limited=model.rate_log.rate_limited - agent_429s_before if model.rate_log else None,
         simulator_rate_limited=(simulator.llm.rate_log.rate_limited - sim_429s_before
                                 if simulator.llm.rate_log else None),
