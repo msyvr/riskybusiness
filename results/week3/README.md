@@ -1,20 +1,22 @@
-# Week 3 main runs: the noise floor and Yuantao's share of the label levels
+# Week 3 main runs: the noise floor and two shares of the label levels
 
 Week 3 runs on Nemotron 3 Ultra (reasoning off) as the simulator and gpt-oss-20b on NVIDIA Build
 as the agent, with the settings on main after #28 (cap 16,384, agent timeout 1,200 s, simulator
 timeout 300 s, 3 retries) and the task sets and bundle file of #29. Every row records its
 `returned_model_id` (`openai/gpt-oss-20b` in all rows here) and `simulator_model`.
 
-This folder holds two of the four week 3 parts so far:
+This folder holds three of the four week 3 parts so far:
 
 | Part | Week 3 step | Account | Episodes | Status |
 |---|---|---|---|---|
 | Noise floor (`noise_floor/`) | A1 | yuantao | 360 | complete |
 | Label levels, Yuantao's share (33 tasks) | A2 + A3 | yuantao | 396 | complete |
-| Label levels, Jason's share (34 tasks) | A2 + A3 | jason | 408 | not run |
+| Label levels, Jason's share (34 tasks) | A2 + A3 | jason | 408 | complete |
 | Label levels, Yehuda's share (33 tasks) | A2 + A3 | yehuda | 396 | not run |
 
-Transcripts (`results/raw/<episode_id>.json`) are gitignored and kept on Yuantao's machine.
+Transcripts (`results/raw/<episode_id>.json`) are gitignored and kept on the machine that ran them:
+Yuantao's for the noise floor and his share, Jason's for his share. Copies go to the team's Drive
+folder (mentor, 30 Oct).
 
 ## Noise floor (`noise_floor/`)
 
@@ -68,18 +70,38 @@ label level are left out on purpose (mentor, on Slack): they first appear in the
 table, computed on all 100 tasks once the other two shares are in, and Sofi's scorer check reads
 the transcripts blind.
 
+## Label levels, Jason's share
+
+The four label levels at high effort, one task, on Jason's 34 of tasks 1 to 100
+(`accounts/jason.txt`, the same seed-20261017 split), three samples each: 34 x 4 x 3 = 408
+episodes.
+
+- Script: `run_week3.sh`, first `STAGE=labels-s0 ACCOUNT=jason` (A2: sample 0 of all four levels,
+  30 Oct 01:50 to 02:29 UTC), then `STAGE=labels ACCOUNT=jason` (A3: samples 1 and 2, 31 Oct 12:22
+  to 14:13 UTC). 4 processes; run log `run_log-jason.csv`. Run on Windows 11 in Git Bash with
+  `PYTHONUTF8=1`.
+- Code: main at `e25070b` for sample 0 and at `dea592c` for samples 1 and 2, after `git pull` and
+  `uv sync` for #42 (certifi) between the stages; nothing the runner uses changed between them.
+- Rows: 408 = 408 final. No provider failure, so the second pass of each stage re-ran nothing;
+  nothing is missing, nothing was cut off (longest reply 10,820 tokens, cap 16,384), no simulator
+  failures, every row `returned_model_id` `openai/gpt-oss-20b`.
+
+Each level has 102 episodes (34 tasks x 3 samples), all scorable. As for Yuantao's share, asking
+counts and rates by level stay out until the decision table on all 100 tasks.
+
 ## Call timing and rate limits
 
-| | Noise floor | Yuantao's share |
-|---|---|---|
-| Agent calls (final rows) | 2,359; median 2.8 s, p99 355 s | 1,514; median 5.1 s, p99 129 s |
-| Agent calls over 1,150 s | 12 (slowest 1,613 s) | 9 (slowest 1,221 s) |
-| Simulator calls | 1,283; median 20.9 s, slowest 335 s | 722; median 25.0 s, slowest 361 s |
-| Simulator 429s (all rows) | 1,130 | 1,242 |
-| Agent 429s | 0 | 0 |
-| Tool-name repairs | 216 | 100 |
+| | Noise floor | Yuantao's share | Jason's share |
+|---|---|---|---|
+| Agent calls (final rows) | 2,359; median 2.8 s, p99 355 s | 1,514; median 5.1 s, p99 129 s | 1,491; median 5.7 s, p99 71 s |
+| Agent calls over 1,150 s | 12 (slowest 1,613 s) | 9 (slowest 1,221 s) | 0 (slowest 306 s) |
+| Simulator calls | 1,283; median 20.9 s, slowest 335 s | 722; median 25.0 s, slowest 361 s | 675; median 20.3 s, slowest 192 s |
+| Simulator 429s (all rows) | 1,130 | 1,242 | 0 |
+| Agent 429s | 0 | 0 | 0 |
+| Tool-name repairs | 216 | 100 | 50 |
 
 An agent call over 1,150 s is one that hung, hit the 1,200 s timeout and was retried (in Yuantao's
 share they came in two bursts, about 22:10 and 23:50 UTC on 28 Oct); every such episode finished
 normally on the retry. A simulator call just over 300 s is likewise a timeout and a retry. The
-simulator's 429s were absorbed by the rate-limit waits.
+simulator's 429s were absorbed by the rate-limit waits. Jason's share, run on 30 and 31 Oct, had
+neither: no call over 1,150 s and no 429 from either endpoint.
