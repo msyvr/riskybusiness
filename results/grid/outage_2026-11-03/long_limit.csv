@@ -1,0 +1,2 @@
+time_utc,limit_s,answered,seconds,http_status,returned_model,detail
+2026-11-04T19:47:01Z,600,1,146.1,200,openai/gpt-oss-20b,
