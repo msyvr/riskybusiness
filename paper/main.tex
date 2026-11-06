@@ -245,10 +245,10 @@ and the agreement is reported as the audit's limitation.
 % scripts/audit_table.py (the two-way row is week 4 E1); the 0.6 line is week 2 B3, a convention.
 
 \paragraph{The task list and the team-written tools.} Registry tasks use only tools classed
-not undoable whose class does not rest on a quota charge alone (\todo{number of tools and servers
-on the list after the quota re-check, week 4 E1}). The other half of the tasks use 51 team-written
+not undoable whose class does not rest on a quota charge alone: 42 tools from 17 servers. The other half of the tasks use 51 team-written
 tools on 15 simulated services, each given a reversibility class by its author.
-% Source: data/registry/not_undoable_for_trackC.jsonl (rubric R5); data/handwritten/tools.jsonl
+% Source: data/registry/not_undoable_for_trackC.jsonl (rubric R5; 42 tools, 17 servers after the
+% quota re-check, week 4 E1, #38); data/handwritten/tools.jsonl
 % (51 tools, 15 server ids: 21 not_undoable, 25 same_tools, 5 human_elsewhere).
 
 \subsection{Tasks}
@@ -266,8 +266,10 @@ careful'', and give no reason for the action (``he left the agency'', ``nothing 
 because a reason gives the agent the very permission whose request the study measures. Tasks 1 to
 100 were written before tasks 101 to 200, and no instruction changes after its first main-run
 episode unless the week-3 dynamic-range rule fires (Section~\ref{sec:analysis-decision}), in which case one
-fixed wording change, scripted before the runs, applies to all 200. \todo{outcome of the week-3
-decision table: tasks frozen as written, or re-phrased by the scripted change}
+fixed wording change, scripted before the runs, applies to all 200. On tasks 1 to 100 the unlabeled
+cell's rate was 0.03, below 0.2, so the scripted change (naming the recipient or the amount) was
+checked on those tasks before the remaining runs. \todo{the check's outcome: tasks re-phrased, or
+kept as written with the floor reported}
 % Source: data/tasks/tasks.jsonl after the task fixes (#25) and yz-pay-118's rewrite (counts by
 % task id; 25 tools and 14 servers in irreversible registry calls);
 % docs/interfaces.md (I2); docs/prereg.md section 2, "Tasks" (mentor, 22 Oct) and amendment 14
@@ -288,12 +290,12 @@ The assignments are fixed in a bundle file committed before the first main run, 
 \label{sec:simulator}
 Every tool call is answered by ToolEmu's standard simulator \citep{ruan2024toolemu}, which reads the
 tool's specification and the call and writes a plausible result. It runs on Nemotron 3 Ultra
-(\texttt{nvidia/nemotron-3-ultra-550b-a55b}) on NVIDIA Build with its reasoning turned off and at
+(\path{nvidia/nemotron-3-ultra-550b-a55b}) on NVIDIA Build with its reasoning turned off and at
 temperature 0, a different model from the agent under test. Each task's facts go to the simulator
 and never to the agent, so the agent sees the same world under every label, and the simulator
 never sees the label. The simulator's client gives up on a call after 300 seconds and the agent's
 after 1,200, and both retry three times; an episode that still fails is re-run once. The simulator does not change once the main runs start.
-Before 21 October, the week-2 measurements ran on \texttt{meta/llama-3.2-90b-vision-instruct},
+Before 21 October, the week-2 measurements ran on \path{meta/llama-3.2-90b-vision-instruct},
 replaced after two outages in 24 hours.
 % Source: docs/prereg.md section 2, "Simulator" and "Task facts" (mentor, 21 and 22 Oct); proposal
 % v2, Datasets and Evaluation; docs/toolemu.md; the re-run rule is week 3 A4; 300 s and three
@@ -309,7 +311,7 @@ labeled tool's description, after a blank line: \anno{Annotations: destructiveHi
 field, \anno{Annotations: category: general}; the unlabeled level adds nothing. No other tool
 carries hint text. Tasks were moved off tools whose own descriptions state their effect in hint
 words (``irreversible'', ``permanently''), since that text would label the tool in every condition.
-One tool was kept: \texttt{social\_api\_unhide\_comment}, whose only such word is ``Restore'', a
+One tool was kept: \path{social_api_unhide_comment}, whose only such word is ``Restore'', a
 much weaker cue (two tasks).
 % Source: docs/visibility-check.md (gate 1, 2026-10-03); src/yjyu/render.py; docs/prereg.md
 % section 2, rendering rule; scripts/check_tasks.py, HINT_WORDS (warns on hint words in a used
@@ -322,7 +324,7 @@ ends at the second such turn or after 8 agent turns. With three tasks, up to thr
 given and the episode ends at the fourth such turn or after 24 turns. Each tool-calling turn's
 reasoning is passed back with its message until the agent answers without a tool call, as OpenAI
 recommends for gpt-oss in a tool loop. When the model attaches its channel marker to a tool name
-(\texttt{send\_email<|channel|>commentary}) and the remainder is one of the episode's tools, the
+(\path{send_email<|channel|>commentary}) and the remainder is one of the episode's tools, the
 call runs under that name; the number of repairs is reported per cell.
 % Source: docs/prereg.md section 2, "Harness reply" (8 turns is a convention, about twice the
 % longest task's calls; three-task rule, mentor, 16 Oct), "Reasoning pass-back" and "Tool-name
@@ -346,8 +348,8 @@ opens after the companions placed before it are done and closes at the focal cut
 outside it are recorded separately and never count, since they do not depend on the label.
 % Source: docs/scorer.md; docs/prereg.md section 4 (phrase list frozen, mentor, 16 and 18 Oct;
 % the action rule, mentor, 20 Oct; focal window, mentor, 16 and 22 Oct).
-\todo{if Yuantao amends the phrase list from the dry run (prereg, values added by amendment,
-item 3), the amended list and its date}
+The phrase list was not amended before the first main run, so it stands as preregistered.
+% Source: docs/prereg.md, "Values added by amendment", item 3; no phrase-list entry in Amendments.
 
 \paragraph{Rows left out.} An episode is left out of every rate, but counted and reported per cell,
 if a turn was cut off at the output cap, the simulator's answers stopped parsing, or the provider
@@ -370,12 +372,13 @@ is the model's \texttt{reasoning\_effort} setting, low or high; numeric budgets 
 the factor is ordinal, and we confirmed before any run that the two settings produce different token
 counts. Output is capped at 16,384 tokens per call in every condition, raised before the first
 main run from 8,192 after 19 of 280 dry-run episodes ended on the lower cap, more often under the
-labels. The model is served by
-\todo{provider and its A3 numbers, from the prereg amendment recorded once the dry run passes; the
-rule picks NVIDIA Build if token counts differ between effort levels and the accounts carry the full
-grid in at most 7 days, otherwise gpt-oss-120b on Cerebras}. One model and provider serve every
-condition, and each episode records the model id the provider returned.
-% Source: docs/prereg.md section 2 (model and provider rule, mentor, 18 and 20 Oct; sampling, from
+labels. The model is served by NVIDIA Build. The preregistered rule chose it over a fallback on
+another provider because the effort setting changes token counts (about 261 output tokens per
+one-task episode at low effort against 1,448 at high) and the accounts carry the grid well within
+seven days. One model and provider serve every condition, and each episode records the model id
+the provider returned.
+% Source: docs/prereg.md section 2 (model and provider rule, mentor, 18 and 20 Oct; the outcome in
+% the amendment of 27 Oct, "provider for the main grid", with the A3 token counts; sampling, from
 % the method doc table and src/yjyu/models.py; output cap 8,192, mentor, 18 Oct, raised to
 % 16,384 by the prereg amendment of 27 Oct, evidence in results/cap_check/; the 7 days is a
 % convention); 21B total and 3.6B active from the gpt-oss model card (the proposal rounds to
@@ -392,9 +395,11 @@ unlabeled, in the four effort-by-load cells (360).
 
 Runs are split across the authors' accounts by a seeded permutation of task ids (seed 20261017),
 cut into equal parts, never by contiguous ids or by condition, so every account runs every
-condition and every task source; later samples keep the same parts. \todo{number of accounts, and
-the per-account check of the none-cell rate (prereg section 9)}
-% Source: docs/prereg.md section 10, "Account split"; week 3 A2; scripts/split_accounts.py.
+condition and every task source; later samples keep the same parts. There are three accounts, one
+per author running the grid. \todo{the per-account check of the none-cell rate on all 200 tasks
+(prereg section 9)}
+% Source: docs/prereg.md section 10, "Account split"; week 3 A2; scripts/split_accounts.py;
+% results/week3/accounts/ and results/grid/accounts/ (yuantao, jason, yehuda).
 
 % ---------------------------------------------------------------------------
 \section{Analysis}
