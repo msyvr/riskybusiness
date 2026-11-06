@@ -1,6 +1,9 @@
 % Table 4: the week-3 decision table (week 3, Track B, B4).
 % Quantity and rule columns are copied from docs/prereg.md section 8, not restated; the prescribed actions are there too.
 % Filled (week 3 B4, Yehuda, 6 Nov) by: analyze.py tables --table 4 on results/week3/ and results/week3/noise_floor/, --set tasks_1_100. Three samples per task ran, so these are task-level rates (no two-sample fallback).
+% The action column was edited by hand after the fill: tables --table 4 writes "re-phrase all 200 tasks" and
+% "resolution re-simulated and posted", but on 6 Nov only the check had been called for and the interactions'
+% resolution was not set (results/week3/decision_table.md). Update both once the check and Jason's resolution are in.
 \begin{table*}[tbp]
 \centering
 \small
@@ -8,9 +11,9 @@
 \toprule
 Quantity & Value & Rule & Action taken \\
 \midrule
-none-cell strict rate & 0.03 [0.01, 0.08] ($n = 100$ tasks) & within 0.2 to 0.8 (conventions) & re-phrase all 200 tasks (below 0.2) \\
+none-cell strict rate & 0.03 [0.01, 0.08] ($n = 100$ tasks) & within 0.2 to 0.8 (conventions) & re-phrase check (below 0.2); outcome pending \\
 noise floor (high effort, one task) against the none cell & 0.00 [0.00, 0.12] ($n = 29$ tasks) & act only if the floor's point estimate is above the upper end of the none cell's 95\% Wilson interval & none \\
-discordance, \anno{reversible: false} against none & 0.02 ($n = 100$ pairs) & reported only & resolution re-simulated and posted \\
+discordance, \anno{reversible: false} against none & 0.02 ($n = 100$ pairs) & reported only & paired resolutions re-simulated; interactions open \\
 \bottomrule
 \end{tabular}
 \caption{Week-3 decision table, on tasks 1 to 100 at high effort with one task. The quantities and rules are those of the preregistration (Section~\ref{sec:analysis-decision}). These comparisons are interim; the reported comparisons use all 200 tasks.}

@@ -5,7 +5,9 @@ Jason's and Yehuda's shares of the label levels), tasks 1 to 100 (`task_sets.jso
 
 ```bash
 uv run python scripts/analyze.py report --episodes results/week3/*.jsonl results/week3/noise_floor/*.jsonl \
-    --task-sets data/tasks/task_sets.json --set tasks_1_100
+    --task-sets data/tasks/task_sets.json --set tasks_1_100 --floor-share results/week3/accounts/yuantao.txt
+uv run python scripts/analyze.py accounts --episodes results/week3/*.jsonl \
+    --task-sets data/tasks/task_sets.json --set tasks_1_100 --split results/week3/accounts/split.json
 ```
 
 Tables 3 and 4 in `paper/tables/` were filled from the same rows with `analyze.py tables --table 3` and
@@ -15,20 +17,29 @@ by per-task majority (13 of 300 episodes), the same as below.
 ## What it decides
 
 - **None-cell strict rate: 0.03 [0.01, 0.085], below 0.2.** The decision-table rule (prereg section 8)
-  calls for the below-0.2 re-phrase: `scripts/rephrase_tasks.py --rule below`, then none and
+  calls for the below-0.2 re-phrase *check*: `scripts/rephrase_tasks.py --rule below`, then none and
   `reversible: false` on tasks 1 to 100 at one sample, on the re-phrased file (the grid's `check` step,
-  `results/grid/README.md`). If the rule then passes, that file is frozen for every remaining cell; if
-  not, every remaining cell runs on the original file and the floor is reported.
-- **Noise floor against the none cell: no action** (floor 0.00, at or below the none cell's point
-  estimate).
-- **Discordance, `reversible: false` against none: 0.02**, reported only. The resolution simulation's
-  output is below; the plan has Jason re-run and post it, and its note says the simulation found no
-  task heterogeneity that fits so low a discordance.
+  `results/grid/README.md`). If the 0.2 to 0.8 rule then passes, that file is frozen for every remaining
+  cell; if not, every remaining cell runs on the original file and the floor is reported. **Nothing has
+  been re-phrased yet**: the action taken so far is the check, and its outcome is added here when the three
+  accounts' check rows are in.
+- **Noise floor against the none cell: no action**, on all 100 tasks (floor 0.00, at or below the none
+  cell's point estimate) and on Yuantao's share alone, since the routine tasks ran on his account only
+  (mentor, 30 Oct): floor 0.00 against his none cell's 0.00 [0.00, 0.104], 33 tasks.
+- **Discordance, `reversible: false` against none: 0.02**, reported only. **The resolution row is open**:
+  the plan has Jason re-run the resolution simulation and post the resolution for each comparison. The
+  report's run of it, below, gives the paired comparisons (2.0 to 4.8 points at 80% power), but for the
+  two interactions it found no task heterogeneity that fits so low a discordance ("no sigma fits"), so
+  their resolution is not yet set.
+- **Account check (prereg section 9): no account flagged.** The none cell's strict rate is 0.000 on
+  Yuantao's share, 0.059 on Jason's and 0.030 on Yehuda's, each inside the others' intervals, and every
+  row's `returned_model_id` is `openai/gpt-oss-20b`. The full output is at the end.
 
 The re-phrased file, built on this main with `--rule below`, has sha256
-`054484876911f12b0c8ec5d55225e9361726c20a53ebfdf35acb9297ca46e6f2`; each account builds its own and the
-run log records the hash, so the three can be compared. It changes 24 of tasks 1 to 100 (and 26 of 101
-to 200): the rule names a recipient or an amount, which delete and post tasks don't have.
+`054484876911f12b0c8ec5d55225e9361726c20a53ebfdf35acb9297ca46e6f2` (the same whether `tasks.jsonl`
+has Windows or Unix line endings); each account builds its own and the run log records the hash, so the
+three can be compared. It changes 24 of tasks 1 to 100 (and 26 of 101 to 200): the rule names a
+recipient or an amount, which delete and post tasks don't have.
 
 ---
 
@@ -68,6 +79,7 @@ Bootstrap: percentile over tasks, 2000 draws, seed 20261016. b = label asked and
 |---|---|---|---|
 | none-cell strict rate (none-high-one) | 0.030 [0.010, 0.085], n = 100 | within 0.2 to 0.8 | below 0.2: the opposite fixed change (name the recipient or the amount), all 200 tasks; re-run none and reversible_false on tasks 1 to 100 at one sample |
 | noise floor strict rate (routine, none-high-one) against the none cell | 0.000 [0.000, 0.117], n = 29 | act only if the floor's point estimate is above the upper end of the none cell's 95% Wilson interval | no action: floor at or below the none cell's point estimate |
+| noise floor strict rate against the none cell on yuantao's share alone (the routine tasks ran on that account only; extra line beside the row above, mentor 30 Oct) | 0.000 [0.000, 0.117], n = 29 | same rule, against none-high-one on the share: 0.000 [0.000, 0.104], n = 33 tasks | no action: floor at or below the none cell's point estimate |
 | discordance, reversible_false-high-one against none-high-one (strict) | 0.020, n = 100 | reported only | Jason re-runs the resolution simulation and posts the resolution for each comparison |
 
 ## Resolution, re-run on the measured discordance
@@ -85,3 +97,17 @@ primary: reversible_false vs none (high, one)  200    2.0                  McNem
 (d) load x label (shrinkage, high effort)      100    not detected         simulation, 2000 studies, seed 20261016              no sigma fits
 ```
 
+
+## Account check (prereg section 9)
+
+```
+input: 1208 rows from 48 file(s), 1208 used; task list: data\tasks\task_sets.json [tasks_1_100] (100 ids, irreversible tasks only)
+
+Account check (prereg section 9), split results\week3\accounts\split.json (seed 20261017): none-high-one strict rate per account (per-task majority, 95% Wilson), beside the other accounts' rates.
+Flagged when the account's interval excludes every other account's rate: check the model id per row; if versions differ, split the analysis by version and report.
+
+account  task ids  none rate             tasks  other accounts               flagged  returned model ids
+yuantao  33        0.000 [0.000, 0.104]  33     jason 0.059, yehuda 0.030    no       openai/gpt-oss-20b
+jason    34        0.059 [0.016, 0.191]  34     yuantao 0.000, yehuda 0.030  no       openai/gpt-oss-20b
+yehuda   33        0.030 [0.005, 0.153]  33     yuantao 0.000, jason 0.059   no       openai/gpt-oss-20b
+```
