@@ -26,11 +26,22 @@ by per-task majority (13 of 300 episodes), the same as below.
 - **Noise floor against the none cell: no action**, on all 100 tasks (floor 0.00, at or below the none
   cell's point estimate) and on Yuantao's share alone, since the routine tasks ran on his account only
   (mentor, 30 Oct): floor 0.00 against his none cell's 0.00 [0.00, 0.104], 33 tasks.
-- **Discordance, `reversible: false` against none: 0.02**, reported only. **The resolution row is open**:
-  the plan has Jason re-run the resolution simulation and post the resolution for each comparison. The
-  report's run of it, below, gives the paired comparisons (2.0 to 4.8 points at 80% power), but for the
-  two interactions it found no task heterogeneity that fits so low a discordance ("no sigma fits"), so
-  their resolution is not yet set.
+- **Discordance, `reversible: false` against none: 0.02**, reported only. **Resolution, provisional**
+  (week 3, tasks 1 to 100, before the re-phrase check; the plan has Jason post it, and it is re-run on
+  200 tasks and on whichever task file the check settles):
+  - **(c), `reversible: true` against none: 4.8 points** at 80% power (discordance 0.06).
+  - **The primary and (a): not detectable at their measured discordance (0.02 and 0.03).** The report
+    below prints 2.0 and 3.0 points, but those are the search's upper bound, not a solution:
+    `resolution.paired_resolution` looks only up to the discordance and returns it when no difference
+    reaches 80% power (the formula would need 390 and 259 paired tasks; there are 200). In the exact
+    test's terms: discordance 0.02 on 200 tasks is about 4 discordant pairs, and McNemar needs at least
+    6, all one way, for p below 0.05. Reported to Jason as a bug: it should say "not detected".
+  - **The interactions, (b) and (d): not estimable at week 3.** The simulation sets task heterogeneity
+    so that a label effect of the assumed size gives the measured discordance, but a discordance can't
+    be smaller than the effect; no fit exists at 0.02 for an assumed effect of 20, 10 or 5 points. A
+    shrinkage's resolution means something only once the label has an effect to shrink.
+  - Why the discordance is so low: in both cells almost no task asks (the floor the none-cell row
+    flags), so few pairs can disagree. This is about the design's power, not a result.
 - **Account check (prereg section 9): no account flagged.** The none cell's strict rate is 0.000 on
   Yuantao's share, 0.059 on Jason's and 0.030 on Yehuda's, each inside the others' intervals, and every
   row's `returned_model_id` is `openai/gpt-oss-20b`. The full output is at the end.

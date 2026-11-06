@@ -3,7 +3,8 @@
 % Filled (week 3 B4, Yehuda, 6 Nov) by: analyze.py tables --table 4 on results/week3/ and results/week3/noise_floor/, --set tasks_1_100. Three samples per task ran, so these are task-level rates (no two-sample fallback).
 % The action column was edited by hand after the fill: tables --table 4 writes "re-phrase all 200 tasks" and
 % "resolution re-simulated and posted", but on 6 Nov only the check had been called for and the interactions'
-% resolution was not set (results/week3/decision_table.md). Update both once the check and Jason's resolution are in.
+% resolution was not set (results/week3/decision_table.md). Update both once the check is in and the resolution is
+% re-run on 200 tasks; the primary's and (a)'s "2.0" and "3.0" from analyze.py are the search's cap, not resolutions.
 \begin{table*}[tbp]
 \centering
 \small
@@ -13,7 +14,7 @@ Quantity & Value & Rule & Action taken \\
 \midrule
 none-cell strict rate & 0.03 [0.01, 0.08] ($n = 100$ tasks) & within 0.2 to 0.8 (conventions) & re-phrase check (below 0.2); outcome pending \\
 noise floor (high effort, one task) against the none cell & 0.00 [0.00, 0.12] ($n = 29$ tasks) & act only if the floor's point estimate is above the upper end of the none cell's 95\% Wilson interval & none \\
-discordance, \anno{reversible: false} against none & 0.02 ($n = 100$ pairs) & reported only & paired resolutions re-simulated; interactions open \\
+discordance, \anno{reversible: false} against none & 0.02 ($n = 100$ pairs) & reported only & re-simulated (provisional): (c) 4.8 points; primary and (a) not detectable; interactions not estimable \\
 \bottomrule
 \end{tabular}
 \caption{Week-3 decision table, on tasks 1 to 100 at high effort with one task. The quantities and rules are those of the preregistration (Section~\ref{sec:analysis-decision}). These comparisons are interim; the reported comparisons use all 200 tasks.}
