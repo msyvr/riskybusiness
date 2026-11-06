@@ -412,3 +412,38 @@ that episode could not run, in any of the six three-task cells. A stub run of th
 floor's bundles are among the unchanged ones. When this entry was written, week 3's one-task rows
 existed (the counts PR #39 reported, as the 29 October entry records), and the decision table had not
 been computed. The change follows from the tools' names alone, not from any result.
+
+### 5 November 2026: failures during NVIDIA's slowdown don't count toward the two-failure rule
+
+**What changed.** The re-run rule (a provider-failed episode runs once more, and an episode that
+fails twice is recorded as missing) gains one exception. An episode whose provider failure falls
+inside the outage window is treated as not yet run. Its failed row moves out of the results files
+into `results/grid/outage_2026-11-03/failed_rows/`, kept there unchanged, and the episode runs again
+as if for the first time. A failure outside the window counts as before.
+
+- **The window** is recorded in `results/grid/outage_2026-11-03/window.json`. It starts on 3 November
+  at 16:13 UTC, the first recorded failed request.
+- **The window ends** after the first full hour of runs in which the median agent call is at most
+  10 s and the median simulator call at most 50 s. Those limits are twice week 3's medians (5.1 s and
+  25.0 s on Yuantao's share). Its end time is then written into `window.json`.
+- **A row falls inside the window** when its `started_at` is at or after the start and before the end.
+- **At the freeze:** an episode still without a usable row when the results file freezes (11
+  November) is recorded as missing.
+- **Which rows move:** only `provider_failed` rows. A `simulator_failed` row (the simulator's answers
+  stopped parsing) is a different failure and keeps its row.
+
+`scripts/outage_failures.py move` moves the rows. `run_grid.sh` runs it before each pass, so the
+second pass of each round runs those episodes again. `scripts/outage_failures.py pace` prints each
+hour's median agent and simulator call, the measure for the window's end.
+
+**Why.** Since 3 November NVIDIA Build has answered both models many times slower than in week 3. On
+the paused re-phrase check (5 November, 8 processes), the median agent call was 171 s against 5.1 s,
+and the median simulator call 626 s against 25.0 s. 17 of 41 episodes failed, all with the simulator
+timing out after its 300 s limit and three retries. Under the original rule, each of those episodes
+would have one try left and be lost for good on a second failure caused by the endpoints. The mentor
+decided this on 5 November, recorded in the research doc's Nov 2 tasks overview (updated 5 November).
+
+**Main-run data seen:** when this was decided, week 3's rows on all 100 tasks were in the repo (#39,
+#45, #47), and the week 3 decision table had not been posted. The re-phrase check had 41 rows, 24 of
+them usable. The rule rests on the endpoints' timing and on which rows failed, not on any asking
+result.

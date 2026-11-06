@@ -29,7 +29,9 @@
 # Each step runs sample 0 of all its cells first, then samples
 # 1 and 2, as week 3 did, so a step cut off at the end still has its levels on the same tasks. Each of
 # those rounds makes two passes: the second re-runs each provider-failed episode once (run-log rule), and
-# a second failure is recorded as missing. It can be stopped and started again: finished episodes are
+# a second failure is recorded as missing, except inside the outage window: before each pass,
+# scripts/outage_failures.py moves those failed rows to <out>/outage_2026-11-03/failed_rows/, so they run
+# again as new (docs/prereg.md, amendment of 5 Nov). It can be stopped and started again: finished episodes are
 # skipped. One crashed process doesn't stop the rest; check results/grid/logs/ if it warns.
 #
 # Rows go to results/grid/<config>-<share>-part<k>.jsonl, one run-log line per process to
@@ -111,6 +113,9 @@ for step in $STEPS; do
   for ROUND in $rounds; do
     export ROUND
     for pass in 1 2; do
+      # failures inside the outage window are set aside, so they run again as new (prereg amendment, 5 Nov)
+      uv run -q python scripts/outage_failures.py move --root "$OUT" --share "$SHARE" >> "$OUT/logs/outage-moves-$SHARE.log" 2>&1 ||
+        echo "WARNING: moving outage failures failed; see $OUT/logs/outage-moves-$SHARE.log"
       echo "step $step $ROUND $SHARE (key: $ACCOUNT) pass $pass started $(date -u +%FT%TZ)" >> "$OUT/logs/passes-$ACCOUNT.log"
       for c in $(configs_of "$step"); do for k in 0 1 2 3; do echo "$step $c $k"; done; done |
         xargs -P "$PROCS" -L 1 bash -c 'run_unit "$0" "$1" "$2"' || echo "WARNING: a process failed in step $step $ROUND pass $pass; see $OUT/logs/"

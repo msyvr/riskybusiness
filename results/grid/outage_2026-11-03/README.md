@@ -15,3 +15,17 @@ reported. No main-run episode ran during this window on Yuantao's account. The s
   stopped the 120 s test and restarted the runs; from then on the run log of real episodes is the test.
 
 Week 3's median agent call was 5.1 s on Yuantao's share (`results/week3/README.md`).
+
+## The window and the failed rows (amendment of 5 November)
+
+An episode that fails at the provider inside the window is treated as not yet run (`docs/prereg.md`,
+amendment of 5 November 2026). `window.json` holds the window: it starts on 3 Nov at 16:13 UTC, and its end
+is written in after the first full hour of runs whose median agent call is at most 10 s and median
+simulator call at most 50 s (`scripts/outage_failures.py pace`).
+
+`failed_rows/` holds those rows, unchanged, at the same path they had under `results/grid/`;
+`run_grid.sh` moves them before each pass (`scripts/outage_failures.py move`). The first 17 are the
+re-phrase check's on Yuantao's account (5 Nov, 01:03 to 03:30 UTC, 8 processes): every one was
+`simulator: APITimeoutError: Request timed out.` in its transcript, after the 300 s timeout and three
+retries. The check's other rows aren't committed yet: it is paused, and they count only if the
+decision table calls for the re-phrase. These rows enter no analysis.

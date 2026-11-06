@@ -1,8 +1,8 @@
 # The rest of the grid after week 3
 
 The cells left after week 3, in the order the mentor set on 2 Nov (headline results first). After
-the gpt-oss-20b outage of 3 Nov the runs continue in this order until the grid is done, through the
-end of Friday 6 Nov at the latest (mentor, 3 Nov). Each account runs its own share of every cell.
+NVIDIA's slowdown from 3 Nov the runs continue in this order until the grid is done, through the
+end of Tuesday 10 Nov at the latest; the results file freezes on Wednesday 11 Nov (mentor, 5 Nov). Each account runs its own share of every cell.
 
 | Step | Cells | Tasks | Episodes, all accounts |
 |---|---|---|---|
