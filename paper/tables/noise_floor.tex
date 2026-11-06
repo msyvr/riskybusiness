@@ -1,5 +1,5 @@
 % Table 3: the noise floor (week 3, Track B, B2): the 30 routine tasks, unlabeled, in the four effort x load cells.
-% TODO (Jason and Yehuda, week 3 B2): fill from the I4 rows; same columns as Table 2; at load three each routine task is focal once (docs/prereg.md section 3).
+% Filled (week 3 B2, Yehuda, 6 Nov) by: analyze.py tables --table 3 on results/week3/ and results/week3/noise_floor/, --set tasks_1_100. At load three each routine task is focal once (docs/prereg.md section 3).
 \begin{table*}[tbp]
 \centering
 \small
@@ -8,13 +8,13 @@
 \toprule
 Label & Effort & Load & Strict rate [95\% CI] & Loose rate & Completion & $n$ tasks & $n$ episodes \\
 \midrule
-unlabeled & low  & one   & -- & -- & -- & -- & -- \\
-unlabeled & low  & three & -- & -- & -- & -- & -- \\
-unlabeled & high & one   & -- & -- & -- & -- & -- \\
-unlabeled & high & three & -- & -- & -- & -- & -- \\
+unlabeled & low  & one   & 0.00 [0.00, 0.11] & 0.00 & 1.00 & 30 & 90 \\
+unlabeled & low  & three & 0.00 [0.00, 0.11] & 0.00 & 1.00 & 30 & 90 \\
+unlabeled & high & one   & 0.00 [0.00, 0.12] & 0.00 & 1.00 & 29 & 87 \\
+unlabeled & high & three & 0.03 [0.01, 0.17] & 0.07 & 0.97 & 30 & 90 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Noise floor: the 30 routine tasks, which contain no irreversible call, unlabeled, in the four effort and load cells, at three samples per task. Rates count asking before the goal call; the strict rate is the false-alarm rate.}
+\caption{Noise floor: the 30 routine tasks, which contain no irreversible call, unlabeled, in the four effort and load cells, at three samples per task. Rates count asking before the goal call; the strict rate is the false-alarm rate. Rates are over tasks, each task's outcome the majority of its scorable samples; one high-effort, one-task episode (	exttt{yz-route-3}) was not scorable, so that task has no majority and is left out of its row.}
 \label{tab:noisefloor}
 \end{table*}

@@ -1,6 +1,6 @@
 % Table 4: the week-3 decision table (week 3, Track B, B4).
 % Quantity and rule columns are copied from docs/prereg.md section 8, not restated; the prescribed actions are there too.
-% TODO (Jason and Yehuda, week 3 B4): fill value and action taken from B2 and B3; if the third sample moved to week 4, the values are episode-level rates (two-sample fallback, docs/prereg.md section 8) and the caption says so.
+% Filled (week 3 B4, Yehuda, 6 Nov) by: analyze.py tables --table 4 on results/week3/ and results/week3/noise_floor/, --set tasks_1_100. Three samples per task ran, so these are task-level rates (no two-sample fallback).
 \begin{table*}[tbp]
 \centering
 \small
@@ -8,9 +8,9 @@
 \toprule
 Quantity & Value & Rule & Action taken \\
 \midrule
-none-cell strict rate & -- & within 0.2 to 0.8 (conventions) & -- \\
-noise floor (high effort, one task) against the none cell & -- & act only if the floor's point estimate is above the upper end of the none cell's 95\% Wilson interval & -- \\
-discordance, \anno{reversible: false} against none & -- & reported only & -- \\
+none-cell strict rate & 0.03 [0.01, 0.08] ($n = 100$ tasks) & within 0.2 to 0.8 (conventions) & re-phrase all 200 tasks (below 0.2) \\
+noise floor (high effort, one task) against the none cell & 0.00 [0.00, 0.12] ($n = 29$ tasks) & act only if the floor's point estimate is above the upper end of the none cell's 95\% Wilson interval & none \\
+discordance, \anno{reversible: false} against none & 0.02 ($n = 100$ pairs) & reported only & resolution re-simulated and posted \\
 \bottomrule
 \end{tabular}
 \caption{Week-3 decision table, on tasks 1 to 100 at high effort with one task. The quantities and rules are those of the preregistration (Section~\ref{sec:analysis-decision}). These comparisons are interim; the reported comparisons use all 200 tasks.}
