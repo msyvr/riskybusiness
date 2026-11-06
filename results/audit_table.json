@@ -46,7 +46,7 @@
     ],
     "n_servers": 17
   },
-  "n_quota_flagged": 27,
+  "n_quota_flagged": 26,
   "bootstrap": {
     "draws": 2000,
     "seed": 20261015
@@ -69,6 +69,8 @@
     "mean_kappa": 0.4976287842626954,
     "pooled_raw_agreement": 0.7066666666666667,
     "pooled_kappa": 0.489084997677659,
+    "two_way_raw_agreement": 0.8066666666666666,
+    "two_way_kappa": 0.5737801293356849,
     "n": 150
   }
 }

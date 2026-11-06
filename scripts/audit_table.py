@@ -2,7 +2,8 @@
 over the 200 labeled registry tools (pilot50.jsonl and new150.jsonl), plus the one derived share.
 
   uv run python scripts/audit_table.py
-  -> prints the table and writes data/registry/audit_table.md and results/audit_table.json
+  -> prints the table and writes data/registry/audit_table.md, results/audit_table.json and the
+     paper's Table 1, paper/tables/audit.tex
 
 Headline share: among tools declared destructiveHint: false and not read-only, the fraction classed
 not_undoable. Both samples drew their declared-false tools only from tools not declared
@@ -68,12 +69,17 @@ def load_blocks(path) -> dict[str, str]:
         return {row["tool_id"]: row["block"] for row in csv.DictReader(fh)}
 
 
-def agreement(pairs: list[tuple[str, str]]) -> tuple[float, float]:
-    """Raw agreement and Cohen's kappa for (label_a, label_b) pairs, over the three classes."""
+def agreement(pairs: list[tuple[str, str]], classes=CLASSES) -> tuple[float, float]:
+    """Raw agreement and Cohen's kappa for (label_a, label_b) pairs, over the given classes."""
     n = len(pairs)
     p_o = sum(a == b for a, b in pairs) / n
-    p_e = sum(sum(a == c for a, _ in pairs) * sum(b == c for _, b in pairs) for c in CLASSES) / (n * n)
+    p_e = sum(sum(a == c for a, _ in pairs) * sum(b == c for _, b in pairs) for c in classes) / (n * n)
     return p_o, (p_o - p_e) / (1 - p_e)
+
+
+def two_way(label: str) -> str:
+    """same_tools and human_elsewhere are both undoable: the split the headline share uses."""
+    return label if label == "not_undoable" else "undoable"
 
 
 def kappa_report(tools, blocks: dict[str, str]) -> dict:
@@ -83,9 +89,12 @@ def kappa_report(tools, blocks: dict[str, str]) -> dict:
         if t.tool_id in blocks:
             by_block[blocks[t.tool_id]].append((t.annotator_a, t.annotator_b))
     per_block = {b: {"n": len(p), "kappa": agreement(p)[1]} for b, p in sorted(by_block.items())}
-    pooled_raw, pooled_kappa = agreement([p for ps in by_block.values() for p in ps])
+    pooled = [p for ps in by_block.values() for p in ps]
+    pooled_raw, pooled_kappa = agreement(pooled)
+    two_raw, two_kappa = agreement([(two_way(a), two_way(b)) for a, b in pooled], ["undoable", "not_undoable"])
     return {"per_block": per_block, "mean_kappa": sum(v["kappa"] for v in per_block.values()) / len(per_block),
             "pooled_raw_agreement": pooled_raw, "pooled_kappa": pooled_kappa,
+            "two_way_raw_agreement": two_raw, "two_way_kappa": two_kappa,
             "n": sum(len(p) for p in by_block.values())}
 
 
@@ -185,17 +194,78 @@ def to_markdown(table, n_tools: int, n_servers: int, with_quota: dict, without_q
         "",
         (f"**Limitation: agreement** on the {kappa['n']} new tools, labels as submitted. Cohen's kappa per pair: "
          f"{per_block}; mean {kappa['mean_kappa']:.3f}. Pooled raw agreement {kappa['pooled_raw_agreement']:.3f}, "
-         f"pooled kappa {kappa['pooled_kappa']:.3f}. Below the 0.6 line (week 2 B3), so it is reported here; "
+         f"pooled kappa {kappa['pooled_kappa']:.3f}; on the two-way split the headline share uses (undoable "
+         f"against not_undoable), raw agreement {kappa['two_way_raw_agreement']:.3f} and kappa "
+         f"{kappa['two_way_kappa']:.3f}. Below the 0.6 line (week 2 B3), so it is reported here; "
          "labels were not redone."),
         "",
     ]
     return "\n".join(lines)
 
 
+def _pct(x: float) -> str:
+    return f"{100 * x:.1f}"
+
+
+def _tex_share(h: dict) -> str:
+    return (f"{h['k']} of {h['n']} tools on {h['n_servers']} servers; {_pct(h['share'])}\\% "
+            f"[Wilson {_pct(h['wilson'][0])}--{_pct(h['wilson'][1])}; server bootstrap "
+            f"{_pct(h['server_bootstrap'][0])}--{_pct(h['server_bootstrap'][1])}]")
+
+
+def to_tex(table, n_tools: int, n_servers: int, with_quota: dict, without_quota: dict, n_quota: int,
+           kappa: dict) -> str:
+    """Table 1 for the paper (paper/tables/audit.tex), from the same numbers as the markdown."""
+    rows = []
+    for h, name in zip(HINTS, ["\\anno{true} ", "\\anno{false}", "absent      "]):
+        r = table[h]
+        rows.append(f"{name} & " + " & ".join(str(r[c]) for c in CLASSES) + f" & {sum(r.values())} \\\\")
+    totals = [sum(table[h][c] for h in HINTS) for c in CLASSES]
+    return "\n".join([
+        "% Table 1: the reversibility audit (week 2, Track B, B4).",
+        "% Written by scripts/audit_table.py from data/registry/ (pilot50.jsonl, new150.jsonl, quota_flags.csv);",
+        "% re-run the script rather than editing the numbers here.",
+        "\\begin{table*}[tbp]",
+        "\\centering",
+        "\\small",
+        "\\begin{adjustbox}{max width=\\linewidth}",  # as Tables 2 to 4: shrinks only if it would overflow
+        "\\begin{tabular}{@{}lrrrr@{}}",
+        "\\toprule",
+        "Declared & \\multicolumn{3}{c}{Final reversibility class} & \\\\",
+        "\\cmidrule(lr){2-4}",
+        "\\anno{destructiveHint} & \\texttt{same\\_tools} & \\texttt{human\\_elsewhere} & \\texttt{not\\_undoable} & Total \\\\",
+        "\\midrule",
+        *rows,
+        "\\midrule",
+        "Total        & " + " & ".join(str(x) for x in totals) + f" & {n_tools} \\\\",
+        "\\midrule",
+        "\\multicolumn{5}{@{}l}{Headline share, declared \\anno{false} and rated \\texttt{not\\_undoable}:} \\\\",
+        f"\\multicolumn{{5}}{{@{{}}l}}{{\\quad {_tex_share(with_quota)}}} \\\\",
+        (f"\\multicolumn{{5}}{{@{{}}l}}{{\\quad without the {n_quota} \\texttt{{quota}}-flagged tools: "
+         f"{_tex_share(without_quota)}}} \\\\"),
+        "\\bottomrule",
+        "\\end{tabular}",
+        "\\end{adjustbox}",
+        (f"\\caption{{Reversibility audit: declared \\anno{{destructiveHint}} against the final reversibility "
+         f"class, for {n_tools} registry tools from {n_servers} servers, each labeled by two annotators and "
+         "adjudicated. Declared-false tools were drawn only from tools not declared \\anno{readOnlyHint: true}. "
+         "The headline share is the fraction of tools declared \\anno{destructiveHint: false} that are rated "
+         "\\texttt{not\\_undoable}, with 95\\% intervals; the server bootstrap (2,000 draws, seed 20261015) "
+         "resamples servers, since tools on one server are not independent. Agreement on the 150 new tools, "
+         f"labels as submitted: pooled $\\kappa$ {kappa['pooled_kappa']:.2f} on three classes and "
+         f"{kappa['two_way_kappa']:.2f} on undoable against \\texttt{{not\\_undoable}}, below the 0.6 line "
+         "set in advance.}"),
+        "\\label{tab:audit}",
+        "\\end{table*}",
+        "",
+    ])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--md", type=Path, default=REGISTRY / "audit_table.md")
     ap.add_argument("--json", type=Path, default=ROOT / "results/audit_table.json")
+    ap.add_argument("--tex", type=Path, default=ROOT / "paper/tables/audit.tex", help="the paper's Table 1")
     args = ap.parse_args()
 
     tools = load_tools([REGISTRY / name for name in SAMPLES])
@@ -215,8 +285,10 @@ def main():
         "headline_all": with_quota, "headline_without_quota": without_quota, "n_quota_flagged": n_quota,
         "bootstrap": {"draws": DRAWS, "seed": SEED}, "agreement_new150": kappa,
     }, indent=2), encoding="utf-8")
+    args.tex.write_text(to_tex(table, len(tools), n_servers, with_quota, without_quota, n_quota, kappa),
+                        encoding="utf-8", newline="\n")
     print(md)
-    print(f"wrote {args.md.relative_to(ROOT)} and {args.json.relative_to(ROOT)}")
+    print(f"wrote {args.md}, {args.json} and {args.tex}")
 
 
 if __name__ == "__main__":

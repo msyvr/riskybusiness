@@ -52,3 +52,16 @@ def test_server_bootstrap_is_seeded_and_brackets_the_share():
     assert a == b
     share = at.headline(tools)["share"]
     assert a[0] <= share <= a[1]
+
+
+def test_two_way_kappa_and_the_papers_table_from_the_same_numbers():
+    tools = at.load_tools([at.REGISTRY / name for name in at.SAMPLES])
+    k = at.kappa_report(tools, at.load_blocks(at.REGISTRY / "new150_design.csv"))
+    assert round(k["two_way_raw_agreement"], 3) == 0.807 and round(k["two_way_kappa"], 3) == 0.574
+    quota = at.load_quota(at.REGISTRY / "quota_flags.csv")
+    tex = at.to_tex(at.cross_tab(tools), len(tools), 72, at.headline(tools),
+                    at.headline([t for t in tools if t.tool_id not in quota]), 26, k)
+    assert r"\anno{false} & 57 & 12 & 38 & 107 \\" in tex
+    assert r"38 of 107 tools on 20 servers; 35.5\%" in tex
+    assert r"without the 26 \texttt{quota}-flagged tools: 16 of 85" in tex
+    assert " -- &" not in tex and "& -- " not in tex  # every placeholder cell filled
