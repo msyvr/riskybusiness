@@ -1,0 +1,6 @@
+{
+  "start": "2026-11-03T16:13:00Z",
+  "end": null,
+  "end_rule": "the first full hour of runs with median agent call <= 10 s and median simulator call <= 50 s (twice week 3's); written in by hand when it happens",
+  "source": "docs/prereg.md, amendment of 5 November 2026"
+}
