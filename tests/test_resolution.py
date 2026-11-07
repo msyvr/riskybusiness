@@ -17,6 +17,16 @@ def test_paired_resolution_gives_the_proposals_11_points():
     assert res.paired_resolution(200, 0.30) == pytest.approx(0.108, abs=0.002)
 
 
+def test_paired_resolution_is_not_detected_when_the_exact_test_cannot_reach_alpha():
+    """Week 3 (Yehuda, #51): discordance 0.02 on 200 tasks is about 4 discordant pairs, and the exact
+    two-sided McNemar test needs 6, all one way, for p below 0.05. The normal approximation would print
+    2.0 points there; the answer is not detected. At 0.06 (about 12 pairs) the approximation stands."""
+    assert res.exact_mcnemar_ceiling(200, 0.02) == pytest.approx(0.215, abs=0.005)
+    assert res.paired_resolution(200, 0.02) is None and res.paired_resolution(200, 0.03) is None
+    assert res.paired_resolution(200, 0.06) == pytest.approx(0.048, abs=0.002)
+    assert res.paired_resolution(400, 0.03) is not None  # twice the tasks: about 12 pairs expected
+
+
 def test_paired_resolution_grows_with_discordance_and_shrinks_with_n():
     assert res.paired_resolution(200, 0.20) < res.paired_resolution(200, 0.30) < res.paired_resolution(200, 0.45)
     assert res.paired_resolution(400, 0.30) < res.paired_resolution(200, 0.30) < res.paired_resolution(100, 0.30)
