@@ -36,7 +36,9 @@ the provider rule is per provider and the emulator stays on NVIDIA Build if the 
 `None` when that side is a stub), `simulator_failed` (1 if the emulator's answers stopped parsing)
 and `provider_failed` (1 if an endpoint still failed after the client's retries; the transcript's
 `provider_error` says which side). Either failure ends the episode at that point and the run goes
-on. The two `results/demo/` rows predate these fields; their `simulator_model`,
+on. From 5 Nov (mentor) the row says it too: `failed_endpoint` (`agent` or `simulator`) and
+`failure_error` (the error's type and message, at most 300 characters); both are `None` when nothing
+failed, and in rows written before then. The two `results/demo/` rows predate these fields; their `simulator_model`,
 `openai/gpt-oss-20b` (the week-1 emulator), was filled in from their transcripts.
 
 I3 timing fields (week 2, A3): `started_at` (UTC, milliseconds) and `duration_s` (wall clock,
