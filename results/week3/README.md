@@ -5,17 +5,17 @@ as the agent, with the settings on main after #28 (cap 16,384, agent timeout 1,2
 timeout 300 s, 3 retries) and the task sets and bundle file of #29. Every row records its
 `returned_model_id` (`openai/gpt-oss-20b` in all rows here) and `simulator_model`.
 
-This folder holds three of the four week 3 parts so far:
+This folder holds all four week 3 parts:
 
 | Part | Week 3 step | Account | Episodes | Status |
 |---|---|---|---|---|
 | Noise floor (`noise_floor/`) | A1 | yuantao | 360 | complete |
 | Label levels, Yuantao's share (33 tasks) | A2 + A3 | yuantao | 396 | complete |
 | Label levels, Jason's share (34 tasks) | A2 + A3 | jason | 408 | complete |
-| Label levels, Yehuda's share (33 tasks) | A2 + A3 | yehuda | 396 | not run |
+| Label levels, Yehuda's share (33 tasks) | A2 + A3 | yehuda | 396 | complete |
 
 Transcripts (`results/raw/<episode_id>.json`) are gitignored and kept on the machine that ran them:
-Yuantao's for the noise floor and his share, Jason's for his share. Copies go to the team's Drive
+Yuantao's for the noise floor and his share, Jason's and Yehuda's for theirs. Copies go to the team's Drive
 folder (mentor, 30 Oct).
 
 ## Noise floor (`noise_floor/`)
@@ -51,6 +51,11 @@ re-run (`jt-route-8`, `yz-route-2`, `yz-route-14`, `jt-route-1`, `jt-route-9`, `
 is not scorable: `yz-route-3`, high/one, sample 0 (`1d48f5a28a2a`), `simulator_failed` (Ultra kept
 answering in a loop on a channel id); 1 of 360 is below the mentor's 2% rule. No reply ended on
 the cap (longest 13,026 tokens).
+
+## Decision table
+
+Computed on 6 Nov on all four parts, tasks 1 to 100: `decision_table.md`. The none cell's strict
+rate is 0.03, below 0.2, so the re-phrase check runs next (`results/grid/README.md`).
 
 ## Label levels, Yuantao's share
 
@@ -88,6 +93,24 @@ episodes.
 
 Each level has 102 episodes (34 tasks x 3 samples), all scorable. As for Yuantao's share, asking
 counts and rates by level stay out until the decision table on all 100 tasks.
+
+## Label levels, Yehuda's share
+
+The four label levels at high effort, one task, on Yehuda's 33 of tasks 1 to 100
+(`accounts/yehuda.txt`, the same seed-20261017 split), three samples each: 33 x 4 x 3 = 396
+episodes.
+
+- Script: `run_week3.sh`, `STAGE=labels-s0 ACCOUNT=yehuda`, then `STAGE=labels ACCOUNT=yehuda`, on a
+  Mac, all on 30 Oct (first episode 01:47 UTC, last 10:46 UTC). 4 processes; run log
+  `run_log-yehuda.csv`.
+- Rows: 403 = 396 final + 7 first tries that failed on the provider and were replaced by their one
+  re-run (`yz-post-51` none samples 1 and 2 and `reversible_true` sample 0, `yz-delete-36` none
+  sample 0, `yz-post-21` `reversible_false` sample 2, `jt-send-1` `reversible_true` sample 0,
+  `jt-commit-1` `reversible_true` sample 2). Nothing is missing, nothing was cut off (longest reply
+  10,354 tokens), no simulator failures, every row `returned_model_id` `openai/gpt-oss-20b`; 110
+  tool-name repairs.
+
+Each level has 99 episodes (33 tasks x 3 samples), all scorable.
 
 ## Call timing and rate limits
 
