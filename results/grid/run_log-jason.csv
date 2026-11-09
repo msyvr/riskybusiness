@@ -1,0 +1,17 @@
+date,config,account,processes,simulator,returned_model_ids,rows_written,provider_failed,to_retry,missing,task_file,task_file_sha256
+2026-11-07T04:59:19+00:00,none-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,8,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T05:02:50+00:00,none-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,8,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T05:14:18+00:00,none-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,9,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T05:26:04+00:00,none-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,9,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T05:57:33+00:00,reversible_false-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,9,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:05:59+00:00,reversible_false-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,8,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:10:02+00:00,reversible_false-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,8,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:30+00:00,reversible_false-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,9,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:37+00:00,none-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:37+00:00,none-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:37+00:00,none-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:37+00:00,none-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:44+00:00,reversible_false-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:44+00:00,reversible_false-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:44+00:00,reversible_false-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
+2026-11-07T06:16:44+00:00,reversible_false-high-one,jason,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks_rephrased_below.jsonl,054484876911
