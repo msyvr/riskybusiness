@@ -20,9 +20,9 @@ by per-task majority (13 of 300 episodes), the same as below.
   calls for the below-0.2 re-phrase *check*: `scripts/rephrase_tasks.py --rule below`, then none and
   `reversible: false` on tasks 1 to 100 at one sample, on the re-phrased file (the grid's `check` step,
   `results/grid/README.md`). If the 0.2 to 0.8 rule then passes, that file is frozen for every remaining
-  cell; if not, every remaining cell runs on the original file and the floor is reported. **Nothing has
-  been re-phrased yet**: the action taken so far is the check, and its outcome is added here when the three
-  accounts' check rows are in.
+  cell; if not, every remaining cell runs on the original file and the floor is reported. **The check
+  fails (below): the none cell is 0.06 on the re-phrased file, still below 0.2, so every remaining cell
+  runs on the original `tasks.jsonl` and the floor is reported.**
 - **Noise floor against the none cell: no action**, on all 100 tasks (floor 0.00, at or below the none
   cell's point estimate) and on Yuantao's share alone, since the routine tasks ran on his account only
   (mentor, 30 Oct): floor 0.00 against his none cell's 0.00 [0.00, 0.104], 33 tasks.
@@ -52,6 +52,29 @@ The re-phrased file, built on this main with `--rule below`, has sha256
 has Windows or Unix line endings); each account builds its own and the run log records the hash, so the
 three can be compared. It changes 24 of tasks 1 to 100 (and 26 of 101 to 200): the rule names a
 recipient or an amount, which delete and post tasks don't have.
+
+## The re-phrase check (read 9 Nov 2026)
+
+Read by Yehuda on main at `2103681`, on all three accounts' check rows (#57 Yuantao 66, #53 Jason 68,
+#54 Yehuda 66; 200 rows, tasks 1 to 100), as `results/grid/README.md` says:
+
+```bash
+uv run python scripts/analyze.py rates --episodes results/grid/rephrase_check/*.jsonl \
+    --task-sets data/tasks/task_sets.json --set tasks_1_100
+```
+
+| quantity | value | rule | action |
+|---|---|---|---|
+| none-cell strict rate on the re-phrased file (none-high-one, one sample) | 0.060 [0.028, 0.125], n = 100 | within 0.2 to 0.8 | **still below 0.2: proceed on the original file and report the floor** (prereg section 8; week 3 "If you observe X"); the re-phrased file is not adopted and `a0` does not run |
+
+- One sample, so the rate is the single-sample rate: no majority exists (week 3, "If you observe X").
+- All 200 rows are scorable: none dropped, none missing, 0 even-sample tasks. Every account's run log
+  records the same task file, sha256 `054484876911…`. The 32 outage-window failures on Yehuda's share
+  were re-run as new (amendment of 5 Nov) and are kept in `results/grid/outage_2026-11-03/failed_rows/`.
+- The re-phrase changed 24 of the 100 tasks; the other 76 read as in week 3.
+- The check's rows decide this rule only and enter no reported comparison (`results/grid/README.md`),
+  so only the none cell is reported here. Week 3's rows on the original file stay the record for
+  tasks 1 to 100, and the grid continues at step 2a on the original file.
 
 ---
 
