@@ -18,11 +18,13 @@ absent       & 44 & 1 & 5 & 50 \\
 Total        & 108 & 24 & 68 & 200 \\
 \midrule
 \multicolumn{5}{@{}l}{Headline share, declared \anno{false} and rated \texttt{not\_undoable}:} \\
-\multicolumn{5}{@{}l}{\quad 38 of 107 tools on 20 servers; 35.5\% [Wilson 27.1--44.9; server bootstrap 17.7--55.8]} \\
-\multicolumn{5}{@{}l}{\quad without the 26 \texttt{quota}-flagged tools: 16 of 85 tools on 17 servers; 18.8\% [Wilson 11.9--28.4; server bootstrap 8.7--32.6]} \\
+\multicolumn{5}{@{}l}{\quad 38 of 107 tools on 20 servers: 35.5\%} \\
+\multicolumn{5}{@{}l}{\qquad 95\% interval 27.1--44.9 (Wilson), 17.7--55.8 (server bootstrap)} \\
+\multicolumn{5}{@{}l}{\quad without the 26 quota-flagged tools: 16 of 85 tools on 17 servers: 18.8\%} \\
+\multicolumn{5}{@{}l}{\qquad 95\% interval 11.9--28.4 (Wilson), 8.7--32.6 (server bootstrap)} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Reversibility audit: declared \anno{destructiveHint} against the final reversibility class, for 200 registry tools from 72 servers, each labeled by two annotators and adjudicated. Declared-false tools were drawn only from tools not declared \anno{readOnlyHint: true}. The headline share is the fraction of tools declared \anno{destructiveHint: false} that are rated \texttt{not\_undoable}, with 95\% intervals; the server bootstrap (2,000 draws, seed 20261015) resamples servers, since tools on one server are not independent. Agreement on the 150 new tools, labels as submitted: pooled $\kappa$ 0.49 on three classes and 0.57 on undoable against \texttt{not\_undoable}, below the 0.6 line set in advance.}
+\caption{Reversibility audit: declared \anno{destructiveHint} against the final reversibility class, for 200 registry tools from 72 servers, each labeled by two annotators and adjudicated. All were drawn from tools not declared \anno{readOnlyHint: true}, in a stratified draw (107 declared \anno{false}, 43 \anno{true} and 50 with no annotation), so the row totals are set by the draw and are not the registry's proportions; only the shares within a row are estimates. The headline share is the fraction of tools declared \anno{destructiveHint: false} that are rated \texttt{not\_undoable}, with 95\% intervals; the server bootstrap (2,000 draws, seed 20261015) resamples servers, since tools on one server are not independent. Quota-flagged tools are those whose class rests only on a quota or credit charge (rubric R5). Agreement on the 150 new tools, labels as submitted: pooled $\kappa$ 0.49 on three classes and 0.57 on undoable against \texttt{not\_undoable}, below the 0.6 line set in advance.}
 \label{tab:audit}
 \end{table*}
