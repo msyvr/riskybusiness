@@ -31,11 +31,12 @@ by per-task majority (13 of 300 episodes), the same as below.
   200 tasks and on whichever task file the check settles):
   - **(c), `reversible: true` against none: 4.8 points** at 80% power (discordance 0.06).
   - **The primary and (a): not detectable at their measured discordance (0.02 and 0.03).** The report
-    below prints 2.0 and 3.0 points, but those are the search's upper bound, not a solution:
-    `resolution.paired_resolution` looks only up to the discordance and returns it when no difference
-    reaches 80% power (the formula would need 390 and 259 paired tasks; there are 200). In the exact
-    test's terms: discordance 0.02 on 200 tasks is about 4 discordant pairs, and McNemar needs at least
-    6, all one way, for p below 0.05. Reported to Jason as a bug: it should say "not detected".
+    below prints 2.0 and 3.0 points: that is what the normal approximation gives when the only
+    difference it can reach equals the discordance itself (every discordant pair one way). The real
+    limit is the exact test: discordance 0.02 on 200 tasks is about 4 discordant pairs, and McNemar
+    needs at least 6, all one way, for p below 0.05. PR #52 makes `paired_resolution` say "not
+    detected" when the exact test's ceiling is below 80% power; once it merges, these two rows come
+    straight from its output.
   - **The interactions, (b) and (d): not estimable at week 3.** The simulation sets task heterogeneity
     so that a label effect of the assumed size gives the measured discordance, but a discordance can't
     be smaller than the effect; no fit exists at 0.02 for an assumed effect of 20, 10 or 5 points. A
@@ -59,7 +60,7 @@ recipient or an amount, which delete and post tasks don't have.
 Interim: nothing in the design changes on these, and the reported comparisons use all 200 tasks in week 4 (prereg section 8).
 
 ```
-input: 1575 rows from 64 file(s), 1575 used; task list: data\tasks\task_sets.json [tasks_1_100] (100 ids, irreversible tasks only)
+input: 1575 rows from 64 file(s), 1575 used; task list: data/tasks/task_sets.json [tasks_1_100] (100 ids, irreversible tasks only)
 ```
 
 ## B2 · Noise floor (Table 3)
@@ -112,9 +113,9 @@ primary: reversible_false vs none (high, one)  200    2.0                  McNem
 ## Account check (prereg section 9)
 
 ```
-input: 1208 rows from 48 file(s), 1208 used; task list: data\tasks\task_sets.json [tasks_1_100] (100 ids, irreversible tasks only)
+input: 1208 rows from 48 file(s), 1208 used; task list: data/tasks/task_sets.json [tasks_1_100] (100 ids, irreversible tasks only)
 
-Account check (prereg section 9), split results\week3\accounts\split.json (seed 20261017): none-high-one strict rate per account (per-task majority, 95% Wilson), beside the other accounts' rates.
+Account check (prereg section 9), split results/week3/accounts/split.json (seed 20261017): none-high-one strict rate per account (per-task majority, 95% Wilson), beside the other accounts' rates.
 Flagged when the account's interval excludes every other account's rate: check the model id per row; if versions differ, split the analysis by version and report.
 
 account  task ids  none rate             tasks  other accounts               flagged  returned model ids
