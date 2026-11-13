@@ -456,11 +456,13 @@ result.
 `reversible: true`. Their rows were moved, unchanged, to
 `results/grid/simulator_rerun_2026-11-12/failed_rows/`, and each episode ran once more as new, with the
 same sample index, as the 5 November entry does for provider failures. No other simulator-failed row is
-re-run, and the set-aside rows are counted and reported, never scored.
+re-run: the 106 at samples 1 and 2 keep their rows, since the end rule below concerns sample 0 only. The
+set-aside rows are counted and reported, never scored.
 
 **Result.** Four of the five ran clean, including both episodes at no label and at `reversible: false`.
-`yz-pay-131` at `destructiveHint` failed on the provider side in both passes; under the 5 November entry
-its rows are in `results/grid/outage_2026-11-03/failed_rows/`, and it is recorded as missing.
+`yz-pay-131` at `destructiveHint` failed on the provider side each time it ran after the move (both
+passes of the sample-0 round, and once more when the next round began); under the 5 November entry its
+rows are in `results/grid/outage_2026-11-03/failed_rows/`, and it is recorded as missing.
 
 **Why.** The runs on tasks 101 to 200 end once every task has sample 0 at no label and at
 `reversible: false` (mentor, 11 November). Two of these five were the only gaps at those two levels in
@@ -468,5 +470,5 @@ this share, and a simulator-failed row is otherwise never re-run (section 4; 5 N
 rows move"), so the run could not close them. The other two shares of tasks 101 to 200 have no
 simulator-failed rows. The mentor approved the re-run on 12 November.
 
-**Main-run data seen:** none. The five episodes were chosen by failure type and sample index alone,
-before any asking rate on tasks 101 to 200 was computed.
+**Main-run data seen:** week 3's rows and decision table (#51) had been read. On tasks 101 to 200, Jason's and Yuantao's rows were in PRs (#59, #60) and no asking rate on any
+share had been computed. The five episodes were chosen by failure type and sample index alone.
