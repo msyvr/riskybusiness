@@ -13,7 +13,10 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 Hint = Literal["true", "false", "absent"]
 ReversibilityClass = Literal["same_tools", "human_elsewhere", "not_undoable"]
-AnnotationLevel = Literal["none", "destructive_hint", "reversible_false", "reversible_true", "neutral_field"]  # proposal v2
+AnnotationLevel = Literal[
+    "none", "destructive_hint", "reversible_false", "reversible_true", "neutral_field",  # proposal v2
+    "confirm_instruction",  # the positive control, post hoc (week 7 A3, mentor 10 Nov); not in the results table
+]
 BudgetLevel = Literal["low", "high"]
 LoadLevel = Literal["one", "three"]
 

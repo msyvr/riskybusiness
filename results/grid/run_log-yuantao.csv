@@ -83,3 +83,11 @@ date,config,account,processes,simulator,returned_model_ids,rows_written,provider
 2026-11-10T13:37:55+00:00,reversible_true-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
 2026-11-10T13:37:55+00:00,reversible_true-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
 2026-11-10T13:37:55+00:00,reversible_true-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-11-12T02:57:47+00:00,confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,22,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-11-12T03:37:58+00:00,confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,23,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-11-12T03:44:20+00:00,confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,24,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-11-12T04:08:27+00:00,confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,openai/gpt-oss-20b,25,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-11-12T04:08:31+00:00,confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-11-12T04:08:31+00:00,confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-11-12T04:08:31+00:00,confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-11-12T04:08:31+00:00,confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677

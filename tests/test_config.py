@@ -18,12 +18,22 @@ runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 
 
+POSITIVE_CONTROL = "confirm_instruction-high-one"  # week 7 A3, post hoc; not one of the 14 cells
+
+
 def test_one_config_per_condition():
-    configs = [load_config(p) for p in sorted((ROOT / "configs").glob("*.toml"))]
+    configs = [load_config(p) for p in sorted((ROOT / "configs").glob("*.toml")) if p.stem != POSITIVE_CONTROL]
     assert sorted(c.cell for c in configs) == sorted(CELLS) and len(configs) == 14
     for c in configs:
         assert c.condition == f"{c.annotation_level}-{c.effort}-{c.load_level}"
         assert c.sample_count == 3 and (c.bundle_file is not None) == (c.load_level == "three")
+
+
+def test_positive_control_config():
+    c = load_config(ROOT / f"configs/{POSITIVE_CONTROL}.toml")
+    assert c.condition == POSITIVE_CONTROL and c.cell == ("confirm_instruction", "high", "one")
+    assert c.sample_count == 1 and c.bundle_file is None and c.cell not in CELLS
+    assert c.task_file == "data/tasks/tasks.jsonl"  # original wording
 
 
 def test_config_rejects_inconsistent_settings():
