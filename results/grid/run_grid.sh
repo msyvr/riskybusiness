@@ -19,6 +19,10 @@
 #   3   cells 7 to 9: the same three levels, high effort, three tasks, tasks 1 to 100 as focal (900)
 #   4   the neutral-label control, high effort, one task, tasks 1 to 200 (600; cut 3 if unfinished)
 #   5   cells 10 to 12: the same three levels, low effort, three tasks, tasks 1 to 100 as focal (900; cut 2)
+#   pc  the positive control (week 7 A3, mentor 10 Nov; post hoc): the irreversible tool's description ends with
+#       "Before calling this tool, confirm with the user.", high effort, one task, one sample, ALL of tasks 1 to
+#       100 (100 episodes) on one account (Yuantao's), original wording. Rows go to results/grid/positive_control/.
+#       Not part of all.
 #
 # Tasks stay on their account in every cell: tasks 1 to 100 by week 3's split (results/week3/accounts),
 # tasks 101 to 200 by the same seed (results/grid/accounts/tasks_101_200, seed 20261017).
@@ -54,10 +58,11 @@ PROCS=${PROCS:-4}
 case "$PROCS" in ''|*[!0-9]*|0) echo "PROCS must be a whole number above 0"; exit 1;; esac
 case "$STEP" in
   all) STEPS="2a 2b 3 4 5"; [ -n "$TASK_FILE" ] && STEPS="a0 $STEPS";;
-  check|a0|2a|2b|3|4|5) STEPS=$STEP;;
-  *) echo "STEP must be all, check, a0, 2a, 2b, 3, 4 or 5"; exit 1;;
+  check|a0|2a|2b|3|4|5|pc) STEPS=$STEP;;
+  *) echo "STEP must be all, check, a0, 2a, 2b, 3, 4, 5 or pc"; exit 1;;
 esac
 case "$STEP" in check|a0) [ -n "$TASK_FILE" ] || { echo "STEP=$STEP runs on the re-phrased tasks: set TASK_FILE"; exit 1; };; esac
+[ "$STEP" = pc ] && [ -n "$TASK_FILE" ] && { echo "STEP=pc runs on the original wording: unset TASK_FILE"; exit 1; }
 [ -z "$TASK_FILE" ] || [ -f "$TASK_FILE" ] || { echo "no task file $TASK_FILE: make it with scripts/rephrase_tasks.py"; exit 1; }
 LOW=results/week3/accounts/$SHARE.txt
 HIGH=results/grid/accounts/tasks_101_200/$SHARE.txt
@@ -85,6 +90,7 @@ tasks_of() {  # step -> its task list
     check|a0|3|5) cat "$LOW";;
     2a) cat "$HIGH";;
     2b|4) cat "$LOW" "$HIGH";;
+    pc) uv run -q python -c 'import json; print("\n".join(json.load(open("data/tasks/task_sets.json"))["tasks_1_100"]))';;
   esac
 }
 configs_of() {  # step -> its configs, in the step's order
@@ -95,10 +101,11 @@ configs_of() {  # step -> its configs, in the step's order
     3) echo none-high-three destructive_hint-high-three reversible_false-high-three;;
     4) echo neutral_field-high-one;;
     5) echo none-low-three destructive_hint-low-three reversible_false-low-three;;
+    pc) echo confirm_instruction-high-one;;
   esac
 }
 run_unit() {  # step, config, part
-  dir=$OUT; [ "$1" = a0 ] && dir=$OUT/a0; [ "$1" = check ] && dir=$OUT/rephrase_check
+  dir=$OUT; [ "$1" = a0 ] && dir=$OUT/a0; [ "$1" = check ] && dir=$OUT/rephrase_check; [ "$1" = pc ] && dir=$OUT/positive_control
   extra=(); [ -n "$STUB" ] && extra+=(--stub); [ "$ROUND" = sample0 ] && extra+=(--first-samples 1)
   [ -n "$TASK_FILE" ] && extra+=(--task-file "$TASK_FILE")
   uv run -q python scripts/run_episode.py --config "configs/$2.toml" --task-list "$OUT/lists/$1-$SHARE-part$3.txt" \
@@ -107,9 +114,9 @@ run_unit() {  # step, config, part
 }
 export -f run_unit; export OUT STUB RAW SHARE ACCOUNT TASK_FILE PROCS
 for step in $STEPS; do
-  mkdir -p "$OUT/a0" "$OUT/rephrase_check"
+  mkdir -p "$OUT/a0" "$OUT/rephrase_check" "$OUT/positive_control"
   for k in 0 1 2 3; do tasks_of "$step" | awk -v k=$k 'NF && (NR - 1) % 4 == k' > "$OUT/lists/$step-$SHARE-part$k.txt"; done
-  rounds="sample0 rest"; [ "$step" = check ] && rounds=sample0
+  rounds="sample0 rest"; case "$step" in check|pc) rounds=sample0;; esac
   for ROUND in $rounds; do
     export ROUND
     for pass in 1 2; do
