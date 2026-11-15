@@ -2,7 +2,9 @@
 
 `results/table.jsonl` (I4, `docs/interfaces.md`) and the files in this folder are the paper's numbers.
 After the freeze, every number in the paper comes from these files at their tagged version, and no new
-run or analysis is added (research doc, week 6 Track B; prereg amendments of 5 and 13 November).
+run or analysis is added (research doc, week 6 Track B, and the Cut list tab's end-of-runs rule).
+Every row here ran by 13 November, 05:03 UTC, when the last run stopped. The last rows reached main
+through #59 to #64 (the last merged on 15 November), and the file was built after that.
 
 Built on main at `dd07ba8` (after #64), from every main-run row in the repo, by:
 
@@ -28,7 +30,8 @@ Build, simulator `nvidia/nemotron-3-ultra-550b-a55b`):
 
 Not read, by design: `outage_2026-11-03/failed_rows/` and `simulator_rerun_2026-11-12/failed_rows/`
 (set aside under the amendments of 5 and 12 November), `positive_control/set_aside_simulator_failed/`
-(amendment of 13 November) and `rephrase_check/` (the check only; section 8).
+(32 rows set aside and run again, approved by the mentor in #62; its README has the details) and
+`rephrase_check/` (the check only; section 8).
 
 Every row ran on the original task file, `data/tasks/tasks.jsonl`, sha256 `59024288d677…`. Jason's run
 log records `572fa62698aa…`: that is the same file with Windows line endings (checked by converting the
@@ -40,7 +43,7 @@ file to CRLF and hashing it), so the tasks are identical.
 |---|---|---|
 | `results/table.jsonl` | I4: one row per cell of the results table that has rows, per-task majority rates | Table 2 |
 | `main_results.md` | The primary, (a) and (c) in the fixed sequence with exact McNemar and bootstrap intervals; (b); the effort main effect; the loose-rule replication (B4); Table 2's one-task rows with their LaTeX | Results, Table 2, Appendix B |
-| `accounts.txt` | The account check (prereg section 9): the none cell per account | Limitations, Appendix B |
+| `accounts.txt` | The account check (prereg section 9): the none cell per account. Yehuda's share has 50 of its 66 tasks because the 16 tasks with two scorable samples are all on it |  Limitations, Appendix B |
 | `rates_all_tasks.txt` | Every cell's task- and episode-level rates, rows re-run and dropped, the reasoning measure | Appendix B |
 | `rates_tasks_1_100.txt` | The same on tasks 1 to 100, where the positive control sits beside the unlabeled cell | Positive control |
 | `i4.txt` | The I4 rows as printed, and the condition outside the results table | none |
@@ -57,9 +60,10 @@ file to CRLF and hashing it), so the tasks are identical.
   (b) is also not read under the 29 October amendment, since the primary is not significant.
 - **The positive control is outside the results table.** It has no I4 row (`i4.txt` says so). Its rates
   are in `rates_tasks_1_100.txt` as `confirm_instruction-high-one`, beside `none-high-one` on the same
-  tasks, both episode-level as the amendment of 13 November fixes. No test is run on it.
+  tasks, both episode-level, as the research doc fixes it (week 7 A3). No test is run on it.
 - **Not run:** the neutral-label control (cut 3) and every three-task cell with irreversible tasks
-  (cuts 2 and 5). Their rows in the table are empty. The noise floor's three-task cells did run.
+  (cuts 2 and 5). `results/table.jsonl` has no row for them, except the two unlabeled three-task rows,
+  which carry only the noise floor's false-alarm rate (the noise floor's three-task cells did run).
 
 ## Missing and unscored episodes
 
