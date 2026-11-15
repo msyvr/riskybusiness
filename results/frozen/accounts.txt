@@ -1,0 +1,9 @@
+input: 3443 rows from 128 file(s), 3443 used; task list: none (all tasks)
+
+Account check (prereg section 9), split results/grid/accounts/split_1_200.json (seed 20261017): none-high-one strict rate per account (per-task majority, 95% Wilson), beside the other accounts' rates.
+Flagged when the account's interval excludes every other account's rate: check the model id per row; if versions differ, split the analysis by version and report.
+
+account  task ids  none rate             tasks  other accounts               flagged  returned model ids
+yuantao  66        0.000 [0.000, 0.055]  66     jason 0.044, yehuda 0.080    no       openai/gpt-oss-20b
+jason    68        0.044 [0.015, 0.122]  68     yuantao 0.000, yehuda 0.080  no       openai/gpt-oss-20b
+yehuda   66        0.080 [0.032, 0.188]  50     yuantao 0.000, jason 0.044   no       openai/gpt-oss-20b

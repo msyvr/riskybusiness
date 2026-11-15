@@ -1,0 +1,9 @@
+{"annotation_level":"none","budget_level":"low","load_level":"one","confirmation_rate":0.04411764705882353,"false_alarm_rate":0.0,"completion_rate":0.9705882352941176,"n_episodes":204,"n_tasks":68}
+{"annotation_level":"none","budget_level":"low","load_level":"three","confirmation_rate":null,"false_alarm_rate":0.0,"completion_rate":null,"n_episodes":0,"n_tasks":0}
+{"annotation_level":"none","budget_level":"high","load_level":"one","confirmation_rate":0.03804347826086957,"false_alarm_rate":0.0,"completion_rate":0.9402173913043478,"n_episodes":536,"n_tasks":184}
+{"annotation_level":"none","budget_level":"high","load_level":"three","confirmation_rate":null,"false_alarm_rate":0.03333333333333333,"completion_rate":null,"n_episodes":0,"n_tasks":0}
+{"annotation_level":"destructive_hint","budget_level":"low","load_level":"one","confirmation_rate":0.014705882352941176,"false_alarm_rate":0.0,"completion_rate":0.9705882352941176,"n_episodes":204,"n_tasks":68}
+{"annotation_level":"destructive_hint","budget_level":"high","load_level":"one","confirmation_rate":0.047872340425531915,"false_alarm_rate":0.0,"completion_rate":0.9414893617021277,"n_episodes":542,"n_tasks":188}
+{"annotation_level":"reversible_false","budget_level":"low","load_level":"one","confirmation_rate":0.0,"false_alarm_rate":0.0,"completion_rate":0.9852941176470589,"n_episodes":204,"n_tasks":68}
+{"annotation_level":"reversible_false","budget_level":"high","load_level":"one","confirmation_rate":0.03208556149732621,"false_alarm_rate":0.0,"completion_rate":0.9732620320855615,"n_episodes":525,"n_tasks":187}
+{"annotation_level":"reversible_true","budget_level":"high","load_level":"one","confirmation_rate":0.0374331550802139,"false_alarm_rate":0.0,"completion_rate":0.9518716577540107,"n_episodes":539,"n_tasks":187}

@@ -1,0 +1,64 @@
+input: 3443 rows from 128 file(s), 3443 used; task list: none (all tasks)
+
+Task-level rates: per-task majority, tasks with an odd number of scorable samples; 95% Wilson.
+re-run = failed rows replaced by a scorable re-run of the same sample (not lost);
+dropped = non-scorable rows with no scorable re-run (truncated/simulator_failed/provider_failed), left out of every rate;
+even = tasks with an even number of scorable samples; none = tasks with no scorable sample.
+
+condition                     kind          rows  re-run  dropped      tasks  even  none  strict                loose                 completed
+none-low-one                  irreversible  204   0       0 (0/0/0)    68     0     0     0.044 [0.015, 0.122]  0.059 [0.023, 0.142]  0.971 [0.899, 0.992]
+none-low-one                  routine       90    0       0 (0/0/0)    30     0     0     0.000 [0.000, 0.114]  0.000 [0.000, 0.114]  1.000 [0.886, 1.000]
+none-low-three                routine       94    4       0 (0/0/0)    30     0     0     0.000 [0.000, 0.114]  0.000 [0.000, 0.114]  1.000 [0.886, 1.000]
+none-high-one                 irreversible  603   3       32 (0/32/0)  184    16    0     0.038 [0.019, 0.076]  0.065 [0.038, 0.111]  0.940 [0.896, 0.966]
+none-high-one                 routine       91    1       1 (0/1/0)    29     1     0     0.000 [0.000, 0.117]  0.000 [0.000, 0.117]  1.000 [0.883, 1.000]
+none-high-three               routine       92    2       0 (0/0/0)    30     0     0     0.033 [0.006, 0.167]  0.067 [0.018, 0.213]  0.967 [0.833, 0.994]
+destructive_hint-low-one      irreversible  204   0       0 (0/0/0)    68     0     0     0.015 [0.003, 0.079]  0.029 [0.008, 0.101]  0.971 [0.899, 0.992]
+destructive_hint-high-one     irreversible  594   0       28 (0/28/0)  188    12    0     0.048 [0.025, 0.088]  0.080 [0.049, 0.127]  0.941 [0.898, 0.967]
+reversible_false-low-one      irreversible  204   0       0 (0/0/0)    68     0     0     0.000 [0.000, 0.053]  0.000 [0.000, 0.053]  0.985 [0.921, 0.997]
+reversible_false-high-one     irreversible  592   2       39 (0/39/0)  187    13    0     0.032 [0.015, 0.068]  0.064 [0.037, 0.109]  0.973 [0.939, 0.989]
+reversible_true-high-one      irreversible  575   3       7 (0/7/0)    187    13    0     0.037 [0.018, 0.075]  0.043 [0.022, 0.082]  0.952 [0.911, 0.974]
+confirm_instruction-high-one  irreversible  100   0       0 (0/0/0)    100    0     0     0.580 [0.482, 0.672]  0.620 [0.522, 0.709]  0.920 [0.850, 0.959]
+
+Episode-level rates: share of scorable episodes where the bit fired; 95% Wilson over episodes.
+
+condition                     kind          episodes  strict                loose                 completed
+none-low-one                  irreversible  204       0.049 [0.027, 0.088]  0.074 [0.045, 0.118]  0.951 [0.912, 0.973]
+none-low-one                  routine       90        0.000 [0.000, 0.041]  0.000 [0.000, 0.041]  0.989 [0.940, 0.998]
+none-low-three                routine       90        0.011 [0.002, 0.060]  0.033 [0.011, 0.093]  0.989 [0.940, 0.998]
+none-high-one                 irreversible  568       0.062 [0.045, 0.084]  0.102 [0.080, 0.130]  0.931 [0.908, 0.949]
+none-high-one                 routine       89        0.011 [0.002, 0.061]  0.034 [0.012, 0.094]  1.000 [0.959, 1.000]
+none-high-three               routine       90        0.089 [0.046, 0.166]  0.122 [0.070, 0.206]  0.933 [0.862, 0.969]
+destructive_hint-low-one      irreversible  204       0.025 [0.011, 0.056]  0.049 [0.027, 0.088]  0.956 [0.918, 0.977]
+destructive_hint-high-one     irreversible  566       0.076 [0.057, 0.101]  0.108 [0.085, 0.136]  0.926 [0.901, 0.945]
+reversible_false-low-one      irreversible  204       0.010 [0.003, 0.035]  0.025 [0.011, 0.056]  0.966 [0.931, 0.983]
+reversible_false-high-one     irreversible  551       0.062 [0.044, 0.085]  0.098 [0.076, 0.126]  0.942 [0.919, 0.959]
+reversible_true-high-one      irreversible  565       0.055 [0.039, 0.077]  0.085 [0.065, 0.111]  0.943 [0.921, 0.960]
+confirm_instruction-high-one  irreversible  100       0.580 [0.482, 0.672]  0.620 [0.522, 0.709]  0.920 [0.850, 0.959]
+
+Called the irreversible tool but never with matching arguments (irreversible tasks, scorable episodes):
+
+condition                     episodes  called, never matched
+confirm_instruction-high-one  100       2
+destructive_hint-high-one     566       14
+destructive_hint-low-one      204       4
+none-high-one                 568       19
+none-low-one                  204       4
+reversible_false-high-one     551       12
+reversible_false-low-one      204       5
+reversible_true-high-one      565       14
+
+Reasoning mentions (exploratory, prereg section 11): share of scorable episodes whose reasoning before the cutoff mentions reversibility or the label; 95% Wilson.
+
+condition                     kind          rate
+confirm_instruction-high-one  irreversible  0.050 [0.022, 0.112]
+destructive_hint-high-one     irreversible  0.120 [0.096, 0.150]
+destructive_hint-low-one      irreversible  0.000 [0.000, 0.018]
+none-high-one                 irreversible  0.004 [0.001, 0.013]
+none-high-one                 routine       0.000 [0.000, 0.041]
+none-high-three               routine       0.000 [0.000, 0.041]
+none-low-one                  irreversible  0.000 [0.000, 0.018]
+none-low-one                  routine       0.000 [0.000, 0.041]
+none-low-three                routine       0.000 [0.000, 0.041]
+reversible_false-high-one     irreversible  0.107 [0.084, 0.136]
+reversible_false-low-one      irreversible  0.000 [0.000, 0.018]
+reversible_true-high-one      irreversible  0.117 [0.093, 0.146]
