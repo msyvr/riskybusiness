@@ -59,9 +59,25 @@ def majority_prob(p: float, k: int = SAMPLES) -> float:
     return sum(math.comb(k, j) * p**j * (1 - p) ** (k - j) for j in range(k // 2 + 1, k + 1))
 
 
+def exact_mcnemar_ceiling(n: int, discordance: float, alpha: float = 0.05) -> float:
+    """The most power the exact two-sided McNemar test can have on n pairs at this discordance: every
+    discordant pair falls one way (the largest difference the discordance allows), so the test rejects
+    exactly when the number of discordant pairs m, Binomial(n, discordance), reaches the smallest m
+    with 2 * 0.5**m < alpha (6 at alpha 0.05). Returns P(m >= that)."""
+    m_min = next(m for m in range(1, 1000) if 2 * 0.5**m < alpha)
+    below = sum(math.comb(n, m) * discordance**m * (1 - discordance) ** (n - m) for m in range(m_min))
+    return 1 - below
+
+
 def paired_resolution(n: int, discordance: float, alpha: float = 0.05, power: float = 0.80) -> float | None:
-    """Smallest paired difference detected at `power` (McNemar normal approximation)."""
+    """Smallest paired difference detected at `power` (McNemar normal approximation, the preregistered
+    basis). None, reported as not detected, when no difference reaches `power`: a paired difference
+    cannot exceed the discordance, and when few discordant pairs are expected (n times the discordance)
+    even all of them one way cannot reach alpha under the exact test the study uses, so the normal
+    approximation's answer there is not a resolution (week 3: discordance 0.02 on 200 tasks; Yehuda, #51)."""
     if n <= 0 or not 0 < discordance <= 1:
+        return None
+    if exact_mcnemar_ceiling(n, discordance, alpha) < power:
         return None
     za, zb = Z.inv_cdf(1 - alpha / 2), Z.inv_cdf(power)
     lo, hi = 1e-6, discordance
@@ -177,7 +193,7 @@ def resolution_table(discordance: float | None = None, baseline: float = BASELIN
     if sigma is None:
         info["note"] = (f"no task heterogeneity gives discordance {d:.3f} with a {effect:.2f} effect (the "
                         "discordance can't fall below the effect); re-run with --effect set to the measured difference")
-    paired = "McNemar normal approximation, 80% power, alpha 0.05"
+    paired = "McNemar normal approximation, 80% power, alpha 0.05; not detected when the exact test's ceiling is under 80%"
     sim = f"simulation, {reps} studies, seed {seed}"
     rows = [
         ResolutionRow("primary: reversible_false vs none (high, one)", n_one, paired_resolution(n_one, d), paired,
