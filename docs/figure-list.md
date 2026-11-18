@@ -41,3 +41,20 @@ show the same numbers.
 
 - The noise floor beside the none cell (Table 3 as a figure), for the decision table's floor rule.
 - Truncation and tool-name repairs per cell, as a check that neither depends on the label.
+
+## The paper's Figure 2 (week 7)
+
+The plan above predates the cuts: the low-effort and three-task cells did not run (cut 5), so the
+three panels were never drawn. The paper's Figure 2 is the asking rate by label with the positive
+control beside it (research doc, Paper framing tab, Figures):
+
+    uv run scripts/figure2.py
+
+It reads the episode-level table of `results/frozen/rates_all_tasks.txt` as printed and writes
+`paper/figures/figure2.pdf` (for Overleaf's `figures/`) and `figure2.png`. One bar per label level
+with its 95% Wilson interval, the instruction to confirm as its own bar in a second color, marked
+post hoc, and the routine-task rate as a dashed line. It is one column wide (3.3 in), with
+horizontal bars so the label names fit at that width. matplotlib is not a project dependency, so
+the script names it in its own header and `uv run` gives it its own environment; do not add
+`--frozen` or run it with `python` from the project's environment. `--no-draw` prints the six rows
+without matplotlib, and `--proportion` labels the bars 0.062 instead of 6.2%.
