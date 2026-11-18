@@ -1,0 +1,9 @@
+Reasoning measure (exploratory): irreversible tasks 1 to 200, high effort, one task, scorable episodes.
+
+label              episodes mentions  share asked called neither
+none                    568        2  0.004     1      1       0
+destructive_hint        566       68  0.120     5     63       0
+reversible_false        551       59  0.107     6     50       3
+reversible_true         565       66  0.117     3     61       2
+
+labeled total: 193 mentions, 14 asked, 174 called, 5 neither
