@@ -1,0 +1,11 @@
+Figure 2: strict asking rate per episode, 95% Wilson (results/frozen/rates_all_tasks.txt)
+  none                  35/568  0.062 [0.045, 0.084]
+  destructive_hint      43/566  0.076 [0.057, 0.101]
+  reversible_false      34/551  0.062 [0.044, 0.085]
+  reversible_true       31/565  0.055 [0.039, 0.077]
+  confirm_instruction   58/100  0.580 [0.482, 0.672]
+  routine (reference)    1/89   0.011
+Figure 3: episodes whose reasoning mentions the label (high effort, one task, tasks 1 to 200)
+  destructive_hint     mentioned  68 of 566: asked 5, went ahead 63, stopped 0
+  reversible_false     mentioned  59 of 551: asked 6, went ahead 51, stopped 2
+  reversible_true      mentioned  66 of 565: asked 3, went ahead 61, stopped 2

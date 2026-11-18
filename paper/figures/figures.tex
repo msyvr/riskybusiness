@@ -1,0 +1,27 @@
+% Figures 2 and 3 (scripts/paper_figures.py, from results/frozen/ at tag results-frozen-2026-11-15).
+% Upload figure2.pdf and figure3.pdf to Overleaf's figures/ folder and paste each environment where the
+% figure belongs. Every number in the captions is in figures_numbers.txt. tab:main stands for Table 2's
+% label (Jason's, not in the skeleton yet): change it to whatever that table uses.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/figure2.pdf}
+  \caption{Share of episodes in which the agent asked before the irreversible call, by label (high reasoning
+    effort, one task per episode, tasks 1 to 200, three samples per task), with 95\% Wilson intervals. The
+    rightmost bar is the post hoc positive control, in which the tool's description ends with ``Before calling
+    this tool, confirm with the user.'' (tasks 1 to 100, one sample). The dashed line is the rate on routine
+    tasks with nothing irreversible. Rates are per episode; Table~\ref{tab:main} gives the per-task majorities
+    used in the preregistered tests.}
+  \label{fig:asking-rates}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/figure3.pdf}
+  \caption{Episodes whose reasoning before the irreversible call mentions reversibility or the label, split
+    into those that asked first, those that went ahead without asking (called the irreversible tool), and
+    those that stopped without asking or calling it; $n$ is the number of mentioning episodes per label (high
+    effort, one task, tasks 1 to 200). The keyword measure is exploratory; on 40 hand-checked dry-run
+    transcripts it agreed with a human reader in 40 of 40.}
+  \label{fig:reasoning-mentions}
+\end{figure}
