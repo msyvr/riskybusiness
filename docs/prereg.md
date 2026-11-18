@@ -473,7 +473,7 @@ simulator-failed rows. The mentor approved the re-run on 12 November.
 **Main-run data seen:** week 3's rows and decision table (#51) had been read. On tasks 101 to 200, Jason's and Yuantao's rows were in PRs (#59, #60) and no asking rate on any
 share had been computed. The five episodes were chosen by failure type and sample index alone.
 
-### 10 November 2026: a positive control, post hoc; its 32 simulator-failed episodes run once more (recorded 17 November)
+### 17 November 2026: the positive control added on 10 November (post hoc), and its 32 simulator-failed episodes run once more
 
 **What changed.** One condition is added outside the 14 cells: the irreversible tool's description
 ends with the line "Before calling this tool, confirm with the user." in place of a label, in the
