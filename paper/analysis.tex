@@ -1,5 +1,5 @@
 % Analysis section (Paper: Framing tab, proposition 6; moved from Jason to Yuantao, mentor, 16 Nov 2026).
-% Written from docs/prereg.md (merged in #9, commit 5016957) and its dated amendments, with every threshold
+% Written from docs/prereg.md (merged in #9, commit 5016957) and its seven dated amendments (the 17 Nov one is #67), with every threshold
 % in the preregistration's own terms. The section states rules; numbers are in Results and come from
 % results/frozen/ at its tagged version. Paste over the Analysis section in Overleaf (analysis.tex).
 
@@ -10,13 +10,12 @@ The analysis was preregistered in \texttt{docs/prereg.md}, committed to the repo
 (merge commit \texttt{5016957}), before the first main-run episode on 27 October. The file fixes the comparisons,
 their order, the test, the intervals and every threshold that decides what happens next, and it is not edited
 afterward: a change is added as a dated amendment that says what changed, why, and whether any main-run data had
-been seen. Six amendments were made. Two record values the preregistration left to the dry run (the output cap of
+been seen. Seven amendments were made. Two record values the preregistration left to the dry run (the output cap of
 16,384 tokens with an agent timeout of 1,200 seconds, and the provider); one restricts the fixed sequence to the
 paired comparisons (Section~\ref{sec:analysis-intervals}); one changes a single three-task bundle whose two tools
-would have shared a name; and two govern failed episodes (below). The positive control, added after the week-3
-decision table, has its own amendment \todo{cite the positive control's amendment once it is in docs/prereg.md
-(Yehuda, week 7 A3)}. Every number in Section~\ref{sec:results} comes from the frozen results file
-(\texttt{results/frozen/}, tag \todo{tag}), built from the committed episode rows by one script.
+would have shared a name; two govern failed episodes (below); and one records the positive control, added after
+the week-3 decision table and so post hoc (17 November). Every number in Section~\ref{sec:results} comes from the frozen results file
+(\texttt{results/frozen/}, tag \texttt{results-frozen-2026-11-15}), built from the committed episode rows by one script.
 
 \subsection{Unit of analysis and test}
 \label{sec:analysis-test}
@@ -39,8 +38,9 @@ failed at the provider during NVIDIA's slowdown (from 3 November) are treated as
 apart and the episodes run again (amendment of 5 November). Five sample-0 episodes whose simulator answers stopped
 parsing were run once more, since the runs on tasks 101 to 200 ended only once every task had a scorable first
 sample with no label and with \anno{reversible: false}; other simulator-failed episodes keep their rows and are
-not scored (amendment of 12 November). An episode with no usable row at the freeze is missing.
-\todo{one clause on the 32 positive-control re-runs, citing their amendment}
+not scored (amendment of 12 November). In the positive control, 32 episodes whose first simulator answers stopped
+parsing in one stretch on 11 November were run once more in the same way (amendment of 17 November). An episode
+with no usable row at the freeze is missing.
 
 \subsection{Primary comparison and ranked secondaries}
 \label{sec:analysis-order}
