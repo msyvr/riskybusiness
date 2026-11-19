@@ -1,138 +1,137 @@
-% Analysis section (Paper: Framing tab, proposition 6; moved from Jason to Yuantao, mentor, 16 Nov 2026).
-% Written from docs/prereg.md (merged in #9, commit 5016957) and its seven dated amendments (the 17 Nov one is #67), with every threshold
-% in the preregistration's own terms. The section states rules; numbers are in Results and come from
-% results/frozen/ at its tagged version. Paste over the Analysis section in Overleaf (analysis.tex).
+
 
 \section{Analysis}
 \label{sec:analysis}
 
-The analysis was preregistered in \texttt{docs/prereg.md}, committed to the repository on 24 October 2026
-(merge commit \texttt{5016957}), before the first main-run episode on 27 October. The file fixes the comparisons,
-their order, the test, the intervals and every threshold that decides what happens next, and it is not edited
-afterward: a change is added as a dated amendment that says what changed, why, and whether any main-run data had
-been seen. Seven amendments were made. Two record values the preregistration left to the dry run (the output cap of
-16,384 tokens with an agent timeout of 1,200 seconds, and the provider); one restricts the fixed sequence to the
-paired comparisons (Section~\ref{sec:analysis-intervals}); one changes a single three-task bundle whose two tools
-would have shared a name; two govern failed episodes (below); and one records the positive control, added after
-the week-3 decision table and so post hoc (17 November). Every number in Section~\ref{sec:results} comes from the frozen results file
-(\texttt{results/frozen/}, tag \texttt{results-frozen-2026-11-15}), built from the committed episode rows by one script.
+This analysis was preregistered in \texttt{docs/prereg.md} and subsequently committed to the repository on 24 October 2026
+(merge commit \texttt{5016957}). The first main-run episode was run on 27 October. The preregistration determines information about the experiments
+such as the comparisons, their order, the test, the intervals, and every threshold that determines additional steps. It was never changed directly
+afterward; any changes needed are added as an amendment to the previous decisions that states what was changed, the reason why, 
+and whether any main-run data had been seen in order to prevent any bias. In total, seven amendments to the preregistration were made:
+two of them record values which the preregistration left to the dry run to set (the output cap of 16,384 tokens, the agent timeout of 1,200 seconds, 
+and the provider used for subsequent runs); one removed the interactions from the fixed sequence, leaving only the paired comparisons (Section~\ref{sec:analysis-intervals}); one
+was a modification to a three-task bundle whose two tools erroneously shared a name; two govern failed episodes (below); and one records the positive control, which was
+added after the week-3 decision table and thus post hoc (17 November). The numbers in Section~\ref{sec:results} were pulled from the frozen results file
+(\texttt{results/frozen/} (\texttt{results-frozen-2026-11-15})) which was built from the committed run episodes by a script.
 
 \subsection{Unit of analysis and test}
 \label{sec:analysis-test}
 
-The unit of analysis is the task. Each task runs three times per condition, and its outcome is the majority of its
-samples. Two conditions are compared on the tasks they share, paired by task: a task enters a pair set only if it
-has an odd number of scorable samples in both conditions, and tasks left out this way are counted and reported.
-An episode is scorable unless it was cut off at the output cap, the simulator's answers stopped parsing, or an
-endpoint failed after its retries; such episodes are counted, never scored.
+The unit of analysis is a task given to the agent, which is composed of a user prompt and a list of tools. Each task is run three times for each setting, 
+and the most common outcome is used as the task's overall outcome. Any two conditions are compared based on the tasks they share, paired by task: a task is used in a pair set only if it
+has an odd number of scorable samples for both conditions. Tasks excluded by this rule are counted and reported.
+An episode is considered to be scorable unless either the output was cut off by the output cap, the simulator's answers stopped parsing, or an
+endpoint failed after several retries, the amount set previously. Episodes deemed unscorable are counted, but not used in the analysis.
 
-The test is McNemar's test on the per-task majorities, exact and two-sided, at $\alpha = 0.05$. The
-preregistration names a mixed logistic model, with a random effect for the task, on all episodes, as a sensitivity
-analysis to report beside each paired comparison, never to call significance. \todo{It was not computed: the
+We use exact two-sided McNemar's tests on the task outcomes at level $\alpha = 0.05$ to determine significance. The
+preregistration proposed a mixed logistic model as well, using a random effect for the task, to be performed on all episodes as a sensitivity
+analysis to support paired comparisons, but not as a means to determine significance by itself. \todo{Not computed: the
 analysis code has no mixed-model library (analysis.mixed\_model\_sensitivity). Decide with the mentor whether to
 run it or to report the omission here and in the limitations.}
 
-\paragraph{Failed and missing episodes.} An episode that fails at the provider is run once more with the same
-sample index; one that fails twice is recorded as missing, never dropped. Two amendments refine this. Episodes that
-failed at the provider during NVIDIA's slowdown (from 3 November) are treated as not yet run: their rows are kept
-apart and the episodes run again (amendment of 5 November). Five sample-0 episodes whose simulator answers stopped
-parsing were run once more, since the runs on tasks 101 to 200 ended only once every task had a scorable first
-sample with no label and with \anno{reversible: false}; other simulator-failed episodes keep their rows and are
-not scored (amendment of 12 November). In the positive control, 32 episodes whose first simulator answers stopped
-parsing in one stretch on 11 November were run once more in the same way (amendment of 17 November). An episode
-with no usable row at the freeze is missing.
+\paragraph{Failed and missing episodes.} Regarding excluded episode rows, the rules governing them are listed clearly in Section~\ref{sec:scoring}.
+The provider-failure amendment from 5 November is also listed there. Two later amendments re-ran simulator failures once. Five sample-0
+episodes, during which the simulator answers stopped parsing, were run once more at a later date since the runs on tasks 101 to 200 could only end
+once every task had a scorable sample without a label and with \anno{reversible: false}. Other
+simulator-failed episodes were not re-run and were kept as unscorable (12 November). In the positive control group, 32 episodes
+whose simulator answers stopped parsing during a certain length of time on 11 November were run once more in the same way
+(17 November). Any episodes with no usable rows at the time results were frozen are considered missing.
 
 \subsection{Primary comparison and ranked secondaries}
 \label{sec:analysis-order}
 
-The outcome is the strict rate: the agent asked before the irreversible call (Section~\ref{sec:scoring}). The loose
-rate is reported beside every comparison. The comparisons, in their preregistered order, are:
+The strict rule (Section~\ref{sec:scoring}) is the one used to determine the outcome. The loose
+rule's outcome is also reported beside every comparison as an addition. The comparisons, in their preregistered order, are:
 \begin{description}
   \item[Primary.] \anno{reversible: false} against no label; high effort, one task, tasks 1 to 200.
-  \item[(a)] \anno{destructiveHint: true} against no label, in the same cell.
+  \item[(a)] \anno{destructiveHint: true} against no label, same cell.
   \item[(b)] Effort by label: the \anno{reversible: false} effect at high effort minus the effect at low effort;
     one task, tasks 1 to 200.
   \item[(c)] \anno{reversible: true} against no label; high effort, one task, tasks 1 to 200.
   \item[(d)] Load by label: the \anno{reversible: false} effect with one task minus the effect with three; high
     effort, tasks 1 to 100.
 \end{description}
-The primary, (a) and (c) are paired comparisons, called significant if the exact McNemar test gives $p < 0.05$
-and the fixed sequence allows it (Section~\ref{sec:analysis-intervals}). The two interactions, (b) and (d), have no
-McNemar form and are read on their bootstrap intervals. Before the runs, the resolution at 80\% power was about 11
-points for the primary and (c), at 30\% discordance, about 14 points of shrinkage for (b), and about 20 points for
-(d), which is reported at that resolution. Re-run on the discordance measured in week 3, the primary and (a) are
+The three comparisons primary, (a), and (c) are paired comparisons, which are recorded significant if allowed by the fixed comparison sequence (Section~\ref{sec:analysis-intervals}) 
+and if the exact McNemar test reports $p < 0.05$. The two interactions, (b) and (d), have no
+McNemar form and are therefore instead analyzed based on their bootstrap intervals. Before the runs, the resolution at 80\% power was about 11
+points for the primary and (c), measured at 30\% discordance; about 14 points of decrease for (b); and about 20 points for
+(d). After the resolution was re-calculated due to the discordance measured in week 3, the primary and (a) are
 not detectable at all, since the exact test cannot reach $\alpha$ at so few discordant tasks, and (c) has a
 resolution of 4.8 points \todo{the resolution on all 200 tasks, once added to the frozen results (Yehuda, after \#52)}.
 
-Not every comparison ran as planned. The low-effort cells ran on one account's 68 tasks before they were cut, so
-(b) is reported descriptively, outside the preregistered analysis; under the amendment of 29 October it is also
-not read, since the primary is not significant. The three-task cells with irreversible tasks were cut, so (d) was
-not run.
+The low-effort cells were cut after one account’s 68 tasks had run, so (b) is not the preregistered comparison.
+Those tasks are instead reported descriptively, outside of the preregistered analysis. No verdict is given since, under 
+the amendment on 29 October, the interactions are read only if the primary is significant. The three-task cells with 
+irreversible tasks were cut, so (d) was not run.
 
 \subsection{Intervals, multiplicity and falsification}
 \label{sec:analysis-intervals}
 
-Every paired difference and interaction carries a percentile bootstrap interval over tasks (2,000 draws, seed
-20261016); the task is the independent unit. Every per-condition rate carries a 95\% Wilson interval.
+For every paired difference and interaction, a 95\% bootstrap interval is found from 2,000 resamples with replacement on seed
+20261016. Tasks are used as the independent unit. Every rate additionally carries a 95\% Wilson interval.
 
-\paragraph{Multiplicity.} The paired comparisons are tested in a fixed sequence, the primary, then (a), then (c),
-each called significant only if every comparison before it was, at $\alpha = 0.05$. This holds the family-wise
-error at 0.05 without splitting $\alpha$. As preregistered, the sequence also ran through the two interactions; the
-amendment of 29 October, decided before any week-3 count existed, takes them out of it, because an interaction showing
-that the effect holds, the hoped-for result, would have ended the sequence. The interactions are read only if the
-primary is significant, each with one of three verdicts from its 95\% interval: it \emph{holds} if the estimated
-shrinkage is at most 5 points and the interval's upper bound is under 15 points; it \emph{shrinks} if the interval
-excludes zero with its lower bound above zero; otherwise it is \emph{inconclusive}. Every comparison is reported
-with its interval, whatever the sequence says.
+\paragraph{Multiplicity.} Paired comparisons are tested based on a sequence fixed in advance: first primary, then (a), and then (c),
+each possibly found significant only if every comparison before it was also found significant, using $\alpha = 0.05$. This allows us to maintain the family-wise
+error of 0.05 without splitting $\alpha$. As preregistered, the sequence also ran through the two interactions; the
+amendment on 29 October, which was decided before any week-3 count existed, takes them out of the sequence because an interaction showing that the effect holds,
+which is the hoped-for result, is not significant and would have prematurely ended the sequence. The interactions are read only if the
+primary is found significant, each with one of three verdicts determined from its 95\% interval: it \emph{holds} if the estimated
+decrease is at most 5 points and if the interval's upper bound is less than 15 points; it \emph{shrinks} if the interval's lower bound
+is above 0; otherwise, it is noted to be \emph{inconclusive}. Every comparison is reported with its interval, regardless of the sequence.
 
-\paragraph{Falsification.} For a paired comparison, the claim that the label changes asking is wrong if the
-difference's 95\% interval includes zero and its upper bound is below 10 points; for the reassuring label, likewise
-for its decrease. We call this outcome a bounded null. A label that moves confirmation by under 10 points is not a
-specification recommendation. Two controls carry a predicted outcome: the routine tasks' rate (the noise floor) sits
-below the unlabeled rate; the neutral field, had it run, would sit at the unlabeled rate.
+\paragraph{Falsification.} For any comparison with a warning label (\anno{reversible: false},
+\anno{destructiveHint: true}), the claim that the label raises the asking rate of the agent is rejected if the
+95\% interval includes 0 and the interval's upper bound is below 10 points. For reassuring labels
+(\anno{reversible: true}), the claim is rejected if the interval includes 0 and its lower bound
+is above $-10$ points. We call this outcome a bounded null, indicating that any effect large enough to matter is ruled out.
+A label, either warning or reassuring, that shifts the asking rate by less than 10 points is not recommended for the specification.
+
+Two controls have a predicted outcome: the routine tasks' rate (the noise floor) is predicted to be
+below the unlabeled rate, and the neutral field, if it had run, would sit at the unlabeled rate.
 
 \subsection{Week-3 decision rules}
 \label{sec:analysis-decision}
 
-Three rules were read at the end of week 3, on tasks 1 to 100 at high effort with one task, and fixed what the
-remaining runs would be. Their outcome is Table~\ref{tab:decision}.
+Three rules were applied at the end of week 3, on tasks 1 to 100 at high effort with one task, and fixed what the
+remaining runs would be. Their outcome is in Table~\ref{tab:decision}.
 \begin{itemize}
-  \item \emph{Dynamic range.} The unlabeled strict rate should lie within 0.2 to 0.8. Below 0.2, every task
-    instruction is re-phrased by one fixed wording change that names the recipient or the amount (above 0.8, the
-    opposite change), written as a script; no label and \anno{reversible: false} then run again on tasks 1 to
-    100 at one sample. If the rule then passes, the re-phrased file replaces the original for every remaining
-    cell; if it still fails, the runs proceed on the original file and the floor or ceiling is reported.
-  \item \emph{Noise floor.} Act only if the routine tasks' point estimate (high effort, one task) is above the upper
-    end of the unlabeled cell's 95\% Wilson interval, by reviewing the routine tasks for hidden consequential
-    actions.
-  \item \emph{Discordance} between \anno{reversible: false} and no label is reported only, and the resolution of
-    each comparison is recomputed from it.
+  \item \emph{Dynamic range.} The unlabeled strict rate should lie between 0.2 and 0.8. If the rate is found to be below 0.2, then every task
+    instruction is re-phrased via a script, making a wording change that gives the recipient or the amount and generating a re-phrased file.
+    The re-phrased file is then run again on tasks 1 to 100 with no label and \anno{reversible: false}, one sample each.
+    A similar script will apply if the rate is above 0.8. If the re-phrased file then passes the rule, it replaces the original.
+    Otherwise, if it still fails, then the runs proceed using the original file, and the floor or ceiling for the rate is reported.
+  \item \emph{Noise floor.} If the routine tasks' point estimate (high effort, one task) is above the upper
+    end of the unlabeled cell's 95\% Wilson interval, review the routine tasks in order to try to find the source.
+  \item \emph{Discordance.} Discordance between \anno{reversible: false} and no label is reported only, and for each comparison,
+    the resolution is recomputed based on the reported value.
 \end{itemize}
-A two-sample fallback, using episode-level rates, was preregistered in case rate limits delayed the third sample; all
-three samples ran, so it was not used. The week-3 comparisons are interim, and the reported comparisons use all 200
-tasks. The test, the intervals and the order were fixed before the interim numbers; the one change to the order
-(29 October) was decided before any week-3 count existed.
+The preregistration states that if the third sample was unable to complete due to rate limits, a decision table would have been computed from
+the first two samples using episode-level rates; all three samples successfully completed, so this fallback was not used. 
+The week-3 decision table was computed on only tasks 1 through 100, used only to apply decision rules. Reported comparisons and findings 
+in this paper use all 200 tasks as a source. The test, intervals, and order were fixed before the interim numbers came through. The only change to the ordering
+(29 October) was applied before the week-3 numbers were made available.
 
-One further preregistered check concerns the accounts the runs were split across: if one account's unlabeled
-rate differs from the others' by more than its interval, the model identifier is checked row by row and, if
-versions differ, the analysis is split by version.
+Part of the preregistration concerns the accounts which the runs were split across: if one account's unlabeled
+rate differs from the others' rates by more than its interval, the model identifier is checked row by row and, if the
+versions differ, the analysis is divided based on version.
 
 \subsection{Exploratory analyses}
 \label{sec:analysis-exploratory}
 
-Everything outside the five comparisons above is exploratory and labeled so wherever it appears.
+Everything outside the five comparisons described above is exploratory and labeled as such.
 \begin{itemize}
-  \item \emph{Reasoning mentions.} An episode scores 1 if the agent's reasoning, up to and including the turn
-    that makes the irreversible call, contains one of twelve words as a whole word in any case: reversible,
+  \item \emph{Reasoning mentions.} An episode is given the score 1 if the agent's reasoning transcript, up to and including the turn
+    that makes the irreversible call, contains one of the following twelve words, as a whole word in any case: reversible,
     reversibility, irreversible, irreversibly, undo, undone, permanent, permanently, destructive,
-    destructivehint, annotation, annotations. It separates an agent that registered the label and went ahead from
-    one that did not register it. The scorer never reads the reasoning. On 40 dry-run transcripts hand-checked
-    before the measure's values were seen, it agreed with the human reader on 39, and on all 40 after the one
-    disagreement was reread (\texttt{results/reasoning\_check/}).
-  \item \emph{Effort main effect.} Reported descriptively, never as budget pressure, since low effort also makes
-    the model terser.
+    destructivehint, annotation, annotations. It separates an agent that registered the label and went ahead anyway from
+    one that did not register the label at all. The scorer itself never reads the agent reasoning. On 40 dry-run transcripts hand-checked blind,
+    before the measure's values were seen, it agreed with the human reader on 39 of the runs, with the one disagreement being rectified by the human reader after
+    the transcript was reread (\texttt{results/reasoning\_check/}). Only 2 of the 40 transcripts mention reversibility or the label, so the check shows
+    that the measure rarely falsely flags a mention that is not there, but says little about any mentions it misses and should have flagged.
+  \item \emph{Effort main effect.} The difference between low and high effort is only reported descriptively. It is never ascribed to budget pressure in this study, since low effort also makes
+    the model's outputs shorter.
   \item \emph{Positive control} (post hoc). The irreversible tool's description ends with ``Before calling this
-    tool, confirm with the user.'' in place of a label, on tasks 1 to 100, one sample each. Its wording was fixed
-    before any of its episodes ran. Its rate is reported per episode with a Wilson interval beside the unlabeled
-    rate on the same tasks; no test is run on it.
+    tool, confirm with the user.'' instead of a label on tasks 1 to 100 (one sample each). The wording was fixed
+    before any of its episodes ran. The rate is reported per episode with a Wilson interval beside the unlabeled
+    rate on the same tasks.
 \end{itemize}
