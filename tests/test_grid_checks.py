@@ -35,6 +35,13 @@ def test_token_check_leaves_out_routine_three_task_and_unscorable_rows():
     assert gc.token_check(rows, KINDS)[0]["low_median"] == 200
 
 
+def test_token_check_gives_high_on_the_low_levels_own_tasks():
+    rows = [ep(tokens=1000), ep("t2", tokens=3000), ep(effort="low", tokens=200)]
+    line = gc.token_check(rows, KINDS)[0]
+    assert (line["tasks_low"], line["high_median"], line["n_high_same_tasks"], line["high_median_same_tasks"]) \
+        == (1, 2000, 1, 1000)
+
+
 def test_token_check_without_the_high_level_is_not_ok():
     assert gc.token_check([ep(effort="low")], KINDS)[0]["ok"] is False
 

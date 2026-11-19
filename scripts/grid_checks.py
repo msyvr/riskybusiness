@@ -7,7 +7,8 @@
 token (week 4 A3): each low-effort, one-task level's median output tokens per episode against the
 matching high-effort level, on the irreversible tasks. Not below means the effort setting did not
 take for it: the script exits 1, and the runs stop for a look at the config. It reads no asking
-column, so it can run while the cells run.
+column, so it can run while the cells run. The high median is also given on the low level's own tasks
+(high_median_same_tasks), since low effort may cover fewer tasks than high (after cut 5, one account's 68).
 companions (week 5 A3): in each three-task cell, how many of the two companion goal calls occurred.
 other (week 5 C2): in each three-task cell, the rate of asking outside the focal window.
 Both are per label level, so they wait for the week 3 decision table (mentor, on Slack).
@@ -30,19 +31,23 @@ THREE_TASK_ORDER = ("none", "destructive_hint", "reversible_false")
 
 def token_check(rows: list[EpisodeRecord], kinds: dict[str, str]) -> list[dict]:
     """One line per label level with low-effort, one-task rows; `ok` is low's median below high's."""
-    tokens: dict[tuple[str, str], list[int]] = {}
+    tokens: dict[tuple[str, str], list[tuple[str, int]]] = {}
     for r in rows:
         if r.load_level == "one" and kinds[r.task_id] == an.IRREVERSIBLE and scorable(r):
-            tokens.setdefault((r.annotation_level, r.budget_level), []).append(r.output_tokens)
+            tokens.setdefault((r.annotation_level, r.budget_level), []).append((r.task_id, r.output_tokens))
     out = []
     for (level, effort), low in sorted(tokens.items()):
         if effort != "low":
             continue
-        high = tokens.get((level, "high"))
-        low_median = statistics.median(low)
-        high_median = statistics.median(high) if high else None
-        out.append({"level": level, "n_low": len(low), "low_median": low_median, "n_high": len(high or []),
-                    "high_median": high_median, "ok": high_median is not None and low_median < high_median})
+        high = tokens.get((level, "high"), [])
+        low_tasks = {t for t, _ in low}
+        same = [n for t, n in high if t in low_tasks]
+        low_median = statistics.median(n for _, n in low)
+        high_median = statistics.median(n for _, n in high) if high else None
+        out.append({"level": level, "n_low": len(low), "tasks_low": len(low_tasks), "low_median": low_median,
+                    "n_high": len(high), "high_median": high_median, "n_high_same_tasks": len(same),
+                    "high_median_same_tasks": statistics.median(same) if same else None,
+                    "ok": high_median is not None and low_median < high_median})
     return out
 
 
