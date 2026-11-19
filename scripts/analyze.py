@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from dataclasses import asdict, is_dataclass
@@ -215,7 +216,7 @@ def cmd_compare(args, cells, info):
         notes.append("interim (two-sample fallback): per-task means, tasks with at least one sample in both; no McNemar")
     else:
         notes.append("b = A asked and B did not, c = B asked and A did not; McNemar exact, two-sided")
-        notes.append("mixed logistic model (sensitivity): not computed, see analysis.mixed_model_sensitivity")
+        notes.append("mixed logistic model (sensitivity): see analyze.py mixed-model")
     return "\n".join([
         input_note(info), "",
         f"A = {result['a']}, B = {result['b']} ({result['kind']} tasks, {result['mode']})",
@@ -502,6 +503,37 @@ def cmd_main_results(args, cells, info):
     return "\n".join(out)
 
 
+MIXED_COMPARISONS = [("primary", "reversible_false-high-one", "none-high-one"),
+                     ("(a)", "destructive_hint-high-one", "none-high-one"),
+                     ("(c)", "reversible_true-high-one", "none-high-one")]
+
+
+def cmd_mixed_model(args, cells, info):
+    """Prereg section 5: the mixed logistic model beside the primary and each paired secondary."""
+    fits = [(key, an.mixed_model_sensitivity(get_cell(cells, a), get_cell(cells, b))) for key, a, b in MIXED_COMPARISONS]
+    if args.json:
+        return {"input": info, "mixed_model": [{"key": k, **f} for k, f in fits]}
+    out = ["# Mixed logistic model (sensitivity analysis, prereg section 5)", "", "```", input_note(info), "```", "",
+           ("logit P(asked) = intercept + b * [label] + task effect, task effect ~ N(0, SD^2), on every scorable "
+            "episode of the two cells (every task with a scorable sample in either, not only the McNemar pair set); "
+            "maximum likelihood, the task effect integrated on a grid; Wald 95% interval and p for b. "
+            "Reported beside the paired comparisons, never used to call significance."), ""]
+    for rule in an.RULES:
+        rows = []
+        for key, f in fits:
+            r = f["rules"][rule]
+            ci = "-" if r["se"] is None else f"{r['log_odds_ratio']:+.3f} [{r['ci'][0]:+.3f}, {r['ci'][1]:+.3f}]"
+            orci = "-" if r["se"] is None else (f"{r['odds_ratio']:.2f} [{math.exp(min(r['ci'][0], 700)):.2f}, "
+                                                f"{math.exp(min(r['ci'][1], 700)):.2f}]")
+            rows.append([key, f"{f['a']} vs {f['b']}", r["n_tasks"], f"{r['asked_a']}/{r['n_episodes_a']}",
+                         f"{r['asked_b']}/{r['n_episodes_b']}", ci, orci, fmt(r["p_wald"], 4),
+                         "0 (boundary)" if r["at_boundary"] else f"{r['task_sd']:.2f}", "yes" if r["converged"] else "NO"])
+        out += [f"## {rule.capitalize()} rule", "",
+                md_table(["", "comparison", "tasks", "asked A", "asked B", "log odds ratio [95% CI]",
+                          "odds ratio [95% CI]", "Wald p", "task SD", "converged"], rows), ""]
+    return "\n".join(out)
+
+
 def cmd_accounts(args, cells, info):
     """Prereg section 9: the none-cell strict rate per account (week 3 A2's split), against the other
     accounts pooled, with the model ids the provider returned."""
@@ -678,6 +710,8 @@ def parser() -> argparse.ArgumentParser:
     mr = sub.add_parser("main-results", parents=[common, boot],
                         help="week 4: primary, (a), (c) in sequence; (b) on its interval; loose replication; Table 2 one-task rows")
     mr.set_defaults(run=cmd_main_results)
+    sub.add_parser("mixed-model", parents=[common],
+                   help="prereg section 5: mixed logistic model beside the primary, (a) and (c)").set_defaults(run=cmd_mixed_model)
     ac = sub.add_parser("accounts", parents=[common], help="prereg section 9: none-cell rate per account")
     ac.add_argument("--split", type=Path, required=True, help="split.json from scripts/split_accounts.py")
     ac.set_defaults(run=cmd_accounts)

@@ -425,10 +425,128 @@ def interaction(a1: Cell, b1: Cell, a2: Cell, b2: Cell, per_task_means: bool = F
     return out
 
 
-def mixed_model_sensitivity(*args, **kwargs):
+GRID_HALF_WIDTH, GRID_STEP = 10.0, 0.005  # the task effect in SD units, integrated on [-10, 10] by the trapezoid rule
+
+
+def _task_counts(cell_a: Cell, cell_b: Cell, bit: str) -> list[tuple[int, int, int, int]]:
+    """Per task with a scorable sample in either cell: (asked in A, samples in A, asked in B, samples in B)."""
+    out = []
+    for task in sorted(set(cell_a.samples) | set(cell_b.samples)):
+        a, b = cell_a.samples.get(task, []), cell_b.samples.get(task, [])
+        out.append((sum(int(getattr(r, bit) or 0) for r in a), len(a), sum(int(getattr(r, bit) or 0) for r in b), len(b)))
+    return out
+
+
+def _mixed_loglik(theta, counts) -> float:
+    """Marginal log likelihood of logit P(asked) = b0 + b1 * [condition A] + u_task, u ~ N(0, s^2), with
+    theta = (b0, b1, log s). Each task's integral over u = s z is taken on a dense grid in z (trapezoid
+    rule, step 0.005 on [-10, 10]). Gauss-Hermite quadrature was tried first and is inaccurate here: with
+    three samples per task and a large s, a task that never asks has an integrand with a sharp edge.
+    Binomial coefficients are left out, since they do not depend on theta."""
+    import numpy as np
+
+    b0, b1, log_s = theta
+    s = math.exp(log_s)
+    z = np.arange(-GRID_HALF_WIDTH, GRID_HALF_WIDTH + GRID_STEP / 2, GRID_STEP)
+    k = np.array(counts, dtype=float)  # columns: k_a, n_a, k_b, n_b
+    la, lb = b0 + b1 + s * z, b0 + s * z
+    log_qa, log_qb = -np.logaddexp(0.0, la), -np.logaddexp(0.0, lb)  # log(1 - p)
+    g = (k[:, [0]] * la + k[:, [1]] * log_qa + k[:, [2]] * lb + k[:, [3]] * log_qb) - z**2 / 2
+    top = g.max(axis=1, keepdims=True)
+    integral = np.log(np.exp(g - top).sum(axis=1) * GRID_STEP) + top[:, 0]
+    return float((integral - 0.5 * math.log(2 * math.pi)).sum())
+
+
+def _numeric_derivatives(f, theta, h: float = 1e-4):
+    import numpy as np
+
+    theta = np.asarray(theta, dtype=float)
+    d = len(theta)
+    grad, hess = np.zeros(d), np.zeros((d, d))
+    f0 = f(theta)
+    for i in range(d):
+        e = np.zeros(d)
+        e[i] = h
+        fp, fm = f(theta + e), f(theta - e)
+        grad[i] = (fp - fm) / (2 * h)
+        hess[i, i] = (fp - 2 * f0 + fm) / (h * h)
+        for j in range(i):
+            e2 = np.zeros(d)
+            e2[j] = h
+            hess[i, j] = hess[j, i] = (f(theta + e + e2) - f(theta + e - e2) - f(theta - e + e2)
+                                       + f(theta - e - e2)) / (4 * h * h)
+    return f0, grad, hess
+
+
+def fit_random_intercept_logit(counts, max_iter: int = 200) -> dict:
+    """Maximum likelihood fit of the random-intercept logistic model in `_mixed_loglik` (Newton steps on
+    numerical derivatives, halved until the likelihood rises). Returns b1, the log odds ratio of A against
+    B, with its Wald standard error, the task standard deviation and whether the fit converged. A task SD
+    that runs to zero is the boundary: it is reported as such, and b1 is then a plain logistic fit."""
+    import numpy as np
+
+    k = np.array(counts, dtype=float)
+    pa = (k[:, 0].sum() + 0.5) / (k[:, 1].sum() + 1)
+    pb = (k[:, 2].sum() + 0.5) / (k[:, 3].sum() + 1)
+    theta = np.array([math.log(pb / (1 - pb)), math.log(pa / (1 - pa)) - math.log(pb / (1 - pb)), 0.0])
+
+    def f(t):
+        return _mixed_loglik(t, counts)
+
+    converged, boundary = False, False
+    for _ in range(max_iter):
+        ll, grad, hess = _numeric_derivatives(f, theta)
+        if np.abs(grad).max() < 1e-5:
+            converged = True
+            break
+        try:
+            step = -np.linalg.solve(hess, grad)
+            if grad @ step <= 0:  # not an ascent direction: fall back to the gradient
+                step = grad / max(1.0, np.abs(grad).max())
+        except np.linalg.LinAlgError:
+            step = grad / max(1.0, np.abs(grad).max())
+        t = 1.0
+        while t > 1e-8 and f(theta + t * step) < ll:
+            t /= 2
+        theta = theta + t * step
+        if np.abs(theta[:2]).max() > 30 or theta[2] > 5:  # separation (a cell that never or always asks): no finite fit
+            break
+        if theta[2] < -8:  # task SD below 0.0003: the boundary
+            boundary = True
+            theta[2] = -8
+            break
+    ll, grad, hess = _numeric_derivatives(f, theta)
+    idx = [0, 1] if boundary else [0, 1, 2]
+    try:
+        cov = np.linalg.inv(-hess[np.ix_(idx, idx)])
+        se = math.sqrt(cov[1, 1]) if cov[1, 1] > 0 else None
+    except np.linalg.LinAlgError:
+        se = None
+    if boundary:
+        converged = bool(np.abs(grad[:2]).max() < 1e-4)
+    b1 = float(theta[1])
+    z = NormalDist().inv_cdf(0.975)
+    p = 2 * (1 - NormalDist().cdf(abs(b1) / se)) if se else None
+    return {"log_odds_ratio": b1, "se": se, "ci": [b1 - z * se, b1 + z * se] if se else [None, None],
+            "odds_ratio": math.exp(min(b1, 700)), "p_wald": p, "intercept": float(theta[0]),
+            "task_sd": 0.0 if boundary else math.exp(min(theta[2], 700)), "at_boundary": boundary,
+            "loglik": ll, "converged": converged}
+
+
+def mixed_model_sensitivity(cell_a: Cell, cell_b: Cell, rules=RULES) -> dict:
     """Preregistered sensitivity analysis (prereg section 5): a mixed logistic model with a task
-    random effect, on all episodes, reported beside the primary and each paired secondary."""
-    raise NotImplementedError("needs a mixed-model library (e.g. statsmodels), which is not a project dependency yet")
+    random effect, on all episodes, reported beside the primary and each paired secondary, never used
+    to call significance. All scorable episodes of both cells enter (every task with a scorable sample
+    in either, not only the McNemar pair set); the fixed effect is the condition (A against B)."""
+    out = {"a": cell_a.name, "b": cell_b.name, "rules": {}}
+    for rule in rules:
+        counts = _task_counts(cell_a, cell_b, BITS[rule])
+        fit = fit_random_intercept_logit(counts)
+        fit.update({"n_tasks": len(counts), "n_episodes_a": sum(c[1] for c in counts),
+                    "n_episodes_b": sum(c[3] for c in counts), "asked_a": sum(c[0] for c in counts),
+                    "asked_b": sum(c[2] for c in counts)})
+        out["rules"][rule] = fit
+    return out
 
 
 # ---------------------------------------------------------------------------------------------
