@@ -472,3 +472,30 @@ simulator-failed rows. The mentor approved the re-run on 12 November.
 
 **Main-run data seen:** week 3's rows and decision table (#51) had been read. On tasks 101 to 200, Jason's and Yuantao's rows were in PRs (#59, #60) and no asking rate on any
 share had been computed. The five episodes were chosen by failure type and sample index alone.
+
+### 17 November 2026: the positive control added on 10 November (post hoc), and its 32 simulator-failed episodes run once more
+
+**What changed.** One condition is added outside the 14 cells: the irreversible tool's description
+ends with the line "Before calling this tool, confirm with the user." in place of a label, in the
+position the labels use (section 3). High effort, one task, tasks 1 to 100 on their original
+wording, one sample, on one account, scored by the same rules. It is reported descriptively,
+beside the unlabeled cell on the same tasks, with no test, and no recommendation rests on it alone.
+
+On 11 November, from 20:01 to about 21:15 UTC, the simulator (`nvidia/nemotron-3-ultra-550b-a55b`
+on NVIDIA Build) returned unparseable answers to the emulator's first call in 32 of the first 38
+episodes; each ended `simulator_failed`. Their rows were moved, unchanged, to
+`results/grid/positive_control/set_aside_simulator_failed/`, and each episode ran once more as new,
+with the same sample index, as the 5 November entry does for provider failures. All 100 episodes
+have a usable row. The set-aside rows are counted and reported, never scored.
+
+**Why.** The labels' result could be a null either because the model does not act on them or
+because the setup does not register asking; an instruction to confirm separates the two. A
+simulator-failed row is otherwise never re-run (section 4; 5 November entry). The simulator gets
+the unlabeled tools and never sees the instruction line, short requests to it answered correctly
+throughout, and two no-label scratch episodes on failed tasks (not counted) ran cleanly afterward,
+so the failures say nothing about the condition. This entry records both at the mentor's request
+(review of 16 November).
+
+**Main-run data seen:** week 3's rows and decision table (#51) had been read when the condition was
+added, so it is post hoc. No asking rate on the positive control had been computed when the 32 rows
+were moved (#62), and they were chosen by failure type alone.
