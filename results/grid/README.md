@@ -75,3 +75,8 @@ doesn't match files in those two subfolders, so they're only read when named.
 level whose median output tokens aren't below its high-effort match stops the runs for a look at the
 config. `companions` (week 5 A3) and `other` (week 5 C2) report by label level, so they wait until the
 decision table is out.
+
+`token_check.txt` is the token check on the final rows (the effort manipulation check the paper's
+appendix cites). Low effort ran only on one account's 68 tasks before cut 5, so each line also gives the
+high-effort median on those same tasks (`high_median_same_tasks`). At every level low is about a fifth of
+high: no label 213 against 1,143 (1,149 on the same tasks).

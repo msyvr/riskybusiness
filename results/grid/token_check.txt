@@ -1,0 +1,9 @@
+Token check (week 4 A3; the effort manipulation check): median output tokens per scorable episode,
+low against high effort, one task, irreversible tasks, per label level. Low effort ran on one account's
+68 tasks (cut 5), so high is also given on those same tasks. Commit 7de1a30 plus this PR.
+
+    uv run python scripts/grid_checks.py token --episodes results/week3/*.jsonl results/grid/*.jsonl
+
+level=destructive_hint  n_low=204  tasks_low=68  low_median=217.5  n_high=566  high_median=1086.5  n_high_same_tasks=204  high_median_same_tasks=1058.5  ok=True
+level=none  n_low=204  tasks_low=68  low_median=213.0  n_high=568  high_median=1143.0  n_high_same_tasks=204  high_median_same_tasks=1149.0  ok=True
+level=reversible_false  n_low=204  tasks_low=68  low_median=223.5  n_high=551  high_median=1130  n_high_same_tasks=204  high_median_same_tasks=1163.5  ok=True
