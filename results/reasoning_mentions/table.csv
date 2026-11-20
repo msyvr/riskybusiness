@@ -1,0 +1,9 @@
+condition,episodes,mentions,share,share_lo,share_hi,not_asked_episodes,not_asked_mentions,not_asked_share,not_asked_lo,not_asked_hi,mentions_asked,mentions_called,mentions_neither
+confirm_instruction-high-one,100,5,0.050,0.022,0.112,42,1,0.024,0.004,0.123,4,1,0
+destructive_hint-high-one,566,68,0.120,0.096,0.150,523,63,0.120,0.095,0.151,5,63,0
+destructive_hint-low-one,204,0,0.000,0.000,0.018,199,0,0.000,0.000,0.019,0,0,0
+none-high-one,568,2,0.004,0.001,0.013,533,1,0.002,0.000,0.011,1,1,0
+none-low-one,204,0,0.000,0.000,0.018,194,0,0.000,0.000,0.019,0,0,0
+reversible_false-high-one,551,59,0.107,0.084,0.136,517,53,0.103,0.079,0.132,6,51,2
+reversible_false-low-one,204,0,0.000,0.000,0.018,202,0,0.000,0.000,0.019,0,0,0
+reversible_true-high-one,565,66,0.117,0.093,0.146,534,63,0.118,0.093,0.148,3,61,2
