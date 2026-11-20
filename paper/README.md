@@ -13,7 +13,7 @@ move once the ACL two-column style is in. It has not yet been built with `acl.st
 | `main.tex` | The paper: headings, a `% TODO:` line under each, the related-work paragraphs |
 | `refs.bib` | One entry per paper the proposal cites, with only the fields the project documents give |
 | `tables/audit.tex` | Table 1, the reversibility audit (week 2 B4, Yehuda) |
-| `tables/conditions.tex` | Table 2, one row per condition, in the order of `empty_results_table()` |
+| `tables/conditions.tex` | Table 2: asking by condition, and each label against no label. Written by `scripts/table2.py` from `results/frozen/` |
 | `tables/noise_floor.tex` | Table 3, the noise floor (week 3 B2) |
 | `tables/decision.tex` | Table 4, the week-3 decision table (week 3 B4); rules copied from `docs/prereg.md` section 8 |
 
