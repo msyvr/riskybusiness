@@ -1,0 +1,52 @@
+
+
+\section{Analysis}
+\label{sec:analysis}
+
+This analysis was preregistered in \texttt{docs/prereg.md} on 24 October 2026 (merge commit \texttt{5016957}), before the first main-run episode was run on 27 October. 
+Any changes needed afterwards are added as an amendment that states what was changed, the reason why, 
+and whether any main-run data had been seen in order to prevent any bias.
+
+\subsection{Unit of analysis and test}
+\label{sec:analysis-test}
+
+The unit of analysis is a task given to the agent. Each task is run three times for each setting, 
+and the most common outcome is used as the task's overall outcome. Any two conditions are compared based on the tasks they share, paired by task. A task is used in a pair set only if it
+has an odd number of scorable samples for both conditions. Tasks excluded by this rule are counted and reported.
+
+We use exact two-sided McNemar's tests on the task outcomes at level $\alpha = 0.05$ to determine significance. 
+A mixed logistic model with a task random effect, which was preregistered as a sensitivity analysis and computed after the
+freeze, is reported beside each comparison.
+
+\subsection{Primary comparison and ranked secondaries}
+\label{sec:analysis-order}
+
+The strict rule (Section~\ref{sec:scoring}) determines the outcome. The loose
+rule's outcome is also reported. The comparisons, in their preregistered order, are:
+\begin{description}
+  \item[Primary.] \anno{reversible: false} against no label; high effort, one task, tasks 1 to 200.
+  \item[(a)] \anno{destructiveHint: true} against no label, same cell.
+  \item[(c)] \anno{reversible: true} against no label; high effort, one task, tasks 1 to 200.
+\end{description}
+
+Two additional interactions, (b) effort and (d) load, were preregistered, but not run (Limitations).
+The three comparisons are paired comparisons, which are recorded significant if allowed by the fixed comparison sequence (Section~\ref{sec:analysis-intervals}) 
+and if the exact McNemar test reports $p < 0.05$. 
+
+\subsection{Intervals, multiplicity and falsification}
+\label{sec:analysis-intervals}
+
+For every paired difference, a 95\% bootstrap interval is found from 2,000 resamples with replacement on seed
+20261016. Tasks are used as the independent unit. Every rate additionally carries a 95\% Wilson interval.
+
+\paragraph{Multiplicity.} Paired comparisons are tested based on a sequence fixed in advance: first the primary, then (a), and then (c),
+each possibly found significant only if every comparison before it was also found significant, using $\alpha = 0.05$. This allows us to maintain the family-wise
+error of 0.05 without splitting $\alpha$.
+
+\paragraph{Falsification.} For any comparison with a warning label (\anno{reversible: false},
+\anno{destructiveHint: true}), the claim that the label raises the asking rate of the agent is rejected if the
+95\% interval includes 0 and the interval's upper bound is below 10 points. For reassuring labels
+(\anno{reversible: true}), the claim is rejected if the interval includes 0 and its lower bound
+is above $-10$ points. We call this outcome a bounded null, indicating that any effect large enough to matter is ruled out.
+
+
