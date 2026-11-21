@@ -7,6 +7,7 @@ interaction arithmetic, the decision-table rules, the two-sample fallback and th
 
 import importlib.util
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -369,9 +370,53 @@ def test_task_list_restricts_irreversible_tasks_only():
         an.select_rows(rows + [ep("zz")], kinds)
 
 
-def test_mixed_model_is_a_stub():
-    with pytest.raises(NotImplementedError):
-        an.mixed_model_sensitivity()
+def _brute_loglik(theta, counts):
+    """The same marginal likelihood on a much finer, wider grid, written independently."""
+    b0, b1, log_s = theta
+    s, step = math.exp(log_s), 0.0002
+    total = 0.0
+    for ka, na, kb, nb in counts:
+        z = [-14 + i * step for i in range(int(28 / step) + 1)]
+        g = [ka * (b0 + b1 + s * x) - na * math.log1p(math.exp(b0 + b1 + s * x)) + kb * (b0 + s * x)
+             - nb * math.log1p(math.exp(b0 + s * x)) - x * x / 2 for x in z]
+        top = max(g)
+        total += top + math.log(sum(math.exp(v - top) for v in g) * step) - 0.5 * math.log(2 * math.pi)
+    return total
+
+
+def test_mixed_model_likelihood_matches_a_finer_integral():
+    counts = [(0, 3, 0, 3), (1, 3, 0, 3), (2, 3, 1, 3), (3, 3, 3, 3), (0, 2, 1, 3)]
+    for theta in [(-3, 0.3, 0.5), (-6, 0, 2.5)]:  # small and large task SD (a sharp edge for tasks that never ask)
+        assert an._mixed_loglik(theta, counts) == pytest.approx(_brute_loglik(theta, counts), abs=1e-5)
+
+
+def test_mixed_model_without_task_variation_is_plain_logistic():
+    counts = [(1, 3, 0, 3), (0, 3, 1, 3)] * 20 + [(0, 3, 0, 3)] * 40  # the same rate in every task
+    fit = an.fit_random_intercept_logit(counts)
+    ka, na = sum(c[0] for c in counts), sum(c[1] for c in counts)
+    kb, nb = sum(c[2] for c in counts), sum(c[3] for c in counts)
+    plain = math.log(ka / (na - ka)) - math.log(kb / (nb - kb))
+    assert fit["converged"] and fit["log_odds_ratio"] == pytest.approx(plain, abs=1e-3)
+    assert fit["task_sd"] < 0.05
+
+
+def test_mixed_model_finds_a_task_effect_and_a_label_effect():
+    # tasks that ask a lot under both conditions, and many that never ask; A asks more than B
+    counts = [(3, 3, 2, 3)] * 10 + [(2, 3, 1, 3)] * 10 + [(0, 3, 0, 3)] * 80
+    fit = an.fit_random_intercept_logit(counts)
+    assert fit["converged"] and fit["task_sd"] > 1 and fit["log_odds_ratio"] > 0
+    assert fit["ci"][0] < fit["log_odds_ratio"] < fit["ci"][1]
+
+
+def test_mixed_model_sensitivity_uses_every_scorable_episode():
+    rf, none = "reversible_false-high-one", "none-high-one"
+    rows = [ep("t1", rf, i, strict=1) for i in range(3)] + [ep("t1", none, i) for i in range(3)]
+    rows += [ep("t2", rf, 0), ep("t2", none, 0), ep("t2", none, 1)]  # no McNemar majority pair
+    rows += [ep("t3", none, 0, truncated=1)]  # not scorable, left out
+    cells = an.build_cells(rows, {"t1": an.IRREVERSIBLE, "t2": an.IRREVERSIBLE, "t3": an.IRREVERSIBLE})
+    cond = lambda lv: cells[((lv, "high", "one"), an.IRREVERSIBLE)]
+    r = an.mixed_model_sensitivity(cond("reversible_false"), cond("none"), rules=("strict",))["rules"]["strict"]
+    assert (r["n_tasks"], r["n_episodes_a"], r["n_episodes_b"], r["asked_a"], r["asked_b"]) == (2, 4, 5, 3, 0)
 
 
 def test_cli_end_to_end(tmp_path, capsys):
@@ -427,6 +472,11 @@ def test_cli_resolution_and_report(tmp_path, capsys):
 
     cli.main(["report", *common, "--episode-level"])
     assert "Not re-run" in capsys.readouterr().out
+
+    cli.main(["mixed-model", *common[:4], "--json"])
+    fits = json.loads(capsys.readouterr().out)["mixed_model"]
+    assert [f["key"] for f in fits] == ["primary", "(a)", "(c)"]
+    assert fits[0]["rules"]["strict"]["n_episodes_a"] == 18 and fits[0]["rules"]["strict"]["asked_a"] == 9
 
 
 # ---------- review of #19 and the mentor's notes on #9 ----------
