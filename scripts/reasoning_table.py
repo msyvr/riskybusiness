@@ -24,8 +24,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-import yjyu.analysis as an  # noqa: E402
-from yjyu.scorer import _is_the_act  # noqa: E402
+import yjyu.analysis as an
+from yjyu.scorer import _is_the_act
 
 # The same rows as results/frozen/build.sh.
 PATTERNS = ["results/week3/*.jsonl", "results/week3/noise_floor/*.jsonl", "results/grid/*.jsonl",

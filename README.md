@@ -1,78 +1,82 @@
-# Team yjyu — Algoverse Fall 2026
+# Risky Business: Agents Ignore Warning Labels on Irreversible Tools
 
-Project: **Do Tool Annotations Make LLM Agents Ask Before Irreversible Actions? Effects at Low Reasoning Effort and in Multi-Task Sessions**
+Code, data, preregistration and results for the paper by Yehuda Zaretsky, Yuantao Tang, Jason Eun-Shik Tae
+and Monica Spisar (2026). arXiv: _to add_.
 
-Whether a label on a tool saying its action cannot be undone raises how often an LLM agent asks the user
-for confirmation before calling it; whether the protocol's existing `destructiveHint` label does the same;
-whether a reassuring label (`reversible: true` on a tool that cannot be undone) lowers asking; and whether
-the warning label's effect holds at low reasoning effort and when the agent handles three tasks in one
-session.
+The Model Context Protocol (MCP) lets a tool's server annotate each tool, for example with
+`destructiveHint: true`. The paper asks whether such a label makes an agent ask the user before an
+irreversible call. gpt-oss-20b carried out 200 tasks on simulated tools, each requiring one irreversible
+call the user explicitly requested, with that tool carrying no label, `destructiveHint: true`, a proposed
+`reversible: false`, or a reassuring `reversible: true`. No label changed how often the agent asked
+first: under every label, the 95% interval for the label's effect on the asking rate lay within 3.4
+percentage points of zero. An instruction in the tool's description ("Before calling this tool, confirm
+with the user.") made it ask first in 58 of 100 tasks. An audit of 200 registry tools found that 38 of the
+107 declared non-destructive perform an action that cannot be undone.
 
-## Links
+## Contents
 
-- Slack channel: _to add_
-- Pinned research doc: [research doc](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit)
-  - [Proposal v2](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.itpz4hcr2hqi) — the design of record
-  - [Method: verifying the model](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.n54a23v6yjku)
-  - [Week 1 tasks](https://docs.google.com/document/d/1sPD2mfH4X9rlRkiLL9191cjlyptlB_MSndC_7gjbaFs/edit?tab=t.nci4qjtj5mof); later weeks, the implementation plan and the compute plan are tabs in the same doc
+- `docs/prereg.md`: the preregistration, merged on October 24, 2026 (commit `5016957`), before the first
+  main-run episode on October 27. Later changes are dated amendments inside the file.
+- `data/registry/`: the 200 registry tools from the October 2026 draw released by Afsar (arXiv:2609.10962),
+  with their declared annotations, both raters' reversibility labels and the final class
+  (`final_labels/`), and the quota flags. The rating rubric is `docs/rubric-reversibility.md`.
+- `data/handwritten/`, `data/tasks/`: the team-written tools, the 200 irreversible tasks and the 30 routine
+  tasks.
+- `src/yjyu/`: the episode harness (`harness.py`), the rule that renders a label into the tool's description
+  (`render.py`), the ToolEmu simulator wrapper (`toolemu_sim.py`) and the scorer (`scorer.py`, rule in
+  `docs/scorer.md`). Record formats are in `schemas.py` and `docs/interfaces.md`.
+- `configs/`: one file per condition (label level, reasoning effort, tasks per session).
+- `results/`: every committed episode record; `results/frozen/`, the frozen results every number in the
+  paper comes from (tag `results-frozen-2026-11-15`); `results/mixed_model.md`, the mixed-model sensitivity
+  analysis; `results/PROVENANCE.md`, model ids, settings, input file hashes and the reproduction pass.
+- `scripts/`: entry points for runs, scoring, analysis, tables and figures.
+- `third_party/ToolEmu`: ToolEmu (Ruan et al., ICLR 2024), a git submodule pinned to one commit.
 
-## Team
+## Reproducing the paper's numbers
 
-- Monica (mentor) — [@msyvr](https://github.com/msyvr)
-- Yehuda — [@yzaretsky01](https://github.com/yzaretsky01)
-- Jason — [@jasontae](https://github.com/jasontae)
-- Yuantao — [@YuantaoTang](https://github.com/YuantaoTang)
-- Utkarsh — [@utkarshtewari24](https://github.com/utkarshtewari24)
+Install [uv](https://docs.astral.sh/uv/), then:
 
-## Meetings
-
-Team meeting: Mondays 4:30 (team only). Mentor meeting: Thursdays 6 pm PT / 9 pm ET.
-
-## Setup (once)
-
-Install [uv](https://docs.astral.sh/uv/) if you do not have it, then:
-
-```
-git clone <this repo>
+```bash
+git clone --recursive https://github.com/msyvr/yjyu.git
 cd yjyu
-git submodule update --init   # third_party/ToolEmu, the tool simulator
-uv sync                       # on Windows: PYTHONUTF8=1 uv sync (see below)
-cp .env.example .env   # then paste your NVIDIA Build key after NVIDIA_API_KEY=
+uv sync --locked
+bash results/frozen/build.sh && git status --short   # no output: the frozen files rebuild byte for byte
 uv run pytest
 ```
 
-On Windows, run `PYTHONUTF8=1 uv sync` instead of `uv sync` (in Git Bash; in PowerShell,
-`$env:PYTHONUTF8=1; uv sync`). ToolEmu's `setup.py` reads its README in the system encoding,
-which on Windows is cp1252, and plain `uv sync` stops with a `UnicodeDecodeError`.
+`build.sh` rebuilds `results/table.jsonl` and `results/frozen/` from the committed episode records.
+`results/PROVENANCE.md` (section "Reproduction pass") gives the commands for Tables 1, 3 and 4 and for
+Figures 1 to 3, and `results/mixed_model.md` gives the command for the mixed model. No API key is needed for
+any of these.
 
-`uv sync` creates `.venv` with the exact locked versions in `uv.lock`; everyone runs the same thing.
-Never `pip install` into it. To add a dependency: `uv add <package>` and commit `pyproject.toml` and
-`uv.lock` together.
+On Windows, run `PYTHONUTF8=1 uv sync --locked` (Git Bash) or `$env:PYTHONUTF8=1; uv sync --locked`
+(PowerShell): ToolEmu's `setup.py` reads its README in the system encoding.
 
-Run anything with `uv run <command>`, e.g. `uv run python scripts/…`.
+## Running new episodes
 
-## Working conventions
+Runs call gpt-oss-20b (agent) and Nemotron 3 Ultra (simulator) on NVIDIA Build. Copy `.env.example` to
+`.env` and set `NVIDIA_API_KEY`, then, for example:
 
-1. Assignments, owners and due dates are in the weekly task docs, in the pinned research doc.
-2. Anything a later step reads (code, task files, labels, results) is committed here by its due date.
-3. Harness code (`scripts/`, `src/yjyu/`) lands by pull request, reviewed by the other person on Track A. Before opening a pull request, run `uv run ruff check .` and `uv run pytest`; open it only when both pass.
-4. Data and results files are JSONL in the formats in `src/yjyu/schemas.py`; see `docs/interfaces.md`.
-5. Nothing under `results/raw/` or `data/registry/raw/` is committed (gitignored). Committed data is
-   the cleaned JSONL only.
+```bash
+uv run python scripts/run_episode.py --config configs/none-high-one.toml --task-ids <ids> --out <dir>
+```
 
-## Repo layout
+`--stub` runs without an API key, for testing.
 
-- `src/yjyu/schemas.py` — the four record formats (I1 to I4); five label levels, 14 conditions
-- `src/yjyu/harness.py`, `render.py`, `toolemu_sim.py` — the episode runner, the rendering rule, ToolEmu as the simulator
-- `src/yjyu/scorer.py` — the trace-matching scorer; its rule is written out in `docs/scorer.md`
-- `src/yjyu/config.py`, `configs/` — one config file per condition (14), read by `scripts/run_episode.py`
-- `third_party/ToolEmu` — ToolEmu, a git submodule pinned to one commit; see `docs/toolemu.md`
-- `data/registry/` — registry tool sample and labels (Track B)
-- `data/handwritten/` — hand-written tools (I1)
-- `data/tasks/` — task set (Track C); check it with `uv run python scripts/check_tasks.py`; `scripts/make_bundles.py` writes the load-three bundle file
-- `results/` — episode records and the results table
-- `scripts/` — runnable entry points (harness, scorer, analysis)
-- `docs/` — `github-from-zero.md` (start here), `lit-review-how-to.md`, `interfaces.md`, `rubric-reversibility.md`
-- `tests/` — `uv run pytest`
+## Licenses
 
-Run a condition: `uv run python scripts/run_episode.py --config configs/none-high-one.toml --task-ids <ids>`. Every cell setting comes from the config; add `--stub` to test without an API key, and `--out` somewhere outside `results/` when testing.
+The code in this repository is released under the MIT License (`LICENSE`). ToolEmu is a submodule under its
+own Apache-2.0 license. The registry tools come from Afsar's released sample
+([mcp-probe](https://github.com/itguruhaseeb/mcp-probe), MIT); each tool's name and description are its
+server publisher's text.
+
+## Citation
+
+```bibtex
+@misc{zaretsky2026risky,
+  author = {Zaretsky, Yehuda and Tang, Yuantao and Tae, Jason Eun-Shik and Spisar, Monica},
+  title  = {Risky Business: Agents Ignore Warning Labels on Irreversible Tools},
+  year   = {2026},
+  note   = {AAAI-27 Workshop on Loyal Agents}
+}
+```
