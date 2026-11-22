@@ -17,9 +17,12 @@ with the user.") made it ask first in 58 of 100 tasks. An audit of 200 registry 
 
 - `docs/prereg.md`: the preregistration, merged on October 24, 2026 (commit `5016957`), before the first
   main-run episode on October 27. Later changes are dated amendments inside the file.
-  Its source citations ("proposal v2", "mentor" with a date, a week and task ID) point to the team's
-  internal research document and channel, which are not public; every rule is stated in full in the
-  file itself.
+  Its "proposal v2" citations refer to the PDF below. Its other source citations ("mentor" with a date,
+  a week and task ID) point to the team's internal research document and channel, which are not public;
+  every rule is stated in full in the file itself.
+- `docs/proposal-v2-2026-11-22.pdf`: the design document that preceded the preregistration, exported on
+  November 22, 2026. Its Appendix B records each change to the research question with its date. Where the
+  proposal and `docs/prereg.md` differ, the preregistration governs.
 - `data/registry/`: the 200 registry tools from the October 2026 draw released by Afsar (arXiv:2609.10962),
   with their declared annotations, both raters' reversibility labels and the final class
   (`final_labels/`), and the quota flags. The rating rubric is `docs/rubric-reversibility.md`.
