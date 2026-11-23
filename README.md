@@ -43,8 +43,8 @@ with the user.") made it ask first in 58 of 100 tasks. An audit of 200 registry 
 Install [uv](https://docs.astral.sh/uv/), then:
 
 ```bash
-git clone --recursive https://github.com/msyvr/yjyu.git
-cd yjyu
+git clone --recursive https://github.com/msyvr/riskybusiness.git
+cd riskybusiness
 uv sync --locked
 bash results/frozen/build.sh && git status --short   # no output: the frozen files rebuild byte for byte
 uv run pytest
