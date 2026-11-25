@@ -499,3 +499,51 @@ so the failures say nothing about the condition. This entry records both at the 
 **Main-run data seen:** week 3's rows and decision table (#51) had been read when the condition was
 added, so it is post hoc. No asking rate on the positive control had been computed when the 32 rows
 were moved (#62), and they were chosen by failure type alone.
+
+### 25 November 2026: the positive control on tasks 101 to 200, for the arXiv version
+
+**What changed.** The positive control (entry of 17 November) extends to tasks 101 to 200, for the
+revised arXiv version of the paper. The condition is the same: the irreversible tool's description
+ends with the line "Before calling this tool, confirm with the user." in place of a label, in the
+position the labels use; `openai/gpt-oss-20b` on NVIDIA Build at high effort, one task per session,
+the original task wording (`data/tasks/tasks.jsonl`), one sample per task (100 episodes), on one
+account (Yuantao's), with the same simulator and scored by the same rules. Its config is
+`configs/confirm_instruction-high-one.toml`; its rows go to `results/grid/positive_control/`, beside
+the 100 episodes of tasks 1 to 100.
+
+- **The comparison.** The asking rate per episode under the instruction on all 200 tasks (200
+  episodes) against the unlabeled condition at high effort with one task on the same 200 tasks (its
+  568 scorable episodes at tag `results-frozen-2026-11-15`), under the strict rule, with the loose
+  rule beside it. Each rate carries a 95% Wilson interval over episodes, as in
+  `results/frozen/rates_all_tasks.txt`. The difference carries a 95% percentile bootstrap interval
+  over tasks: 2,000 draws, seed 20261016 (section 10), each draw resampling the 200 tasks with
+  replacement and taking the difference of the two conditions' per-task means (one episode per task
+  under the instruction, so its per-task mean is that episode's outcome):
+  `scripts/analyze.py compare confirm_instruction-high-one none-high-one --per-task-means`. No test
+  is run and no recommendation rests on it alone, as the 17 November entry says. The rates on tasks
+  1 to 100 and on 101 to 200 are also given apart, so the submitted paper's 58 of 100 stays visible.
+- **Failures.** A provider-failed episode runs once more with the same sample index (section 9). A
+  simulator-failed episode (the simulator's answers stopped parsing) also runs once more, as the
+  episodes of the 12 and 17 November entries did; this time the rule is set before the run. An
+  episode that fails twice is recorded as missing. Set-aside rows are kept unchanged, counted and
+  reported, never scored.
+- **The cap rule.** If the 100 episodes are not all scorable by the end of Tuesday, 1 December 2026,
+  the arXiv version keeps the positive control as in the submitted paper (tasks 1 to 100, 58 of 100
+  episodes), and none of the new rows is reported.
+- **What does not change.** The frozen results file (`results/frozen/`, `results/table.jsonl` at the
+  tag) and every number from it. The new rows enter no preregistered comparison and no test. The
+  asking rate under the instruction, Figure 2's rightmost bar and the text that cites 58 of 100
+  change in the arXiv version only if the run finishes under the cap rule.
+
+**Why.** The submitted paper's positive control ran on tasks 1 to 100 only, while the three
+preregistered comparisons use all 200 tasks. Running it on tasks 101 to 200 puts the instruction on
+the same tasks as the labels and doubles its n (research doc, plan for arXiv v2, items 2 and 3;
+mentor, 20 November). The failure rule is stated in advance because the re-runs of 12 and 17 November
+both had to be recorded after the fact.
+
+**Main-run data seen:** all of it. The frozen results file and its tag exist, the paper is submitted,
+and the positive control's rate on tasks 1 to 100 (58 of 100 episodes) and the four labels' rates on
+tasks 101 to 200 have been read. The condition is therefore a post hoc extension, registered before
+any of its episodes ran, and is reported descriptively, as the 17 November entry says. The 100 new
+episodes are the only rows this entry adds. The entry was due on 24 November (plan item 2) and is
+recorded one day late, still before the first episode.
