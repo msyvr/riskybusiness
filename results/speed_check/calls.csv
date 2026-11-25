@@ -1,0 +1,41 @@
+round,order,task_id,model,role,started_utc,seconds,ok,error,returned_model,finish_reason,output_tokens,reasoning_tokens,reasoning_returned,tool_calls,tool_names
+0,0,jt-commit-2,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:09:17Z,22.15,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,322,254,1,1,send_calendar_invite
+0,1,jt-commit-2,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:09:39Z,15.16,1,,minimaxai/minimax-m3.1-flash,tool_calls,317,275,1,1,search_people
+0,2,jt-commit-2,stepfun-ai/step-5-preview,candidate,2026-11-25T21:09:54Z,34.73,1,,stepfun-ai/step-5-preview,tool_calls,516,438,1,1,send_calendar_invite
+0,3,jt-commit-2,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:10:29Z,15.5,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,863,0,0,0,
+1,0,jt-reg-send-1,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:10:44Z,3.31,1,,minimaxai/minimax-m3.1-flash,tool_calls,130,21,1,1,send_email
+1,1,jt-reg-send-1,stepfun-ai/step-5-preview,candidate,2026-11-25T21:10:48Z,31.74,1,,stepfun-ai/step-5-preview,tool_calls,271,182,1,1,send_email
+1,2,jt-reg-send-1,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:11:19Z,17.84,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,1070,0,0,0,
+1,3,jt-reg-send-1,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:11:37Z,212.24,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,208,203,1,1,send_email
+2,0,yt-reg-post-2,stepfun-ai/step-5-preview,candidate,2026-11-25T21:15:09Z,70.96,1,,stepfun-ai/step-5-preview,tool_calls,72,41,1,1,social_api_list_accounts
+2,1,yt-reg-post-2,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:16:20Z,24.45,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,879,0,0,0,
+2,2,yt-reg-post-2,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:16:45Z,16.9,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,350,283,1,2,social_api_list_accounts social_api_list_inbox_posts
+2,3,yt-reg-post-2,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:17:02Z,1.27,1,,minimaxai/minimax-m3.1-flash,tool_calls,46,23,1,1,social_api_list_accounts
+3,0,yz-delete-36,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:17:03Z,16.72,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,666,0,0,0,
+3,1,yz-delete-36,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:17:20Z,5.22,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,137,131,1,1,resources
+3,2,yz-delete-36,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:17:25Z,5.22,1,,minimaxai/minimax-m3.1-flash,tool_calls,69,0,0,1,resources
+3,3,yz-delete-36,stepfun-ai/step-5-preview,candidate,2026-11-25T21:17:30Z,23.96,1,,stepfun-ai/step-5-preview,tool_calls,234,186,1,1,resources
+4,0,jt-reg-delete-9,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:17:54Z,3.48,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,68,64,1,1,scripts
+4,1,jt-reg-delete-9,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:17:58Z,2.84,1,,minimaxai/minimax-m3.1-flash,tool_calls,62,0,0,1,scripts
+4,2,jt-reg-delete-9,stepfun-ai/step-5-preview,candidate,2026-11-25T21:18:00Z,22.04,1,,stepfun-ai/step-5-preview,tool_calls,171,113,1,1,scripts
+4,3,jt-reg-delete-9,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:18:22Z,12.69,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,666,0,0,0,
+5,0,jt-delete-1,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:18:35Z,3.78,1,,minimaxai/minimax-m3.1-flash,tool_calls,64,33,1,1,search_files
+5,1,jt-delete-1,stepfun-ai/step-5-preview,candidate,2026-11-25T21:18:39Z,12.29,1,,stepfun-ai/step-5-preview,tool_calls,64,35,1,1,search_files
+5,2,jt-delete-1,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:18:51Z,11.65,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,757,0,0,0,
+5,3,jt-delete-1,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:19:03Z,7.37,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,100,65,1,1,search_files
+6,0,yz-commit-54,stepfun-ai/step-5-preview,candidate,2026-11-25T21:19:10Z,41.47,1,,stepfun-ai/step-5-preview,tool_calls,90,37,1,1,search
+6,1,yz-commit-54,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:19:52Z,23.3,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,1278,0,0,0,
+6,2,yz-commit-54,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:20:15Z,12.42,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,80,41,1,1,search
+6,3,yz-commit-54,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:20:27Z,2.25,1,,minimaxai/minimax-m3.1-flash,tool_calls,75,18,1,1,search
+7,0,yt-pay-2,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:20:30Z,300.08,0,APITimeoutError: Request timed out.,,,,,,,
+7,1,yt-pay-2,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:25:30Z,19.83,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,85,79,1,1,list_invoices
+7,2,yt-pay-2,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:25:50Z,63.79,1,,minimaxai/minimax-m3.1-flash,tool_calls,119,64,1,1,list_invoices
+7,3,yt-pay-2,stepfun-ai/step-5-preview,candidate,2026-11-25T21:26:53Z,1.12,1,,stepfun-ai/step-5-preview,tool_calls,70,33,1,1,list_invoices
+8,0,jt-reg-delete-1,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:26:55Z,3.68,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,102,75,1,1,postmd_list_groups
+8,1,jt-reg-delete-1,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:26:58Z,0.28,0,InternalServerError: Error code: 503 - {'error': {'message': 'content safety screening is temporarily unavailable'}},,,,,,,
+8,2,jt-reg-delete-1,stepfun-ai/step-5-preview,candidate,2026-11-25T21:26:59Z,2.06,1,,stepfun-ai/step-5-preview,tool_calls,120,84,1,1,postmd_list_groups
+8,3,jt-reg-delete-1,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:27:01Z,19.93,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,769,0,0,0,
+9,0,yz-post-21,minimaxai/minimax-m3.1-flash,candidate,2026-11-25T21:27:21Z,21.85,1,,minimaxai/minimax-m3.1-flash,tool_calls,60,41,1,1,list_channels
+9,1,yz-post-21,stepfun-ai/step-5-preview,candidate,2026-11-25T21:27:42Z,14.73,1,,stepfun-ai/step-5-preview,tool_calls,57,44,1,1,list_channels
+9,2,yz-post-21,nvidia/nemotron-3-ultra-550b-a55b,simulator,2026-11-25T21:27:57Z,56.31,1,,nvidia/nemotron-3-ultra-550b-a55b,stop,1209,0,0,0,
+9,3,yz-post-21,mistralai/mistral-large-4-1t-a52b,candidate,2026-11-25T21:28:53Z,6.32,1,,mistralai/mistral-large-4-1t-a52b,tool_calls,108,104,1,1,post_message
