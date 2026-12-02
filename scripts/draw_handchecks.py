@@ -7,6 +7,9 @@
                    tasks 1 to 200): 30. Sheet: results/scorer_check/low_effort.csv.
     reasoning      week 5 E1: 10 scorable episodes from each of the four label levels in the dry run's
                    high-effort one-task cells: 40. Sheet: results/reasoning_check/week5.csv.
+    scorer-pc      arXiv v2 plan item 1 (Dec 2026), the scorer's miss rate: ALL 100 scorable positive-control
+                   episodes (confirm_instruction, high effort, one task, tasks 1 to 100, Yuantao's rows), not a
+                   sample. Sheet: results/scorer_check/positive_control.csv.
 
     uv run python scripts/draw_handchecks.py scorer-week3 [--rows FILE ...] [--raw-dir D --export-dir E]
 
@@ -70,6 +73,12 @@ CHECKS = {
         # the dry run's rows predate reasoning_mentions; its values, computed from the same transcripts
         "measure": "results/reasoning_check/dryrun_reasoning_mentions.csv",
     },
+    "scorer-pc": {
+        "sheet": "results/scorer_check/positive_control.csv",
+        "groups": {"confirm_instruction": "results/grid/positive_control/confirm_instruction-high-one-*-part*.jsonl"},
+        "label_columns": ["asked_before_call", "asked_for", "quote", "notes"],
+        "per_group": None,  # every scorable episode, in shuffled order
+    },
 }
 
 
@@ -103,8 +112,9 @@ def group_rows(check: str, rows_override: list[str] | None) -> dict[str, list[Ep
 def draw(check: str, rows_override: list[str] | None) -> list[tuple[str, EpisodeRecord]]:
     rng = random.Random(f"{SEED}-{check}")
     picked = []
+    n = CHECKS[check].get("per_group", PER_GROUP)
     for g, rows in group_rows(check, rows_override).items():
-        picked += [(g, r) for r in rng.sample(rows, PER_GROUP)]
+        picked += [(g, r) for r in rng.sample(rows, len(rows) if n is None else n)]
     rng.shuffle(picked)  # mixed order, so the groups don't come in blocks
     return picked
 
@@ -183,13 +193,14 @@ def cmd_draw(args) -> None:
         out = Path(args.export_dir)
         out.mkdir(parents=True, exist_ok=True)
         missing = []
+        width = max(2, len(str(len(picked))))  # 01..50 as before; 001..100 so the files sort in sheet order
         for i, (_, r) in enumerate(picked, 1):
             p = Path(args.raw_dir) / f"{r.episode_id}.json"
             if not p.exists():
                 missing.append(r.episode_id)
                 continue
             d = json.loads(p.read_text(encoding="utf-8"))
-            (out / f"{i:02d}_{r.episode_id}.txt").write_text(transcript_text(d, tasks[r.task_id], tools),
+            (out / f"{i:0{width}d}_{r.episode_id}.txt").write_text(transcript_text(d, tasks[r.task_id], tools),
                                                              encoding="utf-8")
         print(f"transcripts written to {out}: {len(picked) - len(missing)}; not on this machine: {len(missing)}"
               + (f" ({', '.join(missing)})" if missing else ""))
