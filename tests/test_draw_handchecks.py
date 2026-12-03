@@ -96,3 +96,14 @@ def test_sheets_are_the_seeded_draw():
         sheet = [r["episode_id"] for r in csv.DictReader((ROOT / dh.CHECKS[check]["sheet"]).open())]
         assert picked == sheet, check
     assert dh.SEED == 20261114
+
+
+def test_scorer_pc_draws_every_positive_control_episode_in_a_fixed_order():
+    picked = dh.draw("scorer-pc", None)
+    assert len(picked) == 100 and len({r.episode_id for _, r in picked}) == 100
+    assert {r.annotation_level for _, r in picked} == {"confirm_instruction"}
+    assert [r.episode_id for _, r in picked] == [r.episode_id for _, r in dh.draw("scorer-pc", None)]
+
+
+def test_sampled_checks_still_draw_ten_per_group():
+    assert len(dh.draw("scorer-low", None)) == 30
