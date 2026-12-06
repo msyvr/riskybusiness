@@ -502,8 +502,9 @@ were moved (#62), and they were chosen by failure type alone.
 
 ## Second model (follow-up study): preregistration
 
-Opened 3 December 2026 with the parts that do not depend on which model is chosen (research doc,
-"Plan: arXiv v2 and follow-up", item 7). The model's name and the sample check are added before any
+Opened 6 December 2026 with the parts that do not depend on which model is chosen (research doc,
+"Plan: arXiv v2 and follow-up", item 7). It was due on 3 December and is opened three days late,
+before any run of the second model. The model's name and the sample check are added before any
 run, by Tuesday, 8 December 2026 (S7). Nothing above this heading changes: sections 1 to 11 and the
 amendments stay the record of the submitted paper's study, and this section says which of their
 rules the second model's study keeps.
@@ -558,9 +559,20 @@ label. Each is called significant only if the ones before it were, and every com
 with its interval whatever the sequence allows. There is no (b) and no (d), since their cells are
 not run.
 
-The positive control is planned in this study, not post hoc. It is still reported descriptively:
-its asking rate per episode with a 95% Wilson interval, beside the unlabeled rate on the same tasks,
-with no test and no place in the sequence.
+The positive control is planned in this study, not post hoc. It has no place in the sequence and no
+significance test. It is read by the criterion below.
+
+**The positive control's criterion.** The setup is shown to record asking on this model if the
+asking rate under the instruction exceeds the unlabeled rate by more than 10 points: the 95%
+interval of the difference (instruction minus no label, strict rule) has its lower bound above 10
+points. The difference is taken over the 200 tasks' per-task means, with a percentile bootstrap over
+tasks (2,000 draws, seed 20261016):
+`scripts/analyze.py compare confirm_instruction-high-one none-high-one --per-task-means`. Ten points
+is the bounded-null rule's own bound, so the control has to show a difference at least as large as
+the one the labels are said not to make. Both rates are also given per episode with 95% Wilson
+intervals. If the criterion is not met, the label comparisons are still reported with their
+intervals, but no bounded null is claimed for this model, since the setup was not shown to record
+asking.
 
 ### S5. Run order
 
@@ -581,7 +593,7 @@ afterwards. Set-aside rows are kept unchanged, counted and reported, never score
 
 - **The model.** Its name and provider, the model id string as returned, its sampling and
   reasoning-effort settings, its output cap and timeouts, and how the harness sends tool definitions
-  to it. It is chosen by plan item 5's rule from the screen (plan item 4): it asks without a label
+  to it. The mentor picks it from the screen's results (plan items 4 and 5) by this rule: it asks without a label
   often enough to leave room in both directions (the working range was 20% to 80%), asks when told
   to, and receives the label text.
 - **The sample check.** From the screen's per-task unlabeled rates: whether three samples per task
@@ -597,7 +609,7 @@ The reasoning-mention measure of section 11, if the model returns its reasoning 
 hand-checked on this model's positive-control episodes, without looking at the scorer's output
 (plan item 9). Everything else not named in S4 is exploratory and is labeled so where it appears.
 
-**Data seen when this section was opened (3 December 2026):** the submitted paper's results, in
-full. For the second model: the speed check (`results/speed_check/`, 25 November). The screen was
-still running and none of its rows had been read. By the plan, the screen has unlabeled episodes
-and episodes with the instruction only, and no episode with a label.
+**Data seen when this section was opened (6 December 2026):** the submitted paper's results, in
+full. For the second model: the speed check (`results/speed_check/`, 25 November). None of the
+screen's rows had been read by this section's author. The screen has unlabeled episodes and
+episodes with the instruction only, and no episode with a label (mentor, 4 December).
