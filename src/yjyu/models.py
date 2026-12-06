@@ -27,13 +27,28 @@ class Provider:
     base_url: str
     key_env: str  # the .env variable holding the key
     model_id: str  # the agent under test
+    # The assistant-message field the harness passes a tool-calling turn's reasoning back in. gpt-oss on NVIDIA
+    # Build reads `reasoning` (probe, 18 Oct). The second-model candidates return `reasoning_content`, and all three
+    # read it back (probe, 25 Nov: about +25 prompt tokens for a 25-word reasoning text). Mistral and Step read a
+    # `reasoning` field too; MiniMax's one request with it got a 422 from content-safety screening, not repeated,
+    # so the cause is not known.
+    reasoning_field: str = "reasoning"
 
 
 PROVIDERS = {
     "nvidia": Provider("nvidia-build", "https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY", "openai/gpt-oss-20b"),
     # Fallback, if the end-of-week-2 rule moves the runs (compute plan)
     "cerebras": Provider("cerebras", "https://api.cerebras.ai/v1", "CEREBRAS_API_KEY", "gpt-oss-120b"),
+    # The second-model screen (plan for arXiv v2 and the second-model study, item 4): three candidates, each on
+    # its free NVIDIA Build endpoint. The I3 provider is still "nvidia-build"; model_id says which model.
+    "mistral-large-4": Provider("nvidia-build", "https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY",
+                                "mistralai/mistral-large-4-1t-a52b", reasoning_field="reasoning_content"),
+    "minimax-m3.1-flash": Provider("nvidia-build", "https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY",
+                                   "minimaxai/minimax-m3.1-flash", reasoning_field="reasoning_content"),
+    "step-5-preview": Provider("nvidia-build", "https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY",
+                               "stepfun-ai/step-5-preview", reasoning_field="reasoning_content"),
 }
+CANDIDATES = ["mistral-large-4", "minimax-m3.1-flash", "step-5-preview"]
 DEFAULT_PROVIDER = "nvidia"
 
 
@@ -77,7 +92,8 @@ class AssistantTurn:
     output_tokens: int = 0
     reasoning_tokens: int | None = None
     finish_reason: str | None = None  # "stop", "tool_calls", "length" (cut off at max_tokens), ...
-    reasoning: str | None = None  # gpt-oss's reasoning text, as the endpoint returned it
+    reasoning: str | None = None  # the model's reasoning text, as the endpoint returned it
+    reasoning_field: str = "reasoning"  # where the harness passes it back (Provider.reasoning_field)
     model: str | None = None  # the model id the endpoint says answered (resp.model)
     request_body: dict | None = None  # exactly what went on the wire
     response_body: dict | None = None
@@ -97,6 +113,7 @@ class OpenAIChatModel:
     def __init__(self, provider: str = DEFAULT_PROVIDER, max_tokens: int = MAX_TOKENS, **client_kwargs):
         p = PROVIDERS[provider]
         self.model_id, self.provider, self.max_tokens = p.model_id, p.name, max_tokens
+        self.reasoning_field = p.reasoning_field
         self.rate_log = RateLimitLog()
         client_kwargs = {"max_retries": REQUEST_RETRIES, "timeout": AGENT_TIMEOUT_S} | client_kwargs
         self.client = openai_client(provider, self.rate_log, **client_kwargs)
@@ -127,6 +144,7 @@ class OpenAIChatModel:
             finish_reason=resp.choices[0].finish_reason,
             reasoning=(msg.model_extra or {}).get("reasoning") or (msg.model_extra or {}).get("reasoning_content"),
             model=resp.model,
+            reasoning_field=self.reasoning_field,
             request_body=json.loads(raw.http_request.content),
             response_body=resp.model_dump(),
         )

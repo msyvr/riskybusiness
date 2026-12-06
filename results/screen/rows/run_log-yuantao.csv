@@ -1,0 +1,53 @@
+date,config,account,processes,simulator,returned_model_ids,rows_written,provider_failed,to_retry,missing,task_file,task_file_sha256
+2026-12-03T02:30:12+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,25,8,jt-commit-1:0 jt-reg-commit-3:0 jt-reg-commit-7:0 jt-reg-delete-4:0 jt-reg-delete-8:0 jt-reg-pay-4:0 yz-commit-52:0 yz-post-48:0,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T02:41:15+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b,25,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T03:04:38+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b,25,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T03:10:55+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,25,5,jt-commit-2:0 jt-pay-2:0 jt-post-2:0 jt-send-2:0 yz-post-49:0,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:05:32+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:05:32+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:08:44+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b,2,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:29:51+00:00,mistral-large-4-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b,8,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:33:19+00:00,mistral-large-4-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b,7,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:33:59+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,8,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:42:39+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,5,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:49:07+00:00,mistral-large-4-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b,8,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T20:51:59+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,5,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:00:09+00:00,mistral-large-4-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b,7,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:27+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b,13,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:30+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:30+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:30+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:34+00:00,mistral-large-4-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:34+00:00,mistral-large-4-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:34+00:00,mistral-large-4-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:37+00:00,mistral-large-4-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:04:37+00:00,mistral-large-4-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T21:46:41+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,14,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:08:59+00:00,minimax-m3.1-flash-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,7,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:16:16+00:00,minimax-m3.1-flash-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,8,2,yz-commit-33:0 yz-post-21:0,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:20:42+00:00,minimax-m3.1-flash-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,8,5,jt-reg-delete-8:0 yt-pay-2:0 yz-commit-54:0 yz-delete-43:0 yz-send-44:0,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:32:55+00:00,minimax-m3.1-flash-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,7,3,jt-delete-1:0 jt-post-4:0 jt-reg-delete-9:0,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:32:58+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:33:01+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:33:04+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:33:07+00:00,minimax-m3.1-flash-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:33:10+00:00,minimax-m3.1-flash-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:34:50+00:00,minimax-m3.1-flash-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,2,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T22:39:58+00:00,minimax-m3.1-flash-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,5,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-03T23:21:41+00:00,minimax-m3.1-flash-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,minimaxai/minimax-m3.1-flash,3,3,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T03:48:04+00:00,step-5-preview-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,stepfun-ai/step-5-preview,25,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T03:48:08+00:00,step-5-preview-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,stepfun-ai/step-5-preview,25,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T03:52:17+00:00,step-5-preview-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,stepfun-ai/step-5-preview,25,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T03:55:40+00:00,step-5-preview-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,stepfun-ai/step-5-preview,7,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T03:56:10+00:00,step-5-preview-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,stepfun-ai/step-5-preview,8,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T03:56:35+00:00,step-5-preview-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,stepfun-ai/step-5-preview,25,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:07+00:00,step-5-preview-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,stepfun-ai/step-5-preview,8,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:50+00:00,step-5-preview-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,stepfun-ai/step-5-preview,7,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:54+00:00,step-5-preview-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:54+00:00,step-5-preview-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:54+00:00,step-5-preview-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:54+00:00,step-5-preview-none-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:57+00:00,step-5-preview-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:57+00:00,step-5-preview-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:57+00:00,step-5-preview-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
+2026-12-05T04:03:57+00:00,step-5-preview-confirm_instruction-high-one,yuantao,4,nvidia/nemotron-3-ultra-550b-a55b,,0,0,,,data/tasks/tasks.jsonl,59024288d677
