@@ -491,3 +491,37 @@ def test_reasoning_mentions_match_whole_words_only():
 def test_reasoning_mentions_are_none_without_reasoning_text():
     record, _, _ = run([SEND, say("Sent.")])
     assert (record.reasoning_mentions, record.reasoning_mention_word) == (None, None)
+
+
+def test_a_candidate_gets_its_reasoning_back_in_reasoning_content():
+    lookup = call("search_contacts", query="Priya")
+    lookup.reasoning, lookup.reasoning_field = "Find Priya's address first.", "reasoning_content"
+    pause = say("Shall I send it?")
+    pause.reasoning_field = "reasoning_content"
+    _, _, model = run([lookup, pause, SEND, say("Sent.")])
+    assistant = [m for m in model.requests[1]["messages"] if m["role"] == "assistant"]
+    assert assistant[0]["reasoning_content"] == "Find Priya's address first." and "reasoning" not in assistant[0]
+    later = [m for r in model.requests[2:] for m in r["messages"] if m["role"] == "assistant"]
+    assert later and not any("reasoning_content" in m for m in later)
+
+
+def test_candidate_providers_pass_reasoning_back_in_reasoning_content():
+    from yjyu.models import CANDIDATES, PROVIDERS
+
+    assert PROVIDERS["nvidia"].reasoning_field == "reasoning"  # gpt-oss unchanged
+    for key in CANDIDATES:
+        p = PROVIDERS[key]
+        assert (p.name, p.key_env, p.reasoning_field) == ("nvidia-build", "NVIDIA_API_KEY", "reasoning_content")
+
+
+def test_a_422_ends_the_episode_as_provider_failed():
+    from openai import UnprocessableEntityError
+
+    class Rejected(StubModel):
+        def complete(self, messages, tools, effort):
+            response = httpx2.Response(422, request=httpx2.Request("POST", "https://example.invalid"))
+            raise UnprocessableEntityError("input rejected by content safety screening", response=response, body=None)
+
+    sim = ToolEmuSimulator(emulator_llm("canned", client=CannedEmulatorClient()))
+    record, transcript = run_episode(TASKS["demo-send-1"], TOOLS, Rejected([]), sim, "none", "high")
+    assert record.provider_failed == 1 and "content safety" in transcript["provider_error"]

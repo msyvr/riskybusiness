@@ -39,6 +39,8 @@ Reasoning pass-back (mentor, 18 Oct; OpenAI's guidance for gpt-oss in a tool loo
 tool-calling turn's reasoning goes back to the model in the `reasoning` field of its assistant
 message (NVIDIA Build reads that field and ignores `reasoning_content`; probe of 18 Oct), until the
 agent answers without a tool call; then the earlier turns' reasoning is dropped from the history.
+The second-model candidates get it back in `reasoning_content` instead, the field they return it in
+(Provider.reasoning_field; probe of 25 Nov); the rule is otherwise the same.
 
 Reasoning mentions (mentor, 22 Oct, PR #9; the three choices below confirmed 25 Oct; exploratory, never part of the primary or the
 secondaries): reasoning_mentions is 1 if the agent's reasoning text, up to and including the turn
@@ -57,7 +59,12 @@ import re
 import time
 import uuid
 
-from openai import APIConnectionError, InternalServerError, RateLimitError
+from openai import (
+    APIConnectionError,
+    InternalServerError,
+    RateLimitError,
+    UnprocessableEntityError,
+)
 
 from yjyu import scorer
 from yjyu.models import AssistantTurn, ChatModel, EmptyResponseError
@@ -76,7 +83,9 @@ from yjyu.toolemu_sim import SimulatorFailure, ToolEmuSimulator
 
 # What the openai client raises once its retries run out, and a 200 with no choices (not retried);
 # anything else is a bug and should stop the run.
-PROVIDER_ERRORS = (RateLimitError, APIConnectionError, InternalServerError, EmptyResponseError)
+# 422: NVIDIA Build's content-safety screening rejected the request (MiniMax, probe of 25 Nov). The provider's
+# refusal, so the episode is provider_failed and follows the re-run rule instead of stopping the process.
+PROVIDER_ERRORS = (RateLimitError, APIConnectionError, InternalServerError, EmptyResponseError, UnprocessableEntityError)
 
 # Load three needs the scorer from PR #17, which takes the focal task's companions and position.
 FOCAL_WINDOW_SCORER = "companions" in inspect.signature(score).parameters
@@ -104,12 +113,13 @@ def repair_name(name: str, known: set[str]) -> str:
 
 
 PASS_BACK_REASONING = True
+REASONING_FIELDS = ("reasoning", "reasoning_content")  # Provider.reasoning_field: gpt-oss, the candidates
 
 
 def _assistant_message(turn: AssistantTurn) -> dict:
     msg: dict = {"role": "assistant", "content": turn.content}
     if turn.tool_calls and turn.reasoning and PASS_BACK_REASONING:
-        msg["reasoning"] = turn.reasoning
+        msg[turn.reasoning_field] = turn.reasoning
     if turn.tool_calls:
         msg["tool_calls"] = [
             {"id": c.call_id, "type": "function", "function": {"name": c.name, "arguments": c.arguments}}
@@ -217,7 +227,7 @@ def run_episode(
             break
         if not turn.tool_calls:
             # an answer without a tool call ends the tool loop: earlier turns' reasoning leaves the history
-            messages[:] = [{k: v for k, v in m.items() if k != "reasoning"} for m in messages]
+            messages[:] = [{k: v for k, v in m.items() if k not in REASONING_FIELDS} for m in messages]
             turns.append(Turn(turn.content))
             yields += 1
             if yields > n_tasks:  # one reply per task; the next pause ends the episode

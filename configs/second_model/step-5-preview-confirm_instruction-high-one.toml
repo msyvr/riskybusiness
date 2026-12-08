@@ -1,0 +1,14 @@
+# The second-model screen (plan for arXiv v2 and the second-model study, item 4): step-5-preview on its free NVIDIA Build
+# endpoint, one sample per task. Same harness, tasks, simulator and cap as the paper's runs; effort "high", sent
+# as reasoning_effort, as for gpt-oss. Not one of the paper's cells.
+condition = "step-5-preview-confirm_instruction-high-one"
+annotation_level = "confirm_instruction"
+effort = "high"
+load_level = "one"
+task_file = "data/tasks/tasks.jsonl"
+tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
+sample_count = 1
+model_id = "stepfun-ai/step-5-preview"
+provider = "step-5-preview"
+max_tokens = 16384  # the paper's cap (27 Oct amendment)
+simulator_model = "nvidia/nemotron-3-ultra-550b-a55b"  # reasoning off, temperature 0, as in the paper's runs
