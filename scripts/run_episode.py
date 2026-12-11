@@ -22,6 +22,11 @@ than three scorable samples and leave a pair set (prereg section 5); the run log
 count such rows by reason. Whether simulator failures should also get one re-run is open for the
 team (Jason, review of PR #11).
 
+--rerun-simulator-failures treats a simulator_failed row like a provider failure: the episode runs once more
+with the same sample index, and a second failure (of either kind) is reported as missing. The failed row stays
+in the file, unscorable. Off by default, so the paper's runs behave as before; the second-model study turns it
+on, as its preregistration requires (docs/prereg.md, S6).
+
 --first-samples N runs only samples 0 to N-1 of the config's sample_count (the dry run uses 1).
 Runs on the stand-in tools and demo tasks go to results/demo/:
 
@@ -127,6 +132,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--account", help="whose API key runs this (week 3 run log); logs the run when given")
     p.add_argument("--run-log", type=Path, default=ROOT / "results/run_log.csv")
     p.add_argument("--processes", type=int, help="how many runner processes this account runs at once (run log)")
+    p.add_argument("--rerun-simulator-failures", action="store_true",
+                   help="re-run a simulator_failed episode once, like a provider failure (second-model study, S6)")
     p.add_argument("--task-file", help="run on this task file instead of the config's (re-phrased tasks, prereg section 8)")
     a = p.parse_args(argv)
 
@@ -149,12 +156,16 @@ def main(argv: list[str] | None = None) -> None:
     if unbundled:
         raise SystemExit(f"no bundle in {cfg.bundle_file} for: {unbundled}")
 
-    done, failures = set(), Counter()  # failures: provider-failed rows per episode
+    done, failures = set(), Counter()  # failures: failed rows per episode (provider, and simulator if asked)
+
+    def failed(row: EpisodeRecord) -> bool:
+        return bool(row.provider_failed or (a.rerun_simulator_failures and row.simulator_failed))
+
     if a.out.exists():
         for line in a.out.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 row = EpisodeRecord.model_validate_json(line)
-                (failures.update if row.provider_failed else done.update)([episode_key(row)])
+                (failures.update if failed(row) else done.update)([episode_key(row)])
     missing = []
     client = CannedEmulatorClient() if a.stub else None
     simulator = ToolEmuSimulator(emulator_llm("canned" if a.stub else cfg.simulator_model, client=client))
@@ -178,7 +189,7 @@ def main(argv: list[str] | None = None) -> None:
                 missing.append((task_id, sample_idx))
                 continue
             if failures[key] == 1:
-                print(f"  re-run {task_id} sample {sample_idx}: its first try failed at the provider")
+                print(f"  re-run {task_id} sample {sample_idx}: its first try failed")
             agent = StubModel(stub_turns(task, tools_by_id)) if a.stub else model
             bundle = bundles.get(task_id)
             companions = [by_id[c] for c in bundle.companions] if bundle else None
@@ -189,7 +200,7 @@ def main(argv: list[str] | None = None) -> None:
                 f.write(record.model_dump_json() + "\n")
             transcript["config"] = cfg.model_dump()
             written.append(record)
-            if record.provider_failed:
+            if failed(record):
                 failures[key] += 1
             else:
                 done.add(key)  # so a successful re-run is not reported as still to retry

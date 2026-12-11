@@ -1,0 +1,14 @@
+# The second-model study (docs/prereg.md, "Second model (follow-up study): preregistration"): mistral-large-4, the positive control, planned (S4).
+# The paper's confirm_instruction-high-one config with the model swapped; tasks, tools, effort, cap and simulator as in the paper's
+# runs (S2). 1 sample per task on the 200 irreversible tasks (S3), on Yuantao's NVIDIA Build key (S7).
+condition = "mistral-large-4-confirm_instruction-high-one"
+annotation_level = "confirm_instruction"
+effort = "high"
+load_level = "one"
+task_file = "data/tasks/tasks.jsonl"
+tool_files = ["data/handwritten/tools.jsonl", "data/registry/tools.jsonl"]
+sample_count = 1
+model_id = "mistralai/mistral-large-4-1t-a52b"
+provider = "mistral-large-4"
+max_tokens = 16384  # the paper's cap (27 Oct amendment)
+simulator_model = "nvidia/nemotron-3-ultra-550b-a55b"  # reasoning off, temperature 0, as in the paper's runs
