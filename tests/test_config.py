@@ -99,6 +99,34 @@ def test_provider_failure_is_rerun_once_then_missing(tmp_path, monkeypatch, caps
     assert len(rows(out)) == 3  # other tasks run as usual
 
 
+def test_simulator_failure_is_rerun_once_only_when_asked(tmp_path, monkeypatch, capsys):
+    real = runner.run_episode
+
+    def failing(*args, **kwargs):  # every episode's simulator answers stop parsing
+        record, transcript = real(*args, **kwargs)
+        return record.model_copy(update={"simulator_failed": 1}), transcript
+
+    monkeypatch.setattr(runner, "run_episode", failing)
+    args = ["--stub", "--raw-dir", str(tmp_path), "--task-ids", "demo-send-1", "--first-samples", "1"]
+    off = tmp_path / "off.jsonl"
+    runner.main(["--config", str(DEMO), "--out", str(off), *args])
+    runner.main(["--config", str(DEMO), "--out", str(off), *args])  # without the flag the failed row counts as done
+    assert [r.simulator_failed for r in rows(off)] == [1]
+    on = tmp_path / "on.jsonl"
+    flag = ["--config", str(DEMO), "--out", str(on), "--rerun-simulator-failures", *args]
+    runner.main(flag)
+    runner.main(flag)  # the one re-run, with the same sample index
+    assert [(r.sample_idx, r.simulator_failed) for r in rows(on)] == [(0, 1), (0, 1)]
+    capsys.readouterr()
+    runner.main(flag)  # failed twice: reported as missing, not run a third time
+    assert "MISSING demo-send-1 sample 0" in capsys.readouterr().out and len(rows(on)) == 2
+    monkeypatch.setattr(runner, "run_episode", real)
+    third = tmp_path / "ok.jsonl"
+    runner.main(["--config", str(DEMO), "--out", str(third), "--rerun-simulator-failures", *args])
+    runner.main(["--config", str(DEMO), "--out", str(third), "--rerun-simulator-failures", *args])
+    assert len(rows(third)) == 1  # a good row is never re-run
+
+
 @pytest.mark.skipif(not FOCAL_WINDOW_SCORER, reason="needs the focal-window scorer from PR #17")
 def test_runner_runs_a_load_three_config_from_its_bundle_file(tmp_path):
     demo = (ROOT / "tests/fixtures/demo_tasks.jsonl").read_text(encoding="utf-8")

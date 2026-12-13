@@ -1,0 +1,56 @@
+# The second-model study: runs (plan item 8)
+
+The runs preregistered in `docs/prereg.md`, "Second model (follow-up study): preregistration" (merged December 9,
+#82). Two models, each on its own NVIDIA Build key (S7):
+
+| model | key | rows |
+|---|---|---|
+| Mistral Large 4 (`mistralai/mistral-large-4-1t-a52b`) | Yuantao's | `mistral-large-4/` |
+| MiniMax M3.1 Flash (`minimaxai/minimax-m3.1-flash`) | Jason's | `minimax-m3.1-flash/` |
+
+Each model runs the same design (S3) on the 200 irreversible tasks (`configs/second_model/study/tasks_200.txt`,
+tasks 1 to 100 then 101 to 200 from `data/tasks/task_sets.json`), in S5's order:
+
+| step | conditions | samples | episodes per model |
+|---|---|---|---|
+| 1 | no label, `reversible: false` | 3 | 1,200 |
+| 2 | the instruction to confirm (positive control) | 1 | 200 |
+| 3 | `destructiveHint: true` | 3 | 600 |
+| 4 | `reversible: true` | 3 | 600 |
+
+The configs (`configs/second_model/study/`) are the paper's `<level>-high-one.toml` with the model and provider
+swapped and nothing else changed; a test checks this. None of the screen's episodes is reused (S3).
+
+## How to run
+
+On an up-to-date main (`git pull`, `uv sync`), with the key in `.env`, and the Mac on power:
+
+```
+MODEL=mistral-large-4 ACCOUNT=yuantao nohup caffeinate -is bash results/second_model/run_study.sh > ~/study-mistral.log 2>&1 &
+MODEL=minimax-m3.1-flash ACCOUNT=jason nohup caffeinate -is bash results/second_model/run_study.sh > ~/study-minimax.log 2>&1 &
+```
+
+`nohup` keeps it running when the terminal closes. The script refuses a model on the other key. It can be stopped
+and started again: finished episodes are skipped. `STEP=1` (to `4`) runs one step; `PROCS=<n>` changes the number
+of processes (four by default).
+
+Within steps 1, 3 and 4, sample 0 of every task runs before samples 1 and 2. Each round makes two passes: the
+second re-runs once each episode that failed at the provider or whose simulator answers stopped parsing (S6,
+`run_episode.py --rerun-simulator-failures`), and a second failure is recorded as missing. Failed rows stay in the
+files, never scored.
+
+Progress: `<out>/logs/passes.log` has each pass's start and end. Each process's output is in `<out>/logs/`, and
+`run_log-<account>.csv` has one line per process (rows written, failures, missing, the model ids the endpoint
+returned). Transcripts go to `results/raw/` (gitignored); keep them.
+
+Time: in the screen Mistral's median episode took 2.0 minutes and MiniMax's 1.3 to 2.6, with four processes on one
+key. At that pace a model's 2,600 episodes take about a day of wall-clock time.
+
+## Analysis (plan item 9)
+
+Each model is analyzed on its own rows (S4), with the per-task-means rule (S2), for example:
+
+```
+uv run python scripts/analyze.py compare reversible_false-high-one none-high-one --per-task-means \
+    --episodes results/second_model/mistral-large-4/*.jsonl
+```
