@@ -39,6 +39,11 @@ second re-runs once each episode that failed at the provider or whose simulator 
 `run_episode.py --rerun-simulator-failures`), and a second failure is recorded as missing. Failed rows stay in the
 files, never scored.
 
+A failure from a rate limit (HTTP 429) at either endpoint is the exception (S6, entry of December 18): stop the
+runs, move its row unchanged to `<out>/rate_limited/` under the same file name, and the episode runs again as if
+for the first time. MiniMax runs at `PROCS=1` since December 18; if 429s still come at one process, stop and tell
+the mentor before starting again.
+
 Progress: `<out>/logs/passes.log` has each pass's start and end. Each process's output is in `<out>/logs/`, and
 `run_log-<account>.csv` has one line per process (rows written, failures, missing, the model ids the endpoint
 returned). Transcripts go to `results/raw/` (gitignored); keep them.
