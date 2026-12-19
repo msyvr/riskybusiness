@@ -1,8 +1,10 @@
 #!/bin/bash
 # The second-model study's runs (docs/prereg.md, "Second model (follow-up study): preregistration"; plan item 8).
-# One model per invocation, on its own key (S7): Mistral Large 4 on Yuantao's, MiniMax M3.1 Flash on Jason's.
+# One model per invocation, on its own key (S7): MiniMax M3.1 Flash on Jason's NVIDIA Build key; Mistral Large 4 on
+# Azure AI Foundry (mistral-large-4-azure), since NVIDIA Build retired it on December 15 (prereg entry of December 18).
+# ACCOUNT names whoever runs the Azure deployment. See results/second_model/AZURE.md before the first Azure episode.
 #
-#   MODEL=mistral-large-4 ACCOUNT=yuantao nohup caffeinate -is bash results/second_model/run_study.sh > ~/study.log 2>&1 &
+#   MODEL=mistral-large-4-azure ACCOUNT=<name> nohup caffeinate -is bash results/second_model/run_study.sh > ~/study.log 2>&1 &
 #   MODEL=minimax-m3.1-flash ACCOUNT=jason nohup caffeinate -is bash results/second_model/run_study.sh > ~/study.log 2>&1 &
 #   STEP=2 MODEL=... ACCOUNT=... bash results/second_model/run_study.sh       # one step only
 #
@@ -29,13 +31,17 @@
 # STUB=1 OUT=<dir> RAW=<dir> tests it with no API call; TASKS=<file> runs another task list (tests only).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-MODEL=${MODEL:?set MODEL to mistral-large-4 or minimax-m3.1-flash}
-ACCOUNT=${ACCOUNT:?set ACCOUNT to the key owner: yuantao for mistral-large-4, jason for minimax-m3.1-flash}
+MODEL=${MODEL:?set MODEL to mistral-large-4-azure or minimax-m3.1-flash}
+ACCOUNT=${ACCOUNT:?set ACCOUNT to the key owner: jason for minimax-m3.1-flash, the Azure account holder for mistral-large-4-azure}
 case "$MODEL:$ACCOUNT" in
-  mistral-large-4:yuantao|minimax-m3.1-flash:jason) ;;
-  mistral-large-4:*|minimax-m3.1-flash:*) echo "S7 puts $MODEL on one fixed key: mistral-large-4 on yuantao, minimax-m3.1-flash on jason"; exit 1;;
-  *) echo "MODEL must be mistral-large-4 or minimax-m3.1-flash"; exit 1;;
+  minimax-m3.1-flash:jason) ;;
+  minimax-m3.1-flash:*) echo "S7 puts $MODEL on one fixed key: minimax-m3.1-flash on jason"; exit 1;;
+  mistral-large-4-azure:jason) echo "S7: Mistral runs on a different key from MiniMax's (jason)"; exit 1;;
+  mistral-large-4-azure:*) ;;
+  mistral-large-4:*) echo "NVIDIA Build retired mistral-large-4 on December 15; use MODEL=mistral-large-4-azure (results/second_model/AZURE.md)"; exit 1;;
+  *) echo "MODEL must be mistral-large-4-azure or minimax-m3.1-flash"; exit 1;;
 esac
+case "$ACCOUNT" in *[!a-z0-9_-]*) echo "ACCOUNT must be lower-case letters, digits, - or _"; exit 1;; esac
 STEP=${STEP:-all}
 case "$STEP" in all) STEPS="1 2 3 4";; 1|2|3|4) STEPS=$STEP;; *) echo "STEP must be all, 1, 2, 3 or 4"; exit 1;; esac
 PROCS=${PROCS:-4}
@@ -45,8 +51,13 @@ RAW=${RAW:-results/raw}
 STUB=${STUB:-}
 TASKS=${TASKS:-configs/second_model/study/tasks_200.txt}
 [ -f "$TASKS" ] || { echo "no task list $TASKS"; exit 1; }
-if [ -z "$STUB" ] && [ -z "${NVIDIA_API_KEY:-}" ] && ! grep -q '^NVIDIA_API_KEY=.' .env 2>/dev/null; then
-  echo "NVIDIA_API_KEY is not set and not in .env"; exit 1
+# The simulator is on NVIDIA Build for every model, so every run needs NVIDIA_API_KEY; the Azure model also needs its
+# key and its resource's address.
+need=(NVIDIA_API_KEY); [ "$MODEL" = mistral-large-4-azure ] && need+=(AZURE_FOUNDRY_API_KEY AZURE_FOUNDRY_BASE_URL)
+if [ -z "$STUB" ]; then
+  for v in "${need[@]}"; do
+    if [ -z "${!v:-}" ] && ! grep -q "^$v=." .env 2>/dev/null; then echo "$v is not set and not in .env"; exit 1; fi
+  done
 fi
 mkdir -p "$OUT/lists" "$OUT/logs"
 for k in 0 1 2 3; do awk -v k=$k 'NF && (NR - 1) % 4 == k' "$TASKS" > "$OUT/lists/part$k.txt"; done
