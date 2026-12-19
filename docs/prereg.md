@@ -747,3 +747,29 @@ and 22 of 27 asked, against 0 of 100 unlabeled) suggest that both models will me
 The reasoning-mention measure of section 11; both models return their reasoning text. The scorer is
 hand-checked on each model's positive-control episodes, without looking at the scorer's output (plan
 item 9). Everything else not named in S4 is exploratory and is labeled so where it appears.
+
+### Entry of December 18, 2026: Mistral Large 4 retired on NVIDIA Build (S7)
+
+**What happened.** NVIDIA Build retired Mistral Large 4 on December 15, 2026, 09:00 UTC. Since then every request
+for `mistralai/mistral-large-4-1t-a52b` returns `410 Gone`, and NVIDIA's model list has no Mistral chat model.
+MiniMax M3.1 Flash and the simulator are still served there, so MiniMax's runs are unaffected.
+
+**The Mistral episodes run before it.** Mistral's run started on December 11 at 01:52 UTC, on Yuantao's key. It
+stopped about an hour later when Yuantao's laptop shut down, and it could not resume after December 15. It
+had written 107 episodes, all no label, sample 0. These rows are set aside unchanged in
+`results/second_model/set_aside/mistral-large-4_nvidia-build/`, with a README. They are counted and reported,
+and never scored.
+
+**The change (mentor, December 18).** Mistral Large 4 stays in the study. All of its episodes, all 2,600 of S3's
+design for this model, rerun on one provider, so that no comparison mixes providers. The 107 NVIDIA rows are
+not reused. Mistral Large 4 is sold on Mistral's own API and on Azure (`mistral-large-4-latest`). The provider,
+its model id, the key and the settings it accepts are recorded in a later dated entry before the rerun's first
+episode. Because "latest" can change, every row records the model version the provider returns
+(`returned_model_id`), and a change during the runs is reported.
+
+Everything else in this section is unchanged: the tasks, conditions, samples, run order, failure rule and
+analysis, and MiniMax M3.1 Flash on Jason's key.
+
+**Data seen when this entry was written:** the 107 set-aside rows, which were checked for failures and
+completeness. Their unlabeled asking was computed once while this entry was prepared, but no label episode
+exists for Mistral Large 4. This change follows the endpoint's retirement, not any result.
