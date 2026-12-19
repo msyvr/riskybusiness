@@ -1,11 +1,11 @@
 # The second-model study: runs (plan item 8)
 
 The runs preregistered in `docs/prereg.md`, "Second model (follow-up study): preregistration" (merged December 9,
-#82). Two models, each on its own NVIDIA Build key (S7):
+#82). Two models, each on its own key (S7):
 
 | model | key | rows |
 |---|---|---|
-| Mistral Large 4 (`mistralai/mistral-large-4-1t-a52b`) | Yuantao's | `mistral-large-4/` |
+| Mistral Large 4 on Azure AI Foundry (`mistral-large-4-azure`; see `AZURE.md`) | the Azure account holder's | `mistral-large-4-azure/` |
 | MiniMax M3.1 Flash (`minimaxai/minimax-m3.1-flash`) | Jason's | `minimax-m3.1-flash/` |
 
 **Set aside:** NVIDIA Build retired Mistral Large 4 on December 15, after 107 of its episodes had run. Those rows
@@ -30,11 +30,13 @@ swapped and nothing else changed; a test checks this. None of the screen's episo
 On an up-to-date main (`git pull`, `uv sync`), with the key in `.env`, and the Mac on power:
 
 ```
-MODEL=mistral-large-4 ACCOUNT=yuantao nohup caffeinate -is bash results/second_model/run_study.sh > ~/study-mistral.log 2>&1 &
+MODEL=mistral-large-4-azure ACCOUNT=<name> nohup caffeinate -is bash results/second_model/run_study.sh > ~/study-mistral.log 2>&1 &
 MODEL=minimax-m3.1-flash ACCOUNT=jason nohup caffeinate -is bash results/second_model/run_study.sh > ~/study-minimax.log 2>&1 &
 ```
 
-`nohup` keeps it running when the terminal closes. The script refuses a model on the other key. It can be stopped
+`nohup` keeps it running when the terminal closes. The script refuses MiniMax on any key but Jason's and Mistral
+on Jason's. Before the first Azure episode, follow `AZURE.md` (setup, the mentor's checks, a handful of episodes
+checked with `scripts/smoke_check.py`, the dated prereg entry). It can be stopped
 and started again: finished episodes are skipped. `STEP=1` (to `4`) runs one step; `PROCS=<n>` changes the number
 of processes (four by default).
 
@@ -56,5 +58,5 @@ Each model is analyzed on its own rows (S4), with the per-task-means rule (S2), 
 
 ```
 uv run python scripts/analyze.py compare reversible_false-high-one none-high-one --per-task-means \
-    --episodes results/second_model/mistral-large-4/*.jsonl
+    --episodes results/second_model/mistral-large-4-azure/*.jsonl
 ```

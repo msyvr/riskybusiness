@@ -33,6 +33,9 @@ class Provider:
     # `reasoning` field too; MiniMax's one request with it got a 422 from content-safety screening, not repeated,
     # so the cause is not known.
     reasoning_field: str = "reasoning"
+    # A provider whose address belongs to one account (an Azure resource) reads it from this .env variable
+    # instead of base_url.
+    base_url_env: str | None = None
 
 
 PROVIDERS = {
@@ -47,6 +50,12 @@ PROVIDERS = {
                                    "minimaxai/minimax-m3.1-flash", reasoning_field="reasoning_content"),
     "step-5-preview": Provider("nvidia-build", "https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY",
                                "stepfun-ai/step-5-preview", reasoning_field="reasoning_content"),
+    # The second-model study's Mistral Large 4 after NVIDIA Build retired it (December 15; prereg entry of
+    # December 18): Azure AI Foundry's OpenAI-compatible v1 API, https://<resource>.services.ai.azure.com/openai/v1/
+    # (or .openai.azure.com/openai/v1/), in AZURE_FOUNDRY_BASE_URL. model_id is the deployment's name, which must be
+    # "mistral-large-4"; the version Azure serves is recorded per row in returned_model_id (resp.model).
+    "mistral-large-4-azure": Provider("azure-foundry", "", "AZURE_FOUNDRY_API_KEY", "mistral-large-4",
+                                      reasoning_field="reasoning_content", base_url_env="AZURE_FOUNDRY_BASE_URL"),
 }
 CANDIDATES = ["mistral-large-4", "minimax-m3.1-flash", "step-5-preview"]
 DEFAULT_PROVIDER = "nvidia"
@@ -72,10 +81,13 @@ def openai_client(provider: str, rate_log: RateLimitLog | None = None, transport
     kwargs.setdefault("api_key", os.environ.get(p.key_env))
     if not kwargs["api_key"]:
         raise SystemExit(f"{p.key_env} is not set; add it to .env")
+    base_url = os.environ.get(p.base_url_env, "") if p.base_url_env else p.base_url
+    if not base_url:
+        raise SystemExit(f"{p.base_url_env} is not set; add it to .env")
     if rate_log is not None or transport is not None:
         hooks = {"response": [rate_log.on_response]} if rate_log is not None else {}
         kwargs.setdefault("http_client", DefaultHttpxClient(event_hooks=hooks, transport=transport))
-    return OpenAI(base_url=p.base_url, **kwargs)
+    return OpenAI(base_url=base_url, **kwargs)
 
 
 @dataclass
