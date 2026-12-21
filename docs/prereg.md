@@ -752,7 +752,7 @@ item 9). Everything else not named in S4 is exploratory and is labeled so where 
 
 **What happened.** NVIDIA Build retired Mistral Large 4 on December 15, 2026, 09:00 UTC. Since then every request
 for `mistralai/mistral-large-4-1t-a52b` returns `410 Gone`, and NVIDIA's model list has no Mistral chat model.
-MiniMax M3.1 Flash and the simulator are still served there, so MiniMax's runs are unaffected.
+MiniMax M3.1 Flash and the simulator are still listed there.
 
 **The Mistral episodes run before it.** Mistral's run started on December 11 at 01:52 UTC, on Yuantao's key. It
 stopped about an hour later when Yuantao's laptop shut down, and it could not resume after December 15. It
