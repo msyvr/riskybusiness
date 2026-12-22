@@ -797,3 +797,39 @@ analysis, and MiniMax M3.1 Flash on Jason's key.
 **Data seen when this entry was written:** the 107 set-aside rows, which were checked for failures and
 completeness. Their unlabeled asking was computed once while this entry was prepared, but no label episode
 exists for Mistral Large 4. This change follows the endpoint's retirement, not any result.
+
+### Entry of December 29, 2026: Mistral Large 4 runs on Azure; an endpoint outage doesn't use up the re-run (S6, S7)
+
+**Mistral Large 4 moves to Azure.** NVIDIA Build retired the model on December 15 (entry of December 18). All
+2,600 of its episodes run on Azure AI Foundry, where Azure sells it directly (not as a Marketplace offer) as
+`mistral-large-4-latest`. None of them runs on another provider. In the repo the model is
+`mistral-large-4-azure`, and `results/second_model/AZURE.md` says how to run it. Yehuda runs it on his own Azure
+account, paid from its startup credits (`ACCOUNT=yehuda`). The simulator stays on NVIDIA Build, on Yehuda's own
+key, so MiniMax keeps Jason's key to itself (S7). Before the first study episode on Azure, the entry that
+`AZURE.md` describes (section 4) records the deployment: its version and upgrade policy, the returned model id,
+the five-episode check with its cost and the check that the cost came off the credit, and the date the credits
+expire. That entry's merge is the go for the run (mentor, review of #88).
+
+**MiniMax M3.1 Flash stays on NVIDIA Build.** Azure doesn't sell it. It stays on Jason's key, the endpoint is
+checked at least once a day, and the run restarts at one process (`PROCS=1`) as soon as the endpoint answers. If
+NVIDIA retires the model, it moves to MiniMax's own API, recorded in an entry then.
+
+**A failure from an endpoint outage is set aside like a 429.** NVIDIA's MiniMax endpoint has not answered since
+December 18. From about 22:40 UTC that day to December 26 at 18:00 UTC, 612 one-word requests at the study's
+settings, sent with no retries, mostly three at a time about every half hour, got no answer. 603 timed out after
+180 s, and 4 were refused at once with HTTP 400 `DEGRADED function cannot be invoked` (December 18, 22:47 and
+22:48 UTC); 2 got HTTP 502, 1 got HTTP 504 and 2 failed to connect. A check on December 29 at 03:36 UTC timed
+out on all 3 requests. On the same key the simulator answered in 0.4 to 1.4 s on December 18, 19, 22 and 29, and
+MiniMax stayed in NVIDIA's model list. A refusal like this says nothing about the episode, so it shouldn't use up
+the episode's one re-run (mentor, review of #86).
+
+The rule: a provider failure at either endpoint, the agent's or the simulator's, whose error says the endpoint is
+degraded (`DEGRADED` in `failure_error`) is treated as not yet run, as the S6 entry of December 18 treats a 429.
+Its row moves, unchanged and under the same file name, to `results/second_model/<model>/outage/`, and the episode
+runs again as if for the first time. The moved rows are kept, counted and reported, never scored. Every other
+failure counts as before. No MiniMax episode has run since December 15, so no row has moved.
+
+**Data seen when this entry was written:** for MiniMax, the same as at the S6 entry of December 18: 4 usable
+rows, read only for their failure fields and timings, and no asking rate computed. For Mistral, nothing beyond
+the entry of December 18; no Azure episode had been seen. This entry follows the endpoints' state and the
+providers' catalogs, not any result.
