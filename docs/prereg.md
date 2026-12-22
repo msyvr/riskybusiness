@@ -668,6 +668,30 @@ In the screen, 3 of MiniMax's 30 instruction episodes failed twice on rate limit
 (`results/screen/README.md`). MiniMax therefore runs on its own key (S7). A task that is missing a
 sample stays in a comparison on its remaining scorable samples (S2).
 
+#### December 18, 2026: a rate limit (HTTP 429) doesn't use up the re-run
+
+**What changed.** A provider failure caused by a rate limit (HTTP 429) at either endpoint, the
+agent's or the simulator's, is treated as not yet run. Its row moves, unchanged and under the same
+file name, to `results/second_model/<model>/rate_limited/`, and the episode runs again as if for the
+first time. The moved rows are kept, counted and reported, never scored. Every other failure counts
+as before.
+
+The first such rows are MiniMax's. On December 15 at 01:04 UTC step 1 started on Jason's key with the
+script's four processes and was stopped after about four minutes. 42 of the first 46 episodes (no
+label, sample 0) failed at the agent endpoint with `RateLimitError: Error code: 429`; they are in
+`results/second_model/minimax-m3.1-flash/rate_limited/`. The other 4 have usable rows and stay where
+they are. MiniMax restarts at one process (`PROCS=1`); if 429s still come at one process, the runs
+stop and the mentor decides before they start again.
+
+**Why.** A 429 means the key's request limit was hit, which says nothing about the episode, so it
+should not use up the episode's one re-run. The mentor decided this on Slack, in reply to Jason's
+report of the 42 failures, by the same reasoning as the November 5 entry's for failures during
+NVIDIA's slowdown.
+
+**Data seen:** recorded before any of this study's results were looked at. MiniMax's 46 rows were
+read only for their failure fields and timings, and no MiniMax asking rate has been computed. No
+row of this study is in the repo apart from the 42 set-aside rows.
+
 ### S7. The models, the sample check, keys and seeds (completed December 8, 2026)
 
 **The models.** Mistral Large 4 and MiniMax M3.1 Flash, both on the full design of S3 (mentor,
