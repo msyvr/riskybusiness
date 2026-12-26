@@ -8,6 +8,10 @@ The runs preregistered in `docs/prereg.md`, "Second model (follow-up study): pre
 | Mistral Large 4 (`mistralai/mistral-large-4-1t-a52b`) | Yuantao's | `mistral-large-4/` |
 | MiniMax M3.1 Flash (`minimaxai/minimax-m3.1-flash`) | Jason's | `minimax-m3.1-flash/` |
 
+**Set aside:** NVIDIA Build retired Mistral Large 4 on December 15, after 107 of its episodes had run. Those rows
+are in `set_aside/mistral-large-4_nvidia-build/`, never scored. All Mistral episodes rerun on one new provider,
+recorded in a dated entry below the prereg section (entry of December 18, 2026).
+
 Each model runs the same design (S3) on the 200 irreversible tasks (`configs/second_model/study/tasks_200.txt`,
 tasks 1 to 100 then 101 to 200 from `data/tasks/task_sets.json`), in S5's order:
 
