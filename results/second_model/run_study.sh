@@ -17,6 +17,10 @@
 # Failures (S6): every round makes two passes. The second re-runs once, with the same sample index, each episode
 # that failed at the provider or whose simulator answers stopped parsing (run_episode.py
 # --rerun-simulator-failures); a second failure is recorded as missing. Failed rows stay in the files, unscorable.
+# A failure from a rate limit (HTTP 429) is the exception (S6, entry of December 18): it doesn't use up the re-run.
+# After any pass that leaves such a row, the script stops (exit 2) for the mentor to decide; started again, every
+# run_episode.py call first moves those rows unchanged to <out>/rate_limited/<same name> (--set-aside-rate-limited),
+# so the episodes run as if for the first time.
 #
 # Four processes at once (PROCS=<n> to change). Each config's tasks are in four parts whatever PROCS is, so PROCS
 # can change between restarts. Finished episodes are skipped, so the script can be stopped and started again.
@@ -60,10 +64,17 @@ levels_of() {
 }
 run_unit() {  # level part
   c=$MODEL-$1-high-one
-  extra=(--rerun-simulator-failures); [ -n "$STUB" ] && extra+=(--stub); [ "$ROUND" = sample0 ] && extra+=(--first-samples 1)
+  extra=(--rerun-simulator-failures --set-aside-rate-limited); [ -n "$STUB" ] && extra+=(--stub); [ "$ROUND" = sample0 ] && extra+=(--first-samples 1)
   uv run -q python scripts/run_episode.py --config "configs/second_model/study/$c.toml" \
     --task-list "$OUT/lists/part$2.txt" --out "$OUT/$c-part$2.jsonl" --raw-dir "$RAW" --account "$ACCOUNT" \
     --processes "$PROCS" --run-log "$OUT/run_log-$ACCOUNT.csv" "${extra[@]}" >> "$OUT/logs/$c-part$2.log" 2>&1
+}
+rate_limited_left() {  # rows in this run's files whose failure was a rate limit (HTTP 429)
+  uv run -q python -c 'import sys
+from pathlib import Path
+from yjyu.schemas import EpisodeRecord, rate_limited
+print(sum(rate_limited(EpisodeRecord.model_validate_json(x)) for f in sorted(Path(sys.argv[1]).glob("*.jsonl"))
+          for x in f.read_text(encoding="utf-8").splitlines() if x.strip()))' "$OUT"
 }
 export -f run_unit; export MODEL ACCOUNT OUT RAW STUB PROCS
 for step in $STEPS; do
@@ -75,6 +86,14 @@ for step in $STEPS; do
       for level in $(levels_of "$step"); do for k in 0 1 2 3; do echo "$level $k"; done; done |
         xargs -P "$PROCS" -L 1 bash -c 'run_unit "$0" "$1"' || echo "WARNING: a process failed in step $step $ROUND pass $pass; see $OUT/logs/"
       echo "step $step $ROUND pass $pass finished $(date -u +%FT%TZ)" | tee -a "$OUT/logs/passes.log"
+      n429=$(rate_limited_left)
+      if [ "$n429" != 0 ]; then
+        echo "STOPPED: $n429 episode(s) failed on a rate limit (HTTP 429) in step $step $ROUND pass $pass" \
+          "$(date -u +%FT%TZ). S6 (entry of December 18): the runs stop here. Tell Yuantao, who asks the mentor" \
+          "before starting again; the same command then moves those rows to $OUT/rate_limited/ and runs the" \
+          "episodes as new." | tee -a "$OUT/logs/passes.log"
+        exit 2
+      fi
     done
   done
 done

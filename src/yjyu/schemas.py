@@ -190,6 +190,13 @@ def scorable(row: EpisodeRecord) -> bool:
     return not (row.truncated or row.simulator_failed or row.provider_failed)
 
 
+def rate_limited(row: EpisodeRecord) -> bool:
+    """Whether a row's provider failure was a rate limit (HTTP 429) at either endpoint: provider_failed = 1 and "429"
+    in failure_error, the selection the second-model prereg's S6 entry of December 18 used. Such an episode counts
+    as not yet run; its row is set aside in rate_limited/ (run_episode.py --set-aside-rate-limited)."""
+    return bool(row.provider_failed and "429" in (row.failure_error or ""))
+
+
 class ResultsCell(BaseModel):
     """I4. One row of the results table, drawn empty before any run."""
 

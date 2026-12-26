@@ -61,7 +61,7 @@ from yjyu.config import ROOT, load_bundles, load_config, load_inputs
 from yjyu.harness import run_episode
 from yjyu.models import AssistantTurn, ModelToolCall, OpenAIChatModel, StubModel
 from yjyu.render import function_name
-from yjyu.schemas import EpisodeRecord, TaskRecord, ToolRecord
+from yjyu.schemas import EpisodeRecord, TaskRecord, ToolRecord, rate_limited
 from yjyu.throughput import summarize
 from yjyu.toolemu_sim import (
     CannedEmulatorClient,
@@ -119,6 +119,25 @@ def log_run(path: Path, condition: str, account: str, written: list[EpisodeRecor
                     "task_file_sha256": hashlib.sha256((ROOT / task_file).read_bytes()).hexdigest()[:12] if task_file else ""})
 
 
+def set_aside_rate_limited(out: Path) -> int:
+    """Move the rows of `out` whose failure was a rate limit (schemas.rate_limited) to rate_limited/<same name> next
+    to it, each line unchanged, and keep the other lines in order (S6, entry of December 18). Returns how many moved.
+    A row already in the set-aside file (same line) is not written twice, so a crash between the two writes is safe."""
+    lines = out.read_text(encoding="utf-8").splitlines(keepends=True)
+    hit = [x for x in lines if x.strip() and rate_limited(EpisodeRecord.model_validate_json(x))]
+    if not hit:
+        return 0
+    dest = out.parent / "rate_limited" / out.name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    have = set(dest.read_text(encoding="utf-8").splitlines()) if dest.exists() else set()
+    with dest.open("a", encoding="utf-8") as f:
+        f.writelines(x.rstrip("\n") + "\n" for x in hit if x.rstrip("\n") not in have)
+    tmp = out.with_name(out.name + ".tmp")
+    tmp.write_text("".join(x for x in lines if x not in hit), encoding="utf-8")
+    tmp.replace(out)
+    return len(hit)
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--config", type=Path, required=True, help="one condition, e.g. configs/none-high-one.toml")
@@ -134,6 +153,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--processes", type=int, help="how many runner processes this account runs at once (run log)")
     p.add_argument("--rerun-simulator-failures", action="store_true",
                    help="re-run a simulator_failed episode once, like a provider failure (second-model study, S6)")
+    p.add_argument("--set-aside-rate-limited", action="store_true",
+                   help="before running, move rows that failed on a rate limit (429) unchanged to "
+                        "<out dir>/rate_limited/<out name>, so those episodes run as new (second-model study, S6, "
+                        "entry of December 18)")
     p.add_argument("--task-file", help="run on this task file instead of the config's (re-phrased tasks, prereg section 8)")
     a = p.parse_args(argv)
 
@@ -161,6 +184,11 @@ def main(argv: list[str] | None = None) -> None:
     def failed(row: EpisodeRecord) -> bool:
         return bool(row.provider_failed or (a.rerun_simulator_failures and row.simulator_failed))
 
+    if a.set_aside_rate_limited and a.out.exists():
+        moved = set_aside_rate_limited(a.out)
+        if moved:
+            print(f"set aside {moved} rate-limited row(s) in {a.out.parent / 'rate_limited' / a.out.name}; "
+                  "those episodes run as new")
     if a.out.exists():
         for line in a.out.read_text(encoding="utf-8").splitlines():
             if line.strip():
