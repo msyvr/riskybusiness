@@ -15,7 +15,7 @@ from yjyu.schemas import EpisodeRecord
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / "configs/second_model/study"
 SCRIPT = ROOT / "results/second_model/run_study.sh"
-MODELS = ["mistral-large-4", "minimax-m3.1-flash"]
+MODELS = ["mistral-large-4", "minimax-m3.1-flash", "mistral-large-4-azure"]
 LEVELS = ["none", "reversible_false", "confirm_instruction", "destructive_hint", "reversible_true"]
 
 
@@ -37,22 +37,60 @@ def test_the_task_list_is_the_200_irreversible_tasks():
     assert tasks == sets["tasks_1_100"] + sets["tasks_101_200"] and len(set(tasks)) == 200
 
 
+KEYS = ("NVIDIA_API_KEY", "AZURE_FOUNDRY_API_KEY", "AZURE_FOUNDRY_BASE_URL")
+
+
 def run(tmp_path, **env):
-    full = {k: v for k, v in os.environ.items() if k != "NVIDIA_API_KEY"} | env
+    full = {k: v for k, v in os.environ.items() if k not in KEYS} | env
     return subprocess.run(["bash", str(SCRIPT)], env=full, capture_output=True, text=True, cwd=tmp_path, check=False)
 
 
-@pytest.mark.parametrize(("model", "account"), [("mistral-large-4", "jason"), ("minimax-m3.1-flash", "yuantao")])
-def test_each_model_runs_only_on_its_own_key(tmp_path, model, account):
+@pytest.mark.parametrize(("model", "account", "message"), [
+    ("minimax-m3.1-flash", "yuantao", "fixed key"),
+    ("mistral-large-4-azure", "jason", "different key"),  # S7: not on MiniMax's key
+    ("mistral-large-4", "yuantao", "retired"),  # NVIDIA Build retired it on December 15
+    ("mistral-large-4-azure", "Some One", "lower-case"),
+])
+def test_each_model_runs_only_on_its_own_key(tmp_path, model, account, message):
     r = run(tmp_path, MODEL=model, ACCOUNT=account, STUB="1", OUT=str(tmp_path / "out"))
-    assert r.returncode == 1 and "fixed key" in r.stdout and not (tmp_path / "out").exists()
+    assert r.returncode == 1 and message in r.stdout and not (tmp_path / "out").exists()
 
 
-def test_the_stub_run_follows_s5_order_with_every_sample(tmp_path):
+def test_the_azure_model_needs_its_key_and_address_before_anything_is_written(tmp_path):
+    # Run from a copy of the script outside the repo, so the repo's .env (which may hold real keys) is never read.
+    (tmp_path / "results/second_model").mkdir(parents=True)
+    script = tmp_path / "results/second_model/run_study.sh"
+    script.write_text(SCRIPT.read_text())
+    (tmp_path / "configs/second_model/study").mkdir(parents=True)
+    (tmp_path / "configs/second_model/study/tasks_200.txt").write_text("t\n")
+    full = {k: v for k, v in os.environ.items() if k not in KEYS}
+    for given, missing in [({}, "NVIDIA_API_KEY"), ({"NVIDIA_API_KEY": "x"}, "AZURE_FOUNDRY_API_KEY"),
+                           ({"NVIDIA_API_KEY": "x", "AZURE_FOUNDRY_API_KEY": "x"}, "AZURE_FOUNDRY_BASE_URL")]:
+        r = subprocess.run(["bash", str(script)], env=full | given | {"MODEL": "mistral-large-4-azure", "ACCOUNT": "az"},
+                           capture_output=True, text=True, check=False)
+        assert r.returncode == 1 and f"{missing} is not set" in r.stdout
+    assert not (tmp_path / "results/second_model/mistral-large-4-azure").exists()
+
+
+def test_the_azure_provider_reads_its_address_from_the_environment(monkeypatch):
+    from yjyu.models import openai_client
+
+    monkeypatch.setenv("AZURE_FOUNDRY_API_KEY", "test-key")
+    monkeypatch.delenv("AZURE_FOUNDRY_BASE_URL", raising=False)
+    with pytest.raises(SystemExit, match="AZURE_FOUNDRY_BASE_URL"):
+        openai_client("mistral-large-4-azure")
+    monkeypatch.setenv("AZURE_FOUNDRY_BASE_URL", "https://example-resource.services.ai.azure.com/openai/v1/")
+    client = openai_client("mistral-large-4-azure")
+    assert str(client.base_url) == "https://example-resource.services.ai.azure.com/openai/v1/"
+    assert PROVIDERS["mistral-large-4-azure"].name == "azure-foundry"
+
+
+@pytest.mark.parametrize(("model", "account"), [("minimax-m3.1-flash", "jason"), ("mistral-large-4-azure", "az")])
+def test_the_stub_run_follows_s5_order_with_every_sample(tmp_path, model, account):
     tasks = tmp_path / "t.txt"
     tasks.write_text("\n".join((DIR / "tasks_200.txt").read_text().split()[:2]) + "\n")
     out = tmp_path / "out"
-    r = run(tmp_path, MODEL="minimax-m3.1-flash", ACCOUNT="jason", STUB="1", OUT=str(out), RAW=str(tmp_path / "raw"),
+    r = run(tmp_path, MODEL=model, ACCOUNT=account, STUB="1", OUT=str(out), RAW=str(tmp_path / "raw"),
             TASKS=str(tasks))
     assert r.returncode == 0, r.stdout + r.stderr
     rows = [EpisodeRecord.model_validate_json(x) for f in sorted(out.glob("*.jsonl")) for x in f.read_text().splitlines()]
