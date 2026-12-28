@@ -45,10 +45,14 @@ second re-runs once each episode that failed at the provider or whose simulator 
 `run_episode.py --rerun-simulator-failures`), and a second failure is recorded as missing. Failed rows stay in the
 files, never scored.
 
-A failure from a rate limit (HTTP 429) at either endpoint is the exception (S6, entry of December 18): stop the
-runs, move its row unchanged to `<out>/rate_limited/` under the same file name, and the episode runs again as if
-for the first time. MiniMax runs at `PROCS=1` since December 18; if 429s still come at one process, stop and tell
-the mentor before starting again.
+A failure from a rate limit (HTTP 429) at either endpoint is the exception (S6, entry of December 18): its row moves
+unchanged to `<out>/rate_limited/` under the same file name, and the episode runs again as if for the first time.
+Every `run_episode.py` call in the script does the move before it runs anything (`--set-aside-rate-limited`). When
+the script stops, with "STOPPED" (exit 2), depends on the model:
+- **MiniMax** stops after any pass that leaves a 429 row. It runs at `PROCS=1` since December 18; if 429s still come
+  at one process, tell the mentor before starting again.
+- **Mistral on Azure** keeps going: a round's second pass runs the first pass's 429s as new. It stops only if some
+  are left after the second pass; start again with a lower `PROCS` and tell Yuantao.
 
 Progress: `<out>/logs/passes.log` has each pass's start and end. Each process's output is in `<out>/logs/`, and
 `run_log-<account>.csv` has one line per process (rows written, failures, missing, the model ids the endpoint

@@ -125,11 +125,16 @@ lost that way.
 
 - Progress: `results/second_model/mistral-large-4-azure/logs/passes.log`.
 - To stop: `pkill -f run_study.sh; pkill -f run_episode.py`.
+- Rate limits (HTTP 429): the script sets those rows aside in `rate_limited/` and runs the episodes as new, so you
+  don't need to do anything. If it prints "STOPPED" (exit 2), some were left after a round's second pass: start it
+  again with a lower `PROCS` (`PROCS=2` before `bash`) and tell Yuantao.
+- When it prints "done", run the same command once more. It skips everything finished, and runs any episode still
+  owed its one re-run (one that hit a 429 and then failed for another reason).
 - Check Cost Management once a day. If the $50 alert fires, stop and tell Monica.
 
 ## 6. Afterwards
 
-Send Yuantao the folder `results/second_model/mistral-large-4-azure/`: the row files, `run_log-yehuda.csv` and
-`lists/`. The `logs/` folder isn't committed but is useful. Also send the transcripts: the files in `results/raw/`
+Send Yuantao the folder `results/second_model/mistral-large-4-azure/`: the row files, `run_log-yehuda.csv`,
+`lists/` and, if there is one, `rate_limited/`. The `logs/` folder isn't committed but is useful. Also send the transcripts: the files in `results/raw/`
 written during the run, which are gitignored. Yuantao commits the rows in a PR. Then delete the deployment, or set
 its quota to zero, so nothing more is billed.
