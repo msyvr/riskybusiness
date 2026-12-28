@@ -3,6 +3,7 @@ schemas.rate_limited, run_episode.py --set-aside-rate-limited, and run_study.sh 
 
 import importlib.util
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -85,10 +86,10 @@ def test_a_row_already_set_aside_is_not_written_twice(tmp_path):
     assert len(out.read_text(encoding="utf-8").splitlines()) == 1
 
 
-def run_study(tmp_path, out, tasks):
+def run_study(tmp_path, out, tasks, model="minimax-m3.1-flash", account="jason", **extra):
     env = {k: v for k, v in os.environ.items() if k not in ("NVIDIA_API_KEY",)}
-    env |= {"MODEL": "minimax-m3.1-flash", "ACCOUNT": "jason", "STUB": "1", "STEP": "2", "OUT": str(out),
-            "RAW": str(tmp_path / "raw"), "TASKS": str(tasks)}
+    env |= {"MODEL": model, "ACCOUNT": account, "STUB": "1", "STEP": "2", "OUT": str(out),
+            "RAW": str(tmp_path / "raw"), "TASKS": str(tasks)} | extra
     return subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True, cwd=tmp_path, check=False)
 
 
@@ -110,3 +111,32 @@ def test_the_run_script_moves_429_rows_first_and_stops_after_a_pass_that_leaves_
     assert r.returncode == 2 and "STOPPED: 1 episode(s) failed on a rate limit" in r.stdout
     log = (out / "logs/passes.log").read_text().splitlines()
     assert log[-2].startswith("step 2 sample0 pass 1 finished") and log[-1].startswith("STOPPED")  # no pass 2
+
+
+def test_on_azure_the_second_pass_runs_429s_as_new_and_only_leftovers_stop_the_script(tmp_path):
+    tasks, out, bin_dir = tmp_path / "t.txt", tmp_path / "out", tmp_path / "bin"
+    tasks.write_text((ROOT / "configs/second_model/study/tasks_200.txt").read_text().split()[0] + "\n")
+    unit = out / "mistral-large-4-azure-confirm_instruction-high-one-part0.jsonl"
+    # A uv that turns the first row written into a 429 failure, once: the first pass hits the limit, the second doesn't.
+    bin_dir.mkdir()
+    (bin_dir / "uv").write_text(f"""#!/bin/bash
+"{shutil.which("uv")}" "$@"; code=$?
+if [[ "$*" == *run_episode.py*part0* ]] && mkdir "{tmp_path}/hit" 2>/dev/null; then
+  sed -i.bak -e 's/"provider_failed":0/"provider_failed":1/' \\
+    -e 's/"failure_error":null/"failure_error":"RateLimitError: Error code: 429"/' "{unit}"
+fi
+exit $code
+""")
+    (bin_dir / "uv").chmod(0o755)
+    azure = {"model": "mistral-large-4-azure", "account": "yehuda"}
+    r = run_study(tmp_path, out, tasks, **azure, PATH=f"{bin_dir}:{os.environ['PATH']}")
+    assert r.returncode == 0 and "pass 2 sets their rows aside" in r.stdout, r.stdout + r.stderr
+    assert [rate_limited(x) for x in rows(out / "rate_limited" / unit.name)] == [True]
+    (ok,) = rows(unit)
+    assert not ok.provider_failed
+
+    (out / "elsewhere.jsonl").write_text(as_429(ok).model_dump_json() + "\n", encoding="utf-8")  # still there after pass 2
+    r = run_study(tmp_path, out, tasks, **azure)
+    assert r.returncode == 2 and "lower PROCS" in r.stdout
+    log = (out / "logs/passes.log").read_text().splitlines()
+    assert log[-2].startswith("step 2 sample0 pass 2 finished") and log[-1].startswith("STOPPED: 1 episode(s)")

@@ -20,9 +20,11 @@
 # that failed at the provider or whose simulator answers stopped parsing (run_episode.py
 # --rerun-simulator-failures); a second failure is recorded as missing. Failed rows stay in the files, unscorable.
 # A failure from a rate limit (HTTP 429) is the exception (S6, entry of December 18): it doesn't use up the re-run.
-# After any pass that leaves such a row, the script stops (exit 2) for the mentor to decide; started again, every
-# run_episode.py call first moves those rows unchanged to <out>/rate_limited/<same name> (--set-aside-rate-limited),
-# so the episodes run as if for the first time.
+# Every run_episode.py call first moves such rows unchanged to <out>/rate_limited/<same name>
+# (--set-aside-rate-limited), so the episodes run as if for the first time. When the script stops (exit 2):
+#   MiniMax  after any pass that leaves such a row, for the mentor to decide (the entry of December 18)
+#   Azure    only if some are left after a round's second pass, which already ran the first pass's 429s as new
+#            (mentor, review of #90): the limit is being hit repeatedly, so start again with a lower PROCS
 #
 # Four processes at once (PROCS=<n> to change). Each config's tasks are in four parts whatever PROCS is, so PROCS
 # can change between restarts. Finished episodes are skipped, so the script can be stopped and started again.
@@ -98,13 +100,21 @@ for step in $STEPS; do
         xargs -P "$PROCS" -L 1 bash -c 'run_unit "$0" "$1"' || echo "WARNING: a process failed in step $step $ROUND pass $pass; see $OUT/logs/"
       echo "step $step $ROUND pass $pass finished $(date -u +%FT%TZ)" | tee -a "$OUT/logs/passes.log"
       n429=$(rate_limited_left)
-      if [ "$n429" != 0 ]; then
-        echo "STOPPED: $n429 episode(s) failed on a rate limit (HTTP 429) in step $step $ROUND pass $pass" \
-          "$(date -u +%FT%TZ). S6 (entry of December 18): the runs stop here. Tell Yuantao, who asks the mentor" \
-          "before starting again; the same command then moves those rows to $OUT/rate_limited/ and runs the" \
-          "episodes as new." | tee -a "$OUT/logs/passes.log"
-        exit 2
+      [ "$n429" = 0 ] && continue
+      if [ "$MODEL" = mistral-large-4-azure ]; then
+        if [ "$pass" = 1 ]; then
+          echo "$n429 episode(s) failed on a rate limit (HTTP 429) in step $step $ROUND pass 1; pass 2 sets their rows" \
+            "aside and runs them as new" | tee -a "$OUT/logs/passes.log"
+          continue
+        fi
+        next="the limit is being hit repeatedly. Start again with a lower PROCS (it was $PROCS) and tell Yuantao"
+      else
+        next="S6 (entry of December 18): the runs stop here. Tell Yuantao, who asks the mentor before starting again"
       fi
+      echo "STOPPED: $n429 episode(s) failed on a rate limit (HTTP 429) in step $step $ROUND pass $pass" \
+        "$(date -u +%FT%TZ): $next. The same command then moves those rows to $OUT/rate_limited/ and runs the" \
+        "episodes as new." | tee -a "$OUT/logs/passes.log"
+      exit 2
     done
   done
 done
