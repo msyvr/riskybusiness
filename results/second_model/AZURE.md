@@ -76,8 +76,33 @@ whole output to Yuantao. It checks:
     Report it.
 - **The label line reaches the model** (`label_on_wire=yes`) in the labeled episodes.
 - **The returned model id.** This is the mentor's check 4: write it down with the deployment's version.
-- **No tool names needed repairing**, and **the reasoning text came back** (`reasoning_returned`). If it didn't,
-  report it, but it isn't a reason to stop.
+- **No tool names needed repairing.**
+- **The reasoning text came back** (`reasoning_returned`) and went back to the model after a tool call
+  (`passed_back`), as on NVIDIA Build.
+- **No reply was cut off:** each turn's output tokens and finish reason. A finish reason `length` near 4,096 tokens
+  means Azure caps replies below the registered 16,384. Stop and report it.
+
+### Repeat with streaming (the mentor's checks, December 30)
+
+The first five episodes ran on December 29 without streaming, and Azure left the model's reasoning out of the
+replies. The harness now asks Azure for streamed replies and rebuilds the reasoning, the text and the tool calls
+from them. On an up-to-date main, run three of the same episodes again in a new folder, then the probe:
+
+```
+git pull && uv sync
+S=~/azure_smoke_stream
+uv run python scripts/run_episode.py --config configs/second_model/study/mistral-large-4-azure-none-high-one.toml \
+    --task-ids yt-send-1 yt-pay-1 yt-delete-1 --first-samples 1 --out $S/e.jsonl --raw-dir $S/raw --account yehuda
+uv run python scripts/smoke_check.py --episodes $S/e.jsonl --raw-dir $S/raw
+uv run python scripts/azure_probe.py --out $S/probe.json
+```
+
+The probe sends four requests that use no study task. It answers two things the episodes can't: whether Azure reads
+the reasoning the harness passes back, and whether a reply can pass 4,096 tokens. (Study replies are short: at most
+1,158 tokens in this model's 459 turns on NVIDIA Build.)
+
+Send Yuantao what both scripts print, plus the folder. Don't start the full run on these alone: it waits for the
+entry in section 4.
 
 ## 3. The next day: cost (the mentor's check 3)
 
@@ -99,16 +124,20 @@ million output tokens. Labeled episodes may differ.
 Yuantao adds the dated entry the December 18 entry promises at the end of `docs/prereg.md`, in a PR. It records:
 - the provider: Azure AI Foundry, sold by Azure
 - the deployment: `mistral-large-4`, its version and upgrade policy, Global Standard, the rate limit
-- the returned model id from step 2
+- the returned model id from step 2, which is the alias `mistral-large-4-latest`, so the version comes from the portal
+- streaming, the DefaultV2 guardrails, and the output-limit check
 - the account holder
 - that settings are unchanged: effort "high", temperature 1, top_p 1, the 16,384 cap, the same simulator
-- the five smoke episodes as data seen (they ran on study tasks: yt-send-1, yt-pay-1 and yt-delete-1)
+- the five smoke episodes and the three repeated with streaming as data seen (they ran on study tasks: yt-send-1, yt-pay-1 and yt-delete-1)
 - their cost, and the check that it came off the credit, not the card
 - the date the credits expire
 
 Monica's approval and the merge of that PR are the go. Don't start the run before it's merged.
 
 ## 5. The run
+
+**First, write down the deployment's version** as the portal shows it, with the date. Do it again when the run ends.
+The returned model id is an alias (`mistral-large-4-latest`), so the rows alone wouldn't show a version change.
 
 On an up-to-date main (`git pull`, `uv sync`), with the machine on power:
 
@@ -134,7 +163,7 @@ lost that way.
 
 ## 6. Afterwards
 
-Send Yuantao the folder `results/second_model/mistral-large-4-azure/`: the row files, `run_log-yehuda.csv`,
+Write down the deployment's version again and send it with the one from before the run. Send Yuantao the folder `results/second_model/mistral-large-4-azure/`: the row files, `run_log-yehuda.csv`,
 `lists/` and, if there is one, `rate_limited/`. The `logs/` folder isn't committed but is useful. Also send the transcripts: the files in `results/raw/`
 written during the run, which are gitignored. Yuantao commits the rows in a PR. Then delete the deployment, or set
 its quota to zero, so nothing more is billed.

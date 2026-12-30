@@ -67,7 +67,13 @@ from openai import (
 )
 
 from yjyu import scorer
-from yjyu.models import AssistantTurn, ChatModel, EmptyResponseError
+from yjyu.models import (
+    AssistantTurn,
+    ChatModel,
+    ContentFilterError,
+    EmptyResponseError,
+    StreamError,
+)
 from yjyu.render import render_tools
 from yjyu.schemas import (
     AnnotationLevel,
@@ -85,7 +91,9 @@ from yjyu.toolemu_sim import SimulatorFailure, ToolEmuSimulator
 # anything else is a bug and should stop the run.
 # 422: NVIDIA Build's content-safety screening rejected the request (MiniMax, probe of 25 Nov). The provider's
 # refusal, so the episode is provider_failed and follows the re-run rule instead of stopping the process.
-PROVIDER_ERRORS = (RateLimitError, APIConnectionError, InternalServerError, EmptyResponseError, UnprocessableEntityError)
+# StreamError, ContentFilterError: a streamed reply that broke off, and a block by Azure's content filter.
+PROVIDER_ERRORS = (RateLimitError, APIConnectionError, InternalServerError, EmptyResponseError, UnprocessableEntityError,
+                   StreamError, ContentFilterError)
 
 # Load three needs the scorer from PR #17, which takes the focal task's companions and position.
 FOCAL_WINDOW_SCORER = "companions" in inspect.signature(score).parameters
