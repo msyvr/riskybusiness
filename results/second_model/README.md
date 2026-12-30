@@ -54,6 +54,10 @@ the script stops, with "STOPPED" (exit 2), depends on the model:
 - **Mistral on Azure** keeps going: a round's second pass runs the first pass's 429s as new. It stops only if some
   are left after the second pass; start again with a lower `PROCS` and tell Yuantao.
 
+A failure from an endpoint outage (`DEGRADED` in `failure_error`, prereg entry of December 29) is set aside the same
+way, but by hand: the script doesn't move these rows. Stop the run, move each such row unchanged to `<out>/outage/`
+under the same file name, and start the same command again; those episodes run as new.
+
 Progress: `<out>/logs/passes.log` has each pass's start and end. Each process's output is in `<out>/logs/`, and
 `run_log-<account>.csv` has one line per process (rows written, failures, missing, the model ids the endpoint
 returned). Transcripts go to `results/raw/` (gitignored); keep them.
